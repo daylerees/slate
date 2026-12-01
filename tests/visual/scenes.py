@@ -368,6 +368,18 @@ SCENES["settings-apprules-choose"] = {
     "settle": 1.5, "undo": [("settings", "close")],
 }
 
+# Settings → Menu Bar's Control Center icon, open and searched: every icon in the font, found by
+# name, each with its glyph (the list's own search: TablerIcons.findOptions)
+SCENES["settings-bar-icon-search"] = {
+    "do": [("settings", "page", "bar"),
+           lambda st: st["settings"]["open"] and st["settings"]["section"] == "bar",
+           ("test", "settingsOpenDrop", "Control Center icon"),
+           lambda st: st["settings"]["drop"] == "Control Center icon",
+           ("test", "settingsDropSearch", "star")],
+    "wait": lambda st: st["settings"]["drop"] == "Control Center icon",
+    "settle": 1.5, "undo": [("settings", "close")],
+}
+
 # A setting greyed out because another one is off: its "Needs … to be off" line, with the
 # arrow that goes there (scrolled to it; settled once its highlight has faded)
 SCENES["settings-needs"] = {

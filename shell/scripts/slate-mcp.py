@@ -1060,6 +1060,7 @@ VALUES = {
     "windowMode": MODES,
     "titleButtons": ["left", "right"],
     "fontFamily": (r"[\w .\-]{1,60}", "a font's name"),
+    "barControlIcon": (r"(|[0-9a-f]{4,5})", "an icon from Slate's icon font by its codepoint in hex (ec45 a rocket, eb2e a star, eac1 a house), or empty for Slate's own mark"),
     "codeFontFamily": (r"[\w .\-]{1,60}", "a font's name"),
     "barPosition": ["top", "bottom", "left", "right"],
     "dockPosition": ["bottom", "top", "left", "right"],

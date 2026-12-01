@@ -672,6 +672,8 @@ PanelWindow {
     // that was kept from one made again)
     property var trayTest: ({ made: 0, measured: 0 })
     // (worked out when a test asks: shell.qml's state)
+    // (tests) The Control Center button's icon: 0 for Slate's mark, else the glyph drawn
+    function controlIcon() { return flameBtn.chosen; }
     function dotsState() { return wsRow ? { shown: wsRow.shown, count: wsRow.count, first: wsRow.first,
                                               firstWanted: wsRow.firstWanted, active: wsRow.activeIndex, width: wsRow.width,
                                               names: wsRow.spaces.map(w => Config.workspaceLabelOf(w)),
@@ -1411,7 +1413,19 @@ PanelWindow {
                 // Turns white (the text colour) while the control centre is open
                 // (the Slate mark, Apps, Spaces and the window mode icon are all drawn 13 px tall,
                 // from their top drawn pixel to their bottom one, so they line up)
+                // ...or the icon chosen for it (Settings → Menu Bar → Control Center icon), drawn as
+                // the bar's other icons are, white while the control centre is open
+                readonly property int chosen: parseInt(Config.s.barControlIcon, 16) || 0
+                Text {
+                    visible: flameBtn.chosen !== 0
+                    anchors.centerIn: parent
+                    text: Config.glyph(flameBtn.chosen)
+                    color: bar.textColor
+                    font.family: bar.iconFont
+                    font.pixelSize: 17
+                }
                 SlateMark {
+                    visible: flameBtn.chosen === 0
                     anchors.centerIn: parent
                     size: 19.5              // (its drawn part, accent line to slab, 13 px tall)
                     flat: true              // (straight on here; tilted elsewhere)

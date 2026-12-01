@@ -21,6 +21,8 @@ Rectangle {
     signal accepted()
     signal textEdited()
     signal escaped()
+    // Any other key, before the field takes it (a list under it: Up and Down move through it; e.accepted keeps it)
+    signal keyPressed(var e)
     width: parent ? parent.width : 0
     height: 34
     radius: Config.corner(8)
@@ -43,6 +45,7 @@ Rectangle {
         onAccepted: field.accepted()
         onTextEdited: field.textEdited()
         Keys.onEscapePressed: field.escaped()
+        Keys.onPressed: e => field.keyPressed(e)
         // (the keyboard: a stop for Tab and the arrow keys, which the panel moves on from, Up
         // and Down included; a screen reader names it by its hint)
         activeFocusOnTab: field.visible && field.enabled

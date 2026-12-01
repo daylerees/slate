@@ -205,6 +205,7 @@ Singleton {
         ["Slate's wallpapers", "wallpaper", "included bundled built in default backgrounds ember iris lagoon blossom fern cobalt ruby honey graphite mist gradient colorful green blue red yellow black white gray plain logo mark colourful grey"],
         ["Change wallpaper", "wallpaper", "automatically rotate shuffle slideshow timer login cycle background theme"],
         ["Menu Bar", "bar", "top bar panel status"],
+        ["Control Center icon", "bar", "menu bar control centre center button icon symbol logo slate mark tabler choose change"],
         ["Panel blur", "bar", "menu bar panels popouts glass blur frosted clear see through"],
         ["Panel opacity", "bar", "menu bar panels popouts glass transparency transparent see-through opacity background"],
         ["Contents opacity", "bar", "menu bar contents container items groups containers capsules pills transparency transparent see-through opacity"],

@@ -27,6 +27,11 @@ Item {
     property string noneLabel: ""
     // A search box at the top of the open list, filtering it as you type (long lists)
     property bool searchable: false
+    // ...matched by a search of its own (a function: what's typed → the options to show, best
+    // first) rather than by the words in each option (the icons: by name and tag, ranked)
+    property var search: null
+    // A set width for the open list: one with thousands of choices isn't measured one by one
+    property real listWidth: 0
     // Across the whole row, with no name beside it (a picker that is the row: App Rules' Choose an
     // app); its list opens as wide
     property bool wide: false

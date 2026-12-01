@@ -262,6 +262,12 @@ FloatingWindow {
         return { x: Math.round(p.x), y: Math.round(p.y), w: Math.round(d.button.width), h: Math.round(d.button.height) };
     }
     readonly property string dropOpen: dropLayer.owner ? String(dropLayer.owner.label || "") : ""
+    // (tests) Type into the open dropdown's search: the first few choices it then lists
+    function testDropSearch(text) {
+        if (!dropLayer.owner) return [];
+        dropLayer.query = text;
+        return dropLayer.shown.slice(0, 5).map(o => String(o.label));
+    }
     // (the tests: open that dropdown's list, as its button does)
     function testOpenDrop(label) {
         const d = findOnPage(pageLoader.item, it => it.label === label && it.searchable !== undefined && it.button !== undefined);
@@ -382,7 +388,7 @@ FloatingWindow {
             "animations", "glass", "glassOpacity", "glassBlur", "glassGloss", "glassGlossTint", "fastBlur", "blurPasses", "shadows", "shadowDarkness", "shadowSoftness", "shadowSpread", "shadowDistance", "shadowDirection", "fontFamily", "codeFontFamily", "codeFontInApps", "uiScale"],
         wallpaper: ["wallpaperFolder", "wallpaperChange", "wallpaperHideSmall", "wallpaperMinSize", "wallpaperShowSlate"],
         icons: ["iconTheme", "folderColour", "iconShape", "iconFill", "iconTileColour", "tintIcons", "iconTintStrength"],
-        bar: ["barPosition", "barLayout", "barOverflow", "barStay", "barBlur", "barOpacity", "barPanelBlur", "barPanelOpacity", "barItemOpacity", "barItemHoverOpacity", "barAutoHide", "barShowControl", "barShowClock", "barShowApps", "barShowSpaces", "barShowAssistant", "barShowWorkspaces", "barShowWorkspaceName", "barShowWindowMode", "barShowTitle", "barShowTitleIcon",
+        bar: ["barPosition", "barLayout", "barControlIcon", "barOverflow", "barStay", "barBlur", "barOpacity", "barPanelBlur", "barPanelOpacity", "barItemOpacity", "barItemHoverOpacity", "barAutoHide", "barShowControl", "barShowClock", "barShowApps", "barShowSpaces", "barShowAssistant", "barShowWorkspaces", "barShowWorkspaceName", "barShowWindowMode", "barShowTitle", "barShowTitleIcon",
             "barShowTray", "barTrayMono", "barShowNotifications", "barShowClipboard", "barShowScreenshot", "barShowCamera", "barShowGameMode", "barShowWifi", "barShowKeyboard", "barShowBluetooth", "barShowVolume", "barShowBattery", "barValueClipboard", "barValueGameMode", "barValueDrink", "barValueFocus", "barValueWifi", "barValueKeyboard", "barValueBluetooth", "barValueVolume", "barValueBattery", "barTrayCollapsed", "barStatusCollapsed",
             "barShowPower", "barClockFormat", "barClockSeconds", "barClockDate"],
         control: ["controlSwitches"],
@@ -999,6 +1005,8 @@ FloatingWindow {
             const all = owner ? owner.options || [] : [];
             const q = query.trim().toLowerCase().replace(/[_\s]+/g, " ");
             if (!searching || q === "") return all;
+            // (a list with a search of its own: the icons, ranked by how well each matches)
+            if (owner.search) return owner.search(query.trim());
             return all.filter(o => (String(o.label) + " " + String(o.value) + " " + String(o.detail || "")).toLowerCase().replace(/[_\s]+/g, " ").includes(q));
         }
         onQueryChanged: { pick = 0; menuList.positionViewAtBeginning(); }
@@ -1011,8 +1019,8 @@ FloatingWindow {
             const p = b.mapToItem(dropLayer, 0, 0);
             query = ""; pick = 0;
             const full = (owner.options ? owner.options.length : 0) * rowH + 12 + searchH;
-            let widest = 0;
-            for (const o of (owner.options || [])) {
+            let widest = owner.listWidth || 0;
+            for (const o of (owner.listWidth ? [] : owner.options || [])) {
                 rowMetrics.text = String(o.label);
                 widest = Math.max(widest, rowMetrics.advanceWidth + (o.folder || o.icon || o.app ? 28 : 0));
             }

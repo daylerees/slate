@@ -21,6 +21,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "panels"
+import "panels/Press.js" as Press
 
 PanelWindow {
     id: root
@@ -246,6 +247,30 @@ PanelWindow {
             }
         }
     }
+    // An icon to choose: a heading over a dropdown of every icon in the icon font (TablerIcons),
+    // typed to find one by name, "Slate's own" first. As Settings → Menu Bar's Control Center icon
+    component IconChoice: Column {
+        id: ic
+        property string title: ""
+        property string value: ""              // the icon chosen, in hex ("": Slate's own)
+        property int defaultCode: 0            // Slate's own, when it's a glyph (a container's button)
+        signal chose(string value)
+        width: parent ? parent.width : 0
+        spacing: 6
+        Component.onCompleted: if (visible) TablerIcons.want()
+        onVisibleChanged: if (visible) TablerIcons.want()
+        Heading { text: ic.title }
+        PanelDropdown {
+            width: parent.width
+            searchable: true
+            listWidth: 260
+            readonly property var own: ({ value: "", label: "Slate's own", icon: ic.defaultCode })
+            options: [own].concat(TablerIcons.options)
+            search: text => TablerIcons.findOptions(text, own)
+            value: ic.value
+            onPicked: v => ic.chose(v)
+        }
+    }
     // A paragraph: what the bar does, in plain words
     component Para: Label {
         width: parent ? parent.width : 0
@@ -260,36 +285,71 @@ PanelWindow {
     readonly property var lengths: [{ value: 0, label: "Full length" }, { value: 0.25, label: "Three quarters" }, { value: 0.5, label: "Half" }, { value: 0.67, label: "A third" }]
     readonly property var length: lengths.find(o => Math.abs(BarLayout.barPreview - o.value) < 0.01) || lengths[0]
     component Shorter: Row {
-        id: shorter
-        readonly property Item button: shortButton
+        readonly property alias dropdown: shortDrop
         spacing: 10
         Label {
             anchors.verticalCenter: parent.verticalCenter
             text: "Try it shorter"
             font.weight: Font.Normal
         }
-        Rectangle {
-            id: shortButton
-            readonly property bool open: dropLayer.owner === shorter
-            width: 150; height: 32; radius: Config.corner(8)
-            color: "transparent"
-            HoverFill { base: root.card; hovered: shortButton.open || shortHover.hovered; radius: shortButton.radius }
-            border.width: open ? 1 : 0; border.color: root.accent
-            Label {
-                anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
-                text: root.length.label
-                font.weight: Font.Normal
-            }
-            Icon {
-                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                code: 0xEA5F                      // chevron down
-                rotation: shortButton.open ? 180 : 0
-                Behavior on rotation { NumberAnimation { duration: Config.ms(120) } }
-                color: root.dim; font.pixelSize: 16
-            }
-            HoverHandler { id: shortHover }
-            ClickTap { onTapped: { if (!dropLayer.reopening(shorter)) dropLayer.owner = shortButton.open ? null : shorter; } }
+        PanelDropdown {
+            id: shortDrop
+            width: 150
+            options: root.lengths
+            value: root.length.value
+            onPicked: v => root.lengthPick(v)
         }
+    }
+    // A dropdown as Settings draws them (DropdownSetting): the button, its list in dropLayer
+    // below. Choices: { value, label, icon? }. searchable: a search box over the list (search:
+    // a function of its own, best first, else the labels are matched); listWidth: the list's
+    // width (else the button's, at least 200)
+    component PanelDropdown: Rectangle {
+        id: pdd
+        property var options: []
+        property var value
+        property bool searchable: false
+        property var search: null
+        property real listWidth: 0
+        property string noneLabel: ""
+        signal picked(var value)
+        readonly property Item button: pdd
+        readonly property var current: options.find(o => o.value === value) ?? null
+        readonly property bool open: dropLayer.owner === pdd
+        width: parent ? parent.width : 150; height: 32; radius: Config.corner(8)
+        color: "transparent"
+        HoverFill { base: root.card; hovered: pdd.open || pddHover.hovered; radius: pdd.radius }
+        border.width: open ? 1 : 0; border.color: root.accent
+        Icon {
+            id: pddIcon
+            visible: !!pdd.current && !!pdd.current.icon
+            anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+            code: visible ? pdd.current.icon : 0
+            font.pixelSize: 16
+        }
+        Label {
+            anchors { left: pddIcon.visible ? pddIcon.right : parent.left; leftMargin: pddIcon.visible ? 8 : 12
+                      right: pddChevron.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
+            text: pdd.current ? pdd.current.label : pdd.noneLabel
+            font.weight: Font.Normal
+        }
+        Icon {
+            id: pddChevron
+            anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+            code: 0xEA5F                      // chevron down
+            rotation: pdd.open ? 180 : 0
+            Behavior on rotation { NumberAnimation { duration: Config.ms(120) } }
+            color: root.dim; font.pixelSize: 16
+        }
+        HoverHandler { id: pddHover }
+        ClickTap { onTapped: { if (!dropLayer.reopening(pdd)) dropLayer.owner = pdd.open ? null : pdd; } }
+        // (the keyboard: a stop, Enter or Space opens it)
+        activeFocusOnTab: visible
+        Keys.onPressed: e => Press.keys(e, () => dropLayer.owner = pdd.open ? null : pdd)
+        FocusRing { round: 8 }
+        Accessible.role: Accessible.ComboBox
+        Accessible.name: pdd.current ? pdd.current.label : pdd.noneLabel
+        Accessible.onPressAction: dropLayer.owner = pdd.open ? null : pdd
     }
     // The workspace dots as a picture of themselves: four, the first the one you're on, the
     // next with windows on it (for the pool's chip and what's carried, in place of an icon)
@@ -619,6 +679,13 @@ PanelWindow {
                             checked: root.textKey !== "" && !!Config.s[root.textKey]
                             onToggled: v => Config.s[root.textKey] = v
                         }
+                        // The Control Center button: its icon (Settings → Menu Bar → Control Center icon)
+                        IconChoice {
+                            visible: root.kind === "item" && root.pickedItem === "control"
+                            title: "Its icon"
+                            value: Config.s.barControlIcon
+                            onChose: v => Config.s.barControlIcon = v
+                        }
                         SwitchRow {
                             visible: root.kind === "item" && root.pickedItem !== "more"
                             label: "Always keep on the bar"
@@ -686,12 +753,12 @@ PanelWindow {
                             onChose: v => BarLayout.barSetCollapse(BarLayout.barSelected, v)
                         }
                         // ...its button's icon, and which end it sits at
-                        Choices {
+                        IconChoice {
                             visible: root.kind === "box" && root.pickedThings.length > 1 && root.pickedTuck
                             title: "Its button"
-                            options: [0xEC38, 0xEA95, 0xEA94, 0xEA60, 0xEA61, 0xEC42, 0xEB0B, 0xEA9A].map(c => ({ value: c, code: c }))
-                            current: root.pickedTuck ? (parseInt(root.picked.tuckIcon, 16) || 0xEC38) : 0
-                            onChose: v => BarLayout.barSetTuck(BarLayout.barSelected, undefined, v === 0xEC38 ? "" : v.toString(16))
+                            defaultCode: 0xEC38
+                            value: root.pickedTuck && root.picked.tuckIcon !== "ec38" ? String(root.picked.tuckIcon || "") : ""
+                            onChose: v => BarLayout.barSetTuck(BarLayout.barSelected, undefined, v)
                         }
                         Choices {
                             visible: root.kind === "box" && root.pickedThings.length > 1 && root.pickedTuck
@@ -1012,15 +1079,38 @@ PanelWindow {
             visible: owner !== null
             onVisibleChanged: if (visible) place()
             readonly property real rowH: 34
-            readonly property real menuH: root.lengths.length * rowH + 12
+            // Searchable lists (owner.searchable): what's typed, the choices matching it, and the
+            // one Up, Down and Enter would pick
+            readonly property bool searching: !!owner && !!owner.searchable
+            property string query: ""
+            property int pick: 0
+            readonly property var shown: {
+                const all = owner ? owner.options || [] : [];
+                const q = query.trim();
+                if (!searching || q === "") return all;
+                if (owner.search) return owner.search(q);
+                return all.filter(o => String(o.label).toLowerCase().includes(q.toLowerCase()));
+            }
+            onQueryChanged: { pick = 0; dropList.positionViewAtBeginning(); }
+            readonly property real searchH: searching ? 44 : 0
             property real menuX: 0
             property real menuY: 0
+            property real menuW: 200
+            property real menuH: 0
             function place() {
                 const b = owner.button, p = b.mapToItem(dropLayer, 0, 0);
-                menuX = Math.max(8, Math.min(width - menu.width - 8, p.x));
-                const below = height - 8 - (p.y + b.height + 6);
-                menuY = menuH <= below ? p.y + b.height + 6 : Math.max(8, p.y - 6 - menuH);
+                query = ""; pick = Math.max(0, (owner.options || []).findIndex(o => o.value === owner.value));
+                menuW = Math.min(width - 16, Math.max(200, b.width, owner.listWidth || 0));
+                menuX = Math.max(8, Math.min(width - menuW - 8, p.x));
+                // Below the button, or above where there's more room; a long list as tall as fits, and scrolls
+                const full = (owner.options || []).length * rowH + 12 + searchH;
+                const below = height - 8 - (p.y + b.height + 6), above = p.y - 6 - 8;
+                const down = full <= below || below >= above;
+                menuH = Math.min(full, Math.max(rowH * 3 + 12 + searchH, down ? below : above));
+                menuY = down ? p.y + b.height + 6 : p.y - 6 - menuH;
+                Qt.callLater(() => { dropList.positionViewAtIndex(pick, ListView.Contain); if (searching) dropFind.input.forceActiveFocus(); });
             }
+            function choose(o) { const d = owner; owner = null; if (d && o) d.picked(o.value); }
             Connections {
                 target: root
                 function onPrioritisingChanged() { dropLayer.owner = null; }
@@ -1048,39 +1138,83 @@ PanelWindow {
             Rectangle {
                 id: menu
                 x: dropLayer.menuX; y: dropLayer.menuY
-                width: 200; height: dropLayer.menuH
+                width: dropLayer.menuW; height: dropLayer.menuH
                 radius: Config.corner(12)
                 color: Config.palette.card
                 border.width: 1; border.color: Config.palette.control
                 Shadow {}
                 MouseArea { anchors.fill: parent }     // clicks between rows stay in the menu
-                Column {
-                    anchors { fill: parent; margins: 6 }
-                    Repeater {
-                        model: root.lengths
-                        Rectangle {
-                            id: lengthRow
-                            required property var modelData
-                            readonly property bool current: modelData.value === root.length.value
-                            width: parent.width; height: dropLayer.rowH; radius: Config.corner(8)
-                            color: lengthHover.hovered ? Config.hover : "transparent"
-                            Label {
-                                anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
-                                text: lengthRow.modelData.label
-                                color: lengthRow.current ? root.accent : root.text
-                            }
-                            Icon {
-                                anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                                visible: lengthRow.current
-                                code: 0xEA5E
-                                color: root.accent
-                                font.pixelSize: 16
-                            }
-                            HoverHandler { id: lengthHover }
-                            ClickArea { anchors.fill: parent; onClicked: root.lengthPick(lengthRow.modelData.value) }
-                        }
+                PanelField {
+                    id: dropFind
+                    visible: dropLayer.searching
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
+                    outlined: true; selectByMouse: true
+                    hint: "Type to find one"
+                    text: dropLayer.query
+                    onTextEdited: dropLayer.query = text
+                    onAccepted: dropLayer.choose(dropLayer.shown[dropLayer.pick])
+                    onEscaped: dropLayer.owner = null
+                    onKeyPressed: e => {
+                        if (e.key !== Qt.Key_Up && e.key !== Qt.Key_Down) return;
+                        const n = dropLayer.shown.length;
+                        dropLayer.pick = Math.max(0, Math.min(n - 1, dropLayer.pick + (e.key === Qt.Key_Down ? 1 : -1)));
+                        dropList.positionViewAtIndex(dropLayer.pick, ListView.Contain);
+                        e.accepted = true;
                     }
                 }
+                Label {
+                    visible: dropLayer.searching && dropLayer.query.trim() !== "" && dropLayer.shown.length === 0
+                    anchors { left: parent.left; right: parent.right; top: dropFind.bottom; margins: 12 }
+                    text: "Nothing called that. Try another word"
+                    color: root.dim; font.weight: Font.Normal; wrapMode: Text.Wrap
+                }
+                ListView {
+                    id: dropList
+                    anchors { fill: parent; margins: 6; topMargin: 6 + dropLayer.searchH }
+                    clip: true
+                    model: dropLayer.shown
+                    boundsBehavior: Flickable.StopAtBounds
+                    interactive: false
+                    delegate: Rectangle {
+                        id: dropRow
+                        required property var modelData
+                        required property int index
+                        readonly property bool current: !!dropLayer.owner && modelData.value === dropLayer.owner.value
+                        readonly property bool picked: dropLayer.searching && index === dropLayer.pick
+                        width: dropList.width - (dropBar.visible ? 8 : 0); height: dropLayer.rowH; radius: Config.corner(8)
+                        color: dropHover.hovered || picked ? Config.hover : "transparent"
+                        Icon {
+                            id: dropIcon
+                            visible: !!dropRow.modelData.icon
+                            anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                            code: dropRow.modelData.icon || 0
+                            font.pixelSize: 16
+                            color: dropRow.current ? root.accent : root.text
+                        }
+                        Label {
+                            anchors { left: dropIcon.visible ? dropIcon.right : parent.left; leftMargin: dropIcon.visible ? 10 : 12
+                                      right: dropTick.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
+                            text: dropRow.modelData.label
+                            color: dropRow.current ? root.accent : root.text
+                            font.weight: Font.Normal
+                        }
+                        Icon {
+                            id: dropTick
+                            anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            visible: dropRow.current
+                            code: 0xEA5E
+                            color: root.accent
+                            font.pixelSize: 16
+                        }
+                        HoverHandler { id: dropHover }
+                        ClickArea { anchors.fill: parent; onClicked: dropLayer.choose(dropRow.modelData) }
+                    }
+                }
+                SmoothWheel { flick: dropList }
+                ThinScrollbar { id: dropBar; flick: dropList; color: root.text; anchors { top: dropList.top; bottom: dropList.bottom; right: dropList.right } }
+                ScrollShade { x: dropList.x; y: dropList.y; width: dropList.width; cornerRadius: 8; distance: dropList.contentY - dropList.originY }
+                ScrollShade { x: dropList.x; atBottom: true; y: dropList.y + dropList.height - height; width: dropList.width; cornerRadius: 8
+                              distance: dropList.originY + dropList.contentHeight - dropList.height - dropList.contentY }
             }
         }
     }
@@ -1094,7 +1228,7 @@ PanelWindow {
         prioList.moveTo(slot);
         prioList.drop();
     }
-    function lengthMenu(open) { dropLayer.owner = open ? (prioritising ? prioShorter : panelShorter) : null; }
+    function lengthMenu(open) { dropLayer.owner = open ? (prioritising ? prioShorter.dropdown : panelShorter.dropdown) : null; }
     function lengthPick(value) { dropLayer.owner = null; BarLayout.barPreview = value; }
     readonly property bool lengthMenuOpen: dropLayer.owner !== null
 

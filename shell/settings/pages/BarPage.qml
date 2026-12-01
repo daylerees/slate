@@ -16,6 +16,22 @@ Column {
                 + "Settings steps out of the way while you do, and comes back when you press Done"
             Button { label: "Edit layout"; onClicked: Config.barArranging = true }
         }
+        Separator {}
+        // The Control Center button's icon: Slate's mark, or any of the icon font's (TablerIcons.qml),
+        // found by typing its name or what it shows ("cog", "house")
+        DropdownSetting {
+            label: "Control Center icon"
+            detail: "The icon on the menu bar's Control Center button. Type to find one by name, like rocket or star"
+            settingKey: "barControlIcon"
+            searchable: true
+            listWidth: 280
+            readonly property var own: ({ value: "", label: "Slate's own" })
+            options: [own].concat(TablerIcons.options)
+            search: text => TablerIcons.findOptions(text, own)
+            value: Config.s.barControlIcon
+            onPicked: v => Config.s.barControlIcon = v
+            Component.onCompleted: TablerIcons.want()
+        }
     }
     GroupLabel { text: "Position & behavior" }
     Group {

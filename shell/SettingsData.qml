@@ -178,6 +178,7 @@ JsonAdapter {
     property bool barAutoHide: false          // hide when one window fills the screen
     // What the bar shows (Settings → Menu Bar)
     property bool barShowControl: true        // the control centre's button (Slate's mark)
+    property string barControlIcon: ""        // the Control Center button's icon: a Tabler codepoint in hex ("" = Slate's mark; TablerIcons.qml)
     property bool barShowClock: true          // the clock
     property bool barShowApps: true           // apps (launcher) button
     property bool barShowSpaces: true         // Spaces (saved workspaces) button

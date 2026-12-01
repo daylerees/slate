@@ -276,6 +276,7 @@ ShellRoot {
         }
         function settingsPollValue(what: string): string { return settingsLoader.item ? String(settingsLoader.item.pretendPolls[what] ?? "") : ""; }
         function settingsOpenDrop(label: string): string { return settingsLoader.item && settingsLoader.item.testOpenDrop(label) ? "open" : "none"; }
+        function settingsDropSearch(text: string): string { return JSON.stringify(settingsLoader.item ? settingsLoader.item.testDropSearch(text) : []); }
         function settingsDropButton(label: string): string { return JSON.stringify(settingsLoader.item ? settingsLoader.item.testDropButton(label) : null); }
         function settingsButton(row: string, label: string): string { return settingsLoader.item && settingsLoader.item.testButton(row, label) ? "pressed" : "none"; }
         function newSpace(): void { popouts.newSpaceAsked(); }
@@ -428,6 +429,13 @@ ShellRoot {
         // mode: the power target can't accept a question, or anything with IPC could say yes)
         function pickerClearAll(): void { picker.askClearClips(); }
         function powerAccept(): void { powerConfirm.confirm(); }
+        // The icon dropdowns' search (TablerIcons.qml): the first few names found for these words,
+        // and how many times the icon list has been read ("…|reads")
+        function iconSearch(text: string): string {
+            TablerIcons.want();
+            return JSON.stringify({ names: TablerIcons.search(text, 5).map(i => i.name), reads: TablerIcons.reads });
+        }
+        function iconReads(): int { return TablerIcons.reads; }
         function settingsAsk(): void {
             const w = settingsLoader.item;
             if (w) w.askQuestion({ title: "Test question?", body: "From the tests", button: "Yes",
@@ -528,7 +536,7 @@ ShellRoot {
                 mainScreen: Config.primaryScreen ? Config.primaryScreen.name : "",
                 bars: Config.bars.map(b => ({ screen: b.screen ? b.screen.name : "", primary: b.primary, dimmed: b.dimmed,
                                               popoutHere: b.popoutHere, width: Math.round(b.width), height: Math.round(b.height),
-                                              dots: b.dotsState(), bell: b.bellText, shot: b.shotState(), clock: b.clockText })),
+                                              dots: b.dotsState(), bell: b.bellText, shot: b.shotState(), clock: b.clockText, controlIcon: b.controlIcon() })),
                 wakes: Config.wakes,
                 storage: { checks: storageWatch.checks, said: storageWatch.said, warned: Object.keys(storageWatch.warned) },
                 popout: popouts.current, popoutOpen: popouts.testOpen, popoutKeyFocus: popouts.keyFocusText, popoutKeyPath: popouts.keyFocusPath, popoutActive: popouts.windowActive,

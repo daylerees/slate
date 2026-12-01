@@ -32,6 +32,7 @@ shell.qml               root: creates everything below, plus the dock itself
 ├─ BarArranger.qml      the drag-to-arrange area over the bar while its layout is edited
 ├─ TrayIcon.qml         one tray icon's picture, measured and sized to match the others
 ├─ Shake.qml            a wrong password: the card shakes (lock and login screens, password prompt)
+├─ TablerIcons.qml      singleton: every icon in the icon font by name and tags (data/tabler-icons.json), read when first wanted; the icon dropdowns' choices and search
 ├─ BarLayout.qml        singleton: the menu bar's arrangement (what's on it, in what order; arranging it; the assistant's bar_arrange)
 ├─ BarLabel.qml         the label off the bar saying what the pointer's over ("slate-bar-label")
 ├─ Popouts.qml          drop-down panels under the bar ("slate-popout")
@@ -831,7 +832,7 @@ Arch package names (other distros: `packaging/<distro>.txt`).
 | `papirus-icon-theme` | The default icon theme (Papirus-Dark); its colored folders back Settings → Icons → Folder color |
 | `ollama` (Arch: `ollama`, `ollama-cuda` or `ollama-vulkan`; Fedora; openSUSE: `ollama` or `ollama-vulkan`; NixOS: `services.ollama`; Debian, Ubuntu and Void: Ollama's own installer; Gentoo: GURU `sci-ml/ollama`) | Nova with a model on this computer (Settings → Assistant → Ollama), through its HTTP API on 127.0.0.1:11434 (`scripts/ollama-agent.py`, standard library only). Never installed with Slate (a large install). On Arch, Fedora and openSUSE, Settings → Assistant's Set up installs it when asked (`scripts/ollama-setup.py`: the package for the graphics card, then `slate-system --ollama`, which installs only those names and turns on `ollama.service`), then downloads a model sized for the computer through Ollama's API. Elsewhere Settings links to Ollama's site, and says when it isn't running or has no model yet. The agent CLIs Nova can use (Claude Code, Codex, OpenCode, Goose, Antigravity) are the person's own, found at run time and never installed by Slate |
 
-Bundled (no package): Geist and Geist Mono (`fonts/`, SIL OFL), the Tabler icon font (`fonts/`, MIT) and emoji data (`data/emoji.json`).
+Bundled (no package): Geist and Geist Mono (`fonts/`, SIL OFL), the Tabler icon font (`fonts/`, MIT), the icons' names (`data/tabler-icons.json`, from Tabler 3.34.1, MIT; made by `tools/make-tabler-index.py`) and emoji data (`data/emoji.json`).
 
 Other scripts: `scripts/session.sh` (log out via uwsm/Hyprland, restart, shut down; the goodbye sound first;
 before a restart with "Reopen my apps" on, `spaces.py session-save` keeps the windows, and the next login's
