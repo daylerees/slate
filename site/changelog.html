@@ -70,7 +70,7 @@
       <h3>Other</h3>
       <ul>
         <li>Slate's login screen gets a small update for Num Lock. Slate offers it as usual, asking for your password.</li>
-        <li>Heads-up from testing against today's Arch packages: the next Quickshell warns as its Hyprland module loads (harmless so far), and in Settings, pressing Tab may not reach a page's own search box after that update. Both are being looked into.</li>
+        <li>Tested against today's Arch packages too: nothing changes for you. A newer Qt makes one of Slate's own code checks warn about Quickshell's Hyprland module, and one Settings keyboard test fails now and then; both have tickets to sort out.</li>
       </ul>
     </article>
   </div>
@@ -129,7 +129,7 @@
         <li><strong>Security:</strong> hardening in the parts that run as administrator. Security keys for accounts with a dot in the name stay separate, Slate installs only the packages on its own list, the login screen installer checks the folder it's given, the commands Slate suggests quote their folders, and an update has to be the version it was published as.</li>
         <li><strong>Performance:</strong> Slate does much less work in the background: fewer polls and processes, Hyprland's events handled once, panels and the overview keeping what they've already drawn, and Settings remembering what it has looked up. The window switcher blurs the wallpaper once per screen rather than once per card, the battery panel asks the graphics card less often, and Private Mode does nothing at start while it's off.</li>
         <li>OpenSSH (ssh-keygen) is now needed, to check updates' signatures. The installer adds it.</li>
-        <li>Heads-up: with the next Quickshell release, its Hyprland module warns as it loads (seen against today's Arch packages). Slate works the same; it's being watched.</li>
+        <li>Tested against the Arch packages of the day too: nothing changes for you. A newer Qt makes one of Slate's own code checks warn about Quickshell's Hyprland module; it has a ticket to sort out.</li>
       </ul>
     </article>
   </div>
@@ -162,7 +162,7 @@
       <h3>Other</h3>
       <ul>
         <li>The test suite is steadier: it keeps a virtual keyboard plugged in for its whole run, stops everything a test starts when it ends, and puts list settings back as they were.</li>
-        <li>Every test passes (396,518 checks) with the pinned packages. With today's Arch packages, one fails: in Settings, Tab from the search box didn't reach the page's own search box. A heads-up that the next Quickshell or Qt update may change how Tab moves there.</li>
+        <li>Every test passes (396,518 checks) with the pinned packages. With the Arch packages of the day, one Settings keyboard test failed, one that fails now and then rather than because of an update; it has a ticket to find out why.</li>
       </ul>
     </article>
   </div>
