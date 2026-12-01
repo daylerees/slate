@@ -27,9 +27,17 @@ Item {
     property bool seen: false
     function look() { if (near && !seen) { seen = true; if (win) win.thumbsMade++; } }
     onNearChanged: if (placed) look()
-    // (looked at once the grid has placed it: as it's made, every tile is at the top)
+    // (looked at once the grid has placed it: as it's made, every tile is at the top. When its
+    // grid says it's laid them out, not after a set time: on a busy computer 30 ms came before
+    // the grid had, every tile was still at the top, and every picture was decoded)
     property bool placed: false
-    Timer { running: true; interval: 30; onTriggered: { tile.placed = true; tile.look(); } }
+    function place() { if (placed) return; placed = true; look(); }
+    Connections {
+        target: tile.parent && tile.parent.positioningComplete ? tile.parent : null
+        function onPositioningComplete() { tile.place(); }
+    }
+    // (not in a grid: nothing will say so, so a moment after it's made)
+    Timer { running: !(tile.parent && tile.parent.positioningComplete); interval: 30; onTriggered: tile.place() }
     width: tile.tileW
     height: width * 10 / 16 + 26
     Rectangle {
