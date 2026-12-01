@@ -306,8 +306,23 @@ Slate: read it at the next release.
 
 Then run
 `tests/run -q --deps latest` (once a day: a second run that day shows the first's result;
-`--fresh` only if something changed that needs it); don't block on it, but list what fails in the release notes'
-Other section as a heads-up (it may break with the next Hyprland/Quickshell update).
+`--fresh` only if something changed that needs it); don't block on it. Before anything it
+finds goes in the release notes, find out what it is:
+
+1. **What changed.** Compare the two test images' versions
+   (`podman run --rm --entrypoint pacman <image> -Q quickshell qt6-declarative qt6-base hyprland`)
+   and name the package that really moved; never guess "the next Quickshell" or "Hyprland".
+2. **A break or a flake.** Rerun each failure a few times on its own, on both latest and
+   pinned (`--deps latest --filter <name> --repeat 4`). One that passes is a test that fails
+   now and then, not an update breaking Slate.
+3. **Whether people are affected.** A warning from Slate's own checks (qmllint, static tests)
+   is a tooling matter; only something that changes what Slate does is a heads-up for users.
+4. **A ticket for each** (Backlog), opened before the notes go out.
+
+Then the Other section says it plainly, in those terms ("nothing changes for you" when
+nothing does). "Being looked into" or "being watched" is written only when the ticket exists.
+Every other claim in release notes and the changelog is checked the same way before it's
+published: a wrong one is harder to take back once it's out.
 
 When asked to tag or release, do both: create and push the annotated tag, then a GitHub
 release for it with `gh release create <tag> --title <tag> --notes-file <notes>`. The tag
