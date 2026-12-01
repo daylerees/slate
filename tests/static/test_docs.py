@@ -287,3 +287,19 @@ class SharePreviews(Case):
                 self.assertEqual(meta.get("og:site_name"), "Slate")
                 self.assertEqual(meta.get("twitter:card"), "summary_large_image")
                 self.assertTrue(meta.get("og:image:alt"))
+
+
+class ChangelogAnchors(Case):
+    def test_each_release_can_be_linked_to(self):
+        """changelog.html#v0.38.0 goes to that release: every section's anchor is its tag, as its
+        heading says, and the site's script gives each heading a link to it (site.js, .cl-link)."""
+        src = slate.read("site", "changelog.html")
+        sections = re.findall(r'<section id="([^"]+)" class="fp-section cl-release">\s*<h2>.*?</i> (v[\d.]+) <time', src)
+        self.assertGreater(len(sections), 10)
+        for anchor, tag in sections:
+            with self.subTest(tag):
+                self.assertEqual(anchor, tag)
+        self.assertEqual(len({a for a, _ in sections}), len(sections), "two releases share an anchor")
+        js = slate.read("site", "site.js")
+        self.assertIn('querySelectorAll("section.cl-release[id] > h2")', js)
+        self.assertIn('a.className = "cl-link"', js)

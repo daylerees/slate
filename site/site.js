@@ -40,6 +40,39 @@
   videos.forEach(v => seen.observe(v));
 })();
 
+// A link to each release on the changelog (changelog.html#v0.38.0): a link icon by its heading,
+// which puts the release's address in the address bar and copies it. Added here, so a new
+// release needs nothing more, and without a script the sections still have their anchors
+(() => {
+  document.querySelectorAll("section.cl-release[id] > h2").forEach(h2 => {
+    const id = h2.parentElement.id;
+    const a = document.createElement("a");
+    a.className = "cl-link";
+    a.href = "#" + id;
+    a.title = "Copy a link to " + id;
+    a.setAttribute("aria-label", "Copy a link to " + id);
+    a.innerHTML = '<i class="ti" aria-hidden="true">&#xEADE;</i><span>Copy link</span>';
+    a.addEventListener("click", e => {
+      e.preventDefault();
+      history.replaceState(null, "", "#" + id);
+      const url = location.href;
+      const done = () => {
+        a.classList.add("copied");
+        a.querySelector(".ti").innerHTML = "&#xEA5E;";
+        a.querySelector("span").textContent = "Link copied";
+        clearTimeout(a.timer);
+        a.timer = setTimeout(() => {
+          a.classList.remove("copied");
+          a.querySelector(".ti").innerHTML = "&#xEADE;";
+          a.querySelector("span").textContent = "Copy link";
+        }, 1600);
+      };
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, done); else done();
+    });
+    h2.append(a);
+  });
+})();
+
 // The changelog's release picker: built from the releases on the page (so a new release needs
 // nothing more), filtered as you type; arrows move, Enter goes there, Esc closes
 (() => {
