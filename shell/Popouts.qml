@@ -104,7 +104,13 @@ PanelWindow {
         pending = name;
         pendingFrames = 0;
         openFallback.restart();
+        if (Config.testMode) { testOpenAt = Date.now(); testOpenBy = []; testOpen = { ms: -1, fallbacks: [] }; }
     }
+    // (the tests: how the last opening from closed went: ms from the press to the slide
+    // starting, and which steps a fallback timer had to start rather than a drawn frame)
+    property real testOpenAt: 0
+    property var testOpenBy: []
+    property var testOpen: ({ ms: -1, fallbacks: [] })
     // Then it's moved out of sight, and slides in only once that frame is drawn (started
     // straight away, the slide had already run part-way when it first appeared)
     property bool revealed: false
@@ -206,6 +212,7 @@ PanelWindow {
         if (!revealWaiting) return;
         revealWaiting = false;
         if (current !== "") revealed = true;
+        if (Config.testMode && testOpenAt > 0) { testOpen = { ms: Date.now() - testOpenAt, fallbacks: testOpenBy }; testOpenAt = 0; }
         if (current !== "" && fromKeys && keyStops().indexOf(panelKeys.Window.activeFocusItem) < 0) Qt.callLater(() => focusFirst(true));
     }
     function close() { current = ""; pending = ""; revealed = false; revealWaiting = false; }
@@ -237,8 +244,8 @@ PanelWindow {
             else if (pop.revealWaiting) Qt.callLater(pop.reveal);
         }
     }
-    Timer { id: openFallback; interval: 200; onTriggered: pop.startOpening() }
-    Timer { id: revealFallback; interval: 120; onTriggered: pop.reveal() }
+    Timer { id: openFallback; interval: 200; onTriggered: { if (Config.testMode && pop.pending !== "") pop.testOpenBy = pop.testOpenBy.concat(["open"]); pop.startOpening(); } }
+    Timer { id: revealFallback; interval: 120; onTriggered: { if (Config.testMode && pop.revealWaiting) pop.testOpenBy = pop.testOpenBy.concat(["reveal"]); pop.reveal(); } }
 
     // e.g.  slate ipc call popout toggle volume 1250
     IpcHandler {
