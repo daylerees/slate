@@ -774,6 +774,8 @@ Singleton {
             if (sw) opts.push(sw);
             t.push(`kb_options = ${q(opts.join(","))}`);
         }
+        // Num Lock on as each keyboard starts (sent only when on: off is Hyprland's own, or yours)
+        if (s.numLockAtLogin) t.push(`numlock_by_default = true`);
         if (s.keyRepeatDelay > 0) t.push(`repeat_delay = ${s.keyRepeatDelay}`);
         if (s.keyRepeatRate > 0) t.push(`repeat_rate = ${s.keyRepeatRate}`);
         // Pointer speed: mice (the general setting) and touchpads (set on each, see slate.lua)
@@ -2652,7 +2654,7 @@ Singleton {
     function defaultOf(key) { return defaults[key]; }
     // Settings Hyprland applies (hyprSettings): putting one back to "not set here" reloads
     // Hyprland's config, so its own value (or your hyprland.lua's) is used again
-    readonly property var hyprKeys: ["kbLayouts", "kbVariants", "kbSwitch", "capsLock", "keyRepeatDelay", "keyRepeatRate",
+    readonly property var hyprKeys: ["kbLayouts", "kbVariants", "kbSwitch", "capsLock", "numLockAtLogin", "keyRepeatDelay", "keyRepeatRate",
         "mouseSpeed", "mouseAccel", "mouseNaturalScroll", "touchpadScrollSpeed", "touchpadNaturalScroll",
         "touchpadTapToClick", "touchpadIgnoreWhileTyping", "focusFollowsMouse", "animations", "cursorSize",
         "defaultTerminal", "defaultBrowser", "defaultFileManager", "defaultEditor", "defaultCalculator"]
@@ -2661,7 +2663,8 @@ Singleton {
     // still holds the old value (Slate stops sending it, it doesn't send Hyprland's own), so
     // its config is reloaded. (config set and Restore defaults: putting your keyboard layouts
     // back left the old ones in use, and the bar's layout switcher with them)
-    // Back to a default that means "not set here" ("", -1, -2: whatever Hyprland's config says),
+    // Back to a default that means "not set here" ("", -1, -2, or off for a switch sent only when
+    // it's on: whatever Hyprland's config says),
     // Hyprland's config is loaded again so its own value returns. Not for a default that's a real
     // value Slate sends anyway (key repeat's 500 and 16, focus follows mouse "on"): reloading
     // for those brought nothing back
@@ -2673,7 +2676,7 @@ Singleton {
         button: "Clear", code: 0xEB41, danger: true
     })
     function hyprKeyEdited(key, was) {
-        const notSetHere = ["", -1, -2].some(n => sameValue(defaults[key], n));
+        const notSetHere = ["", -1, -2].some(n => sameValue(defaults[key], n)) || defaults[key] === false;      // (false: a switch sent only when on)
         if (hyprKeys.includes(key) && notSetHere && !sameValue(was, defaults[key]) && sameValue(root.s[key], defaults[key]))
             hyprReload.restart();
     }

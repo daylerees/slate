@@ -119,6 +119,14 @@ Column {
             onPicked: v => Config.s.capsLock = v
         }
         Separator {}
+        // (Hyprland's numlock_by_default: as each keyboard starts, so from your next login, or
+        // when one's plugged in. Slate's login screen follows it. There's no Scroll Lock to set)
+        ToggleSetting {
+            label: "Num Lock on at login"
+            detail: "The number pad types numbers from the start, on the login screen too. It takes effect from your next login, or when a keyboard is plugged in"
+            key: "numLockAtLogin"
+        }
+        Separator {}
         SettingRow {
             label: "Repeat delay"
             settingKey: "keyRepeatDelay"

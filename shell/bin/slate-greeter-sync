@@ -240,6 +240,16 @@ if not lines:
 print("\n".join(lines))' "$mons" "${XDG_STATE_HOME:-$HOME/.local/state}/slate/displays.json" 2>/dev/null) \
     && printf '%s\n' "$displays" | write displays || true
 
+# Num Lock as the login screen's keyboards start, as yours do (Settings → Input → Num Lock on at
+# login): the one word "numlock", or nothing. Data only: greeter/hyprland.lua takes that word
+# and nothing else
+numlock=$(python3 -c 'import json, sys
+try:
+    print("numlock" if json.load(open(sys.argv[1])).get("numLockAtLogin") is True else "")
+except (OSError, ValueError, AttributeError):
+    print("")' "$YOURS/settings.json" 2>/dev/null) || numlock=""
+printf '%s\n' "$numlock" | write keyboard || true
+
 # Fonts: your interface font's files (system fonts are already readable, so not those), the
 # icon font and the bundled Geist. Only what's changed is copied, and only fonts no longer
 # wanted are removed

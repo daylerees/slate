@@ -398,7 +398,7 @@ FloatingWindow {
             "launcherConvert", "launcherCommands", "launcherEmoji", "launcherWeb", "launcherSearchEngine"],
         debug: ["logLevel"],
         displays: ["mainDisplay", "autoBrightness", "sharpX11Apps"],
-        input: ["kbLayouts", "kbVariants", "kbSwitch", "capsLock", "keyRepeatDelay", "keyRepeatRate", "mouseSpeed", "mouseAccel",
+        input: ["kbLayouts", "kbVariants", "kbSwitch", "capsLock", "numLockAtLogin", "keyRepeatDelay", "keyRepeatRate", "mouseSpeed", "mouseAccel",
             "mouseNaturalScroll", "cursorTheme", "cursorSize", "pointerInApps", "touchpadScrollSpeed", "touchpadNaturalScroll", "touchpadTapToClick",
             "touchpadIgnoreWhileTyping", "touchpadGestures", "gestureFingers",
             "gestureLeft", "gestureRight", "gestureUp", "gestureDown", "gesturePinchIn", "gesturePinchOut"],

@@ -151,6 +151,7 @@ Singleton {
         ["Input", "input", "keyboard and mouse touchpad trackpad pointer typing layouts"],
         ["Add a layout", "input", "keyboard layout language qwerty azerty dvorak region"],
         ["Caps Lock key", "input", "capslock ctrl escape remap"],
+        ["Num Lock on at login", "input", "numlock number pad keypad numpad numbers startup boot login screen"],
         ["Repeat delay", "input", "key repeat hold keyboard"],
         ["Repeat speed", "input", "key repeat rate hold keyboard"],
         ["Pointer speed", "input", "mouse touchpad trackpad sensitivity cursor speed"],

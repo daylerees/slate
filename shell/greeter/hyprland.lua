@@ -91,6 +91,20 @@ local function settle(spec)
 end
 
 local yourDisplays = slateGreeterDisplays(SLATE_GREETER_DISPLAYS or "/var/lib/slate-greeter/displays")
+
+-- Num Lock on as the keyboards start, as your desktop has it (Settings → Input → Num Lock on at
+-- login): slate-greeter-sync writes the one word "numlock" to the login screen's folder when it's
+-- on. Data from your account: that word turns it on, and anything else is left alone
+function slateGreeterNumLock(path)
+    local f = io.open(path, "r")
+    if not f then return false end
+    local line = f:read("*l") or ""
+    f:close()
+    return line == "numlock"
+end
+if slateGreeterNumLock(SLATE_GREETER_KEYBOARD or "/var/lib/slate-greeter/keyboard") then
+    pcall(hl.config, { input = { numlock_by_default = true } })
+end
 for _, spec in ipairs(yourDisplays) do hl.monitor(spec) end
 
 hl.on("hyprland.start", function ()

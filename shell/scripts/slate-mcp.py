@@ -1007,7 +1007,7 @@ REFUSE = {
     "wallpaper", "wallpaperFolder", "screenshotFolder", "screensaverVideoFolder",
     # what keeps the computer yours: locking, and what your keys type and do
     "idleLockMinutes", "lockBeforeSleep", "screensaverLock", "lockScreenPowerMenu",
-    "kbLayouts", "kbVariants", "keyset", "kbSwitch", "capsLock",
+    "kbLayouts", "kbVariants", "keyset", "kbSwitch", "capsLock", "numLockAtLogin",
     # sleep and the screensaver (both can be when the screen locks), the power button and the
     # lid, and checking for updates
     "idleSuspendMinutes", "screensaverMinutes", "powerKeyAction", "lidAction", "updateCheck", "softwareUpdateCheck",

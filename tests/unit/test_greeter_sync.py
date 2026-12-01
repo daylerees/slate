@@ -563,6 +563,28 @@ exec {real} "$@"
             self.assertNotIn("displays", files, d)
 
 
+class SyncNumLock(Sync):
+    """Settings → Input → Num Lock on at login reaches the login screen: the one word "numlock" in
+    its folder's keyboard file when it's on, and nothing when it's off (greeter/hyprland.lua turns
+    Num Lock on for that word only)."""
+
+    def keyboard(self):
+        with open(os.path.join(self.dest, "keyboard")) as f:
+            return f.read()
+
+    def test_follows_the_setting(self):
+        os.makedirs(self.dest)
+        self.settings({"wallpaper": self.wall, "numLockAtLogin": True})
+        self.assertEqual(self.sync()[0], 0)
+        self.assertEqual(self.keyboard(), "numlock\n")
+        self.assertTrue(os.stat(os.path.join(self.dest, "keyboard")).st_mode & 0o004, "the login screen can't read it")
+        for setting in ({"numLockAtLogin": False}, {}, {"numLockAtLogin": "yes"}):
+            with self.subTest(setting=setting):
+                self.settings(dict(setting, wallpaper=self.wall))
+                self.assertEqual(self.sync()[0], 0)
+                self.assertEqual(self.keyboard(), "\n")
+
+
 class StartedForEveryone(Case):
     def test_slate_starts_the_sync_for_someone_with_only_their_own_folder(self):
         """Slate starts the sync when the login screen's folder is yours, and also when only its

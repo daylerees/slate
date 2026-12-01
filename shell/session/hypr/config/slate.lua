@@ -37,7 +37,7 @@ local appliedCursorTheme = nil
 function slateApply(t)
     -- Keyboard and pointer (input)
     local input = {}
-    for _, k in ipairs({ "kb_layout", "kb_variant", "kb_options", "repeat_rate", "repeat_delay",
+    for _, k in ipairs({ "kb_layout", "kb_variant", "kb_options", "numlock_by_default", "repeat_rate", "repeat_delay",
                          "sensitivity", "accel_profile", "natural_scroll", "follow_mouse" }) do
         if t[k] ~= nil then input[k] = t[k] end
     end

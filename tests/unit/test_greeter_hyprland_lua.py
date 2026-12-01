@@ -123,3 +123,41 @@ class GreeterHyprlandLua(Case):
         happen("hyprland.start"); tick(); tick()
         """
         self.assertEqual(len(self.do([f"{G9}\t5120x1440@240.00\t1.25\t0\t0\t0\tauto"], case)), 1)
+
+
+class GreeterNumLock(Case):
+    """Num Lock on as the login screen's keyboards start, when your desktop has it (Settings →
+    Input → Num Lock on at login): slate-greeter-sync writes the one word "numlock"; anything
+    else in the file, or no file, leaves Hyprland's own (off)."""
+    scratch = True
+    STUB = r"""
+hl = setmetatable({
+    config = function(t) if t.input and t.input.numlock_by_default ~= nil then print("NUMLOCK", tostring(t.input.numlock_by_default)) end end,
+    get_monitors = function() return {} end,
+}, { __index = function() return function() return {} end end })
+SLATE_GREETER_KEYBOARD = os.getenv("STUB_KEYBOARD")
+local ok, err = pcall(dofile, os.getenv("STUB_CONFIG"))
+if not ok then print("ERR", tostring(err)) end
+"""
+
+    def numlock(self, content):
+        lua = slate.need("lua", "luajit", "lua5.1")
+        stub, kb = os.path.join(self.h.dir, "nl.lua"), os.path.join(self.h.dir, "keyboard")
+        with open(stub, "w") as f:
+            f.write(self.STUB)
+        if content is None:
+            if os.path.exists(kb):
+                os.remove(kb)
+        else:
+            with open(kb, "w") as f:
+                f.write(content)
+        code, out = run([lua, stub], env=dict(self.h.env, STUB_CONFIG=CONFIG, STUB_KEYBOARD=kb))
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("ERR", out)
+        return "NUMLOCK\ttrue" in out
+
+    def test_on_only_for_the_word(self):
+        self.assertTrue(self.numlock("numlock\n"))
+        for other in (None, "", "\n", "numlock-off\n", "NUMLOCK\n", " numlock\n", "true\n", "numlock = true\n"):
+            with self.subTest(other=other):
+                self.assertFalse(self.numlock(other))

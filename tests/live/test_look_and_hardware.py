@@ -338,6 +338,17 @@ class HyprlandGetsSettings(LiveCase):
         self.config("capsLock", "default")
         self.wait(lambda st: "caps:super" not in (options() or ""), "caps:super gone again")
 
+    def test_num_lock_at_login(self):
+        """Settings → Input → Num Lock on at login: Hyprland starts keyboards with Num Lock on, and
+        switched off again it's back to Hyprland's own (off), through a reload of its config."""
+        numlock = lambda: self.s.hyprctl("getoption", "input:numlock_by_default", json_out=True).get("bool")
+        self.keep_setting("numLockAtLogin")
+        self.assertIs(numlock(), False, "Num Lock was on before it was asked for")
+        self.config("numLockAtLogin", "true")
+        self.wait(lambda st: numlock() is True, "Hyprland's numlock_by_default on")
+        self.config("numLockAtLogin", "false")
+        self.wait(lambda st: numlock() is False, "back to Hyprland's own", timeout=15)
+
     def test_pointer_style(self):
         """Settings → Input → Pointer style: Hyprland's cursor theme follows, and "" brings back
         the session's own."""
