@@ -968,3 +968,32 @@ SCENES["login-preview-keys"] = {"do": [("lock", "preview", "login"), ("lock", "p
                                 "undo": [("lock", "previewKeys", "false"), ("lock", "closePreview")]}
 SCENES["a11y-keyboard"] = {"settings": {"onScreenKeyboard": "true"},
                            "wait": lambda st: st["onScreenKeyboard"]["shown"], "settle": 1.2}
+
+
+# The GTK portal's dialogs (xdg-desktop-portal-gtk): an app's file chooser, and the permission
+# prompt Flatpak apps get. Hyprland's portal hands them to the GTK one, so they follow
+# GTK's theme, which Settings → App Theming sets: seen with its GTK on and off, in dark and light
+_PORTAL = ("gdbus", "call", "--session", "--dest", "org.freedesktop.portal.Desktop",
+           "--object-path", "/org/freedesktop/portal/desktop", "--method")
+_PORTAL_DIALOGS = {
+    "chooser": (_PORTAL + ("org.freedesktop.portal.FileChooser.OpenFile", "", "Choose a file", "{}"), "Choose a file"),
+    # ("Open with" isn't here: it lists the apps that can open the file, and the test session has
+    # none, so it never shows. It's the same portal and theme as these two)
+    # (the permission prompt is asked of the GTK portal itself, as the frontend does for a Flatpak app)
+    "access": (("gdbus", "call", "--session", "--dest", "org.freedesktop.impl.portal.desktop.gtk",
+                "--object-path", "/org/freedesktop/portal/desktop", "--method",
+                "org.freedesktop.impl.portal.Access.AccessDialog", "/org/slate/test/1", "org.slate.Test", "",
+                "Allow Test to use your camera?", "Test wants to use the camera.", "It can take pictures and record video.", "{}"), None),
+}
+_PORTAL_GONE = ("!pkill", "-f", "xdg-desktop-portal-gtk")      # (its dialog goes with it; D-Bus starts it again)
+def _portal_window(st, title):
+    titles = [w["title"] for w in st["windows"]]
+    return title in titles if title else any(w.get("cls") == "xdg-desktop-portal-gtk" for w in st["windows"])
+for _kind, (_cmd, _title) in _PORTAL_DIALOGS.items():
+    for _look, _settings in (("", {"themedApps": " []"}), ("-themed", {"themedApps": ' ["gtk"]'}),
+                             ("-light", {"themedApps": " []", "themeMode": "light", "lightMode": "true"}),
+                             ("-light-themed", {"themedApps": ' ["gtk"]', "themeMode": "light", "lightMode": "true"})):
+        SCENES["portal-" + _kind + _look] = {
+            "settings": _settings, "do": [("&" + _cmd[0],) + _cmd[1:]],
+            "wait": (lambda t: lambda st: _portal_window(st, t))(_title), "settle": 3,
+            "undo": [_PORTAL_GONE, (lambda t: lambda st: not _portal_window(st, t))(_title)]}
