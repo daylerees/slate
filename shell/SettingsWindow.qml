@@ -361,6 +361,11 @@ FloatingWindow {
     property bool avatarPicking: false
     // (the tests: which text box has the keyboard, by its objectName)
     readonly property string focusedBox: contentPane.Window.activeFocusItem ? (contentPane.Window.activeFocusItem.objectName || "?") : ""
+    // (the tests: how many times the keyboard has moved, so a test waits for each Tab to land
+    // rather than for a set time: under load a Tab landed late, the next went past the box)
+    readonly property var focusItem: contentPane.Window.activeFocusItem
+    property int focusMoves: 0
+    onFocusItemChanged: if (Config.testMode) focusMoves++
     // ...and Tab or Shift+Tab, as Qt does it: on to the next item in the window's focus chain
     // (the tests' key presses come from a keyboard that comes and goes, which loses the focus)
     function testTab(forward) {

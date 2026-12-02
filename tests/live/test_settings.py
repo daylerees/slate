@@ -385,18 +385,21 @@ class TabBetweenBoxes(LiveCase):
         self.ipc("settings", "search", "")          # (the search box takes the keyboard)
         self.focus_is("pageFind", "the search box with the keyboard")
         # Tab on through the page's controls (each one takes the keyboard now: the back button, your
-        # picture…) to its own box, then Shift+Tab the same steps back to the search box
-        import time
-        steps = 0
-        while self.s.state()["settings"]["focusedBox"] != "locationSearch":
+        # picture…) to its own box, then Shift+Tab the same steps back to the search box. Each
+        # press waits for the keyboard to have moved: with a set wait instead, a Tab that landed
+        # late on a busy computer was followed by another, which went past the box
+        def tab(forward):
+            moves = self.s.state()["settings"]["focusMoves"]
+            self.ipc("test", "settingsTab", "true" if forward else "false")
+            return self.wait(lambda st: st["settings"]["focusMoves"] > moves, "the keyboard to move")
+        steps, st = 0, self.s.state()
+        while st["settings"]["focusedBox"] != "locationSearch":
             self.assertLess(steps, 8, "Tab didn't reach the page's own box")
-            self.ipc("test", "settingsTab", "true")
+            st = tab(True)
             steps += 1
-            time.sleep(0.25)
         self.assertGreater(steps, 0)
         for _ in range(steps):
-            self.ipc("test", "settingsTab", "false")
-            time.sleep(0.25)
+            tab(False)
         self.focus_is("pageFind", "Shift+Tab back to the search box, the same steps")
 
 

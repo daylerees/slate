@@ -576,7 +576,7 @@ ShellRoot {
                     detail: w.detail ? w.detail.name : ""
                 }))(softwareLoader.item) : { built: false, open: false },
                 settings: { built: !!settings, open: !!settings && settings.visible, section: settings ? settings.section : "",
-                            focusedBox: settings ? settings.focusedBox : "",
+                            focusedBox: settings ? settings.focusedBox : "", focusMoves: settings ? settings.focusMoves : 0,
                             sidebar: settings ? settings.sidebarFit : {},
                             changed: settings ? settings.changedHere : 0,
                             scroll: settings ? settings.scrolledTo : 0, viewHeight: settings ? Math.round(settings.scrollView.height) : 0,
