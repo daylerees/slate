@@ -16,6 +16,38 @@ QML_FATAL = re.compile(r"\[(syntax|import)\]$|Duplicate binding on property .*\[
 QML_IGNORE = re.compile(r"not declared as singleton in qmldir")
 
 
+def reexport_only_modules():
+    """Installed QML modules whose own type description is an empty `Module {}`: they hold no
+    types and only pull in sub-modules (Quickshell.Hyprland, from Quickshell 0.3.2). Qt 6.12.1's
+    qmllint says such a module fails to import (6.12.0's didn't), though it loads at run time:
+    Slate's Hyprland use works and its live tests pass. Not Slate's to fix, so that one warning
+    is let through for those modules, and only while their description is empty: once Quickshell
+    or Qt changes, the check is back to normal by itself."""
+    import glob
+    out = set()
+    for qmltypes in glob.glob("/usr/lib*/qt6/qml/Quickshell/**/*.qmltypes", recursive=True) + \
+                    glob.glob("/usr/lib/*/qt6/qml/Quickshell/**/*.qmltypes", recursive=True):
+        try:
+            body = re.sub(r"//[^\n]*", "", open(qmltypes, encoding="utf-8").read())
+        except OSError:
+            continue
+        qmldir = os.path.join(os.path.dirname(qmltypes), "qmldir")
+        if re.search(r"Module\s*\{\s*\}", body) and os.path.exists(qmldir):
+            m = re.search(r"^module\s+(\S+)", open(qmldir, encoding="utf-8").read(), re.M)
+            if m:
+                out.add(m.group(1))
+    return out
+
+
+def import_warning_ignored(line):
+    """The one qmllint import warning that isn't Slate's (reexport_only_modules)."""
+    m = re.search(r'Warnings occurred while importing module "([^"]+)": \[import\]$', line)
+    return bool(m) and m.group(1) in REEXPORT_ONLY
+
+
+REEXPORT_ONLY = reexport_only_modules()
+
+
 def shell_scripts():
     """Every shell script in the repo, by its first line."""
     out = []
@@ -67,11 +99,20 @@ class Syntax(Case):
         problems = {}
         for line in out.splitlines():
             m = re.match(r"Warning: ([^:]+\.qml):(\d*):?(\d*):? (.*)$", line)
-            if m and QML_FATAL.search(line) and not QML_IGNORE.search(line):
+            if m and QML_FATAL.search(line) and not QML_IGNORE.search(line) and not import_warning_ignored(line):
                 problems.setdefault(m.group(1), []).append(f"line {m.group(2) or '?'}: {m.group(4)}")
         for f in qml:
             with self.subTest(f):
                 self.assertFalse(problems.get(f), "; ".join(problems.get(f, [])[:3]))
+
+    def test_the_import_exception_stays_narrow(self):
+        """The one import warning let through is for a Quickshell module with an empty type
+        description (reexport_only_modules), never for one of Slate's own or a missing module."""
+        for mod in REEXPORT_ONLY:
+            self.assertTrue(mod.startswith("Quickshell."), mod)
+        self.assertFalse(import_warning_ignored('Warning: x.qml:1:1: Warnings occurred while importing module "qs": [import]'))
+        self.assertFalse(import_warning_ignored('Warning: x.qml:1:1: Warnings occurred while importing module "Nonexistent.Thing": [import]'))
+        self.assertFalse(import_warning_ignored("Warning: x.qml:1:1: Failed to import Quickshell.Hyprland. Are your import paths set up properly? [import]"))
 
     def test_no_unused_imports(self):
         """Every module a QML file imports is one it uses. Settings' pages and the bar's panels
