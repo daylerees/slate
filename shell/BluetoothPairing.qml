@@ -23,6 +23,9 @@ Scope {
         id: agent
         running: !Config.isLoginScreen && !Config.testMode
         command: ["python3", Quickshell.shellPath("scripts/bt-agent.py")]
+        // (what it says, in Slate's log: registered, or why not. Never what was typed)
+        stdout: SplitParser { onRead: line => console.info(line) }
+        stderr: SplitParser { onRead: line => console.warn(line) }
         // (started again if it stops: bluetoothd restarting doesn't need it, it re-registers)
         onRunningChanged: if (!running && !Config.isLoginScreen && !Config.testMode) restartAgent.restart()
     }
