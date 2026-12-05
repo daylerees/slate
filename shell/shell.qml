@@ -648,7 +648,8 @@ ShellRoot {
                 // Every window Hyprland has, with where it is (address: Hyprland's, without the 0x)
                 windows: Hyprland.toplevels.values.map(t => ({ title: t.title || "", workspace: t.workspace ? t.workspace.id : -1,
                                                               address: (t.address || "").replace(/^0x/, ""),
-                                                              cls: t.lastIpcObject && t.lastIpcObject["class"] ? t.lastIpcObject["class"] : "" })),
+                                                              cls: t.lastIpcObject && t.lastIpcObject["class"] ? t.lastIpcObject["class"] : "",
+                                                              active: Hyprland.activeToplevel === t })),
                 overview: { open: wsOverview.shown, screen: wsOverview.screen ? wsOverview.screen.name : "", selected: wsOverview.selected, grid: wsOverview.isGrid,
                             previews: wsOverview.previewsReady(), blurs: wsOverview.blurCount(), blurOn: Config.hyprBlur.enabled,
                             fade: Math.round(wsOverview.fade * 100) / 100, animate: wsOverview.animate, strip: Math.round(wsOverview.stripAt() * 10000) / 10000,

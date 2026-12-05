@@ -1029,6 +1029,14 @@ for _kind, (_cmd, _title) in _PORTAL_DIALOGS.items():
                                           # (and given the keyboard: GTK outlines the file list while
                                           # it has it, which came and went with what had it before)
                                           (lambda t: lambda st: _portal_window(st, t))(_title),
-                                          ("!hyprctl", "dispatch", 'function() hl.dispatch(hl.dsp.focus({ window = "class:^(xdg-desktop-portal-gtk)$" })) end')],
+                                          ("!sh", "-c", 'for i in $(seq 30); do hyprctl dispatch \'function() hl.dispatch(hl.dsp.focus({ window = "class:^(xdg-desktop-portal-gtk)$" })) end\' >/dev/null; '
+                                           'hyprctl activewindow -j | grep -q \'"class": "xdg-desktop-portal-gtk"\' && exit 0; sleep 0.2; done; exit 1'),
+                                          # (and it has it: in a full run the call went before the
+                                          # window could take it, so it hadn't, every time)
+                                          lambda st: any(w.get("cls") == "xdg-desktop-portal-gtk" and w.get("active") for w in st["windows"])],
             "wait": (lambda t: lambda st: _portal_window(st, t))(_title), "settle": 3,
+            # (the file chooser's list, empty here, left out: GTK outlines it while it has the
+            # keyboard and hides the outline once the pointer moves over it, which depended on
+            # where earlier tests had left the pointer: in a full run it was gone, alone it showed)
+            "mask": [(284, 184, 1040, 640)] if _kind == "chooser" else [],
             "undo": [_PORTAL_GONE, (lambda t: lambda st: not _portal_window(st, t))(_title)]}
