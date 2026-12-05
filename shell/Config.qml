@@ -619,6 +619,7 @@ Singleton {
         Qt.callLater(separateBarAndDock);
         // (Slate's sounds, below. Not on the login screen, which has no sounds/ and stays silent)
         clickAvailable = !isLoginScreen && effect("click") !== null;
+        updateIconFontPath();
     }
 
     // ---- Light/dark by time of day (themeMode "auto") -------------------------------
@@ -1346,15 +1347,17 @@ Singleton {
     // that font
     // (the login screen's copy has no fonts/: it has the one slate-greeter-sync puts in its own
     // folder, as LoginWindow.qml passes to the login screen; not your look's, which has none)
-    readonly property string iconFontPath: {
-        if (!isLoginScreen) return "file://" + Quickshell.shellPath("fonts/tabler.ttf");
-        // (the login screen's state can be going as it closes after logging in: nothing then,
-        // never a failed read, which logged "Unable to assign [undefined]")
-        try {
-            const dir = loginGreeter ? String(loginGreeter.dir || "") : "";
-            return dir !== "" ? "file://" + dir + "/fonts/tabler.ttf" : "";
-        } catch (e) { return ""; }
+    // (set, not bound: as the login screen closes after logging in, bindings are evaluated
+    // again while things are going, and a bound address came out undefined now and then,
+    // logging "Unable to assign [undefined]". Worked out as Config starts and when the login
+    // screen says where it is)
+    property string iconFontPath: ""
+    function updateIconFontPath() {
+        if (!isLoginScreen) { iconFontPath = "file://" + Quickshell.shellPath("fonts/tabler.ttf"); return; }
+        const dir = loginGreeter ? String(loginGreeter.dir || "") : "";
+        if (dir !== "") iconFontPath = "file://" + dir + "/fonts/tabler.ttf";
     }
+    onLoginGreeterChanged: updateIconFontPath()
     // (kept at the last one that was known: an address worked out as nothing, as the login
     // screen closes, isn't a font to load)
     FontLoader { id: iconFontLoader }
