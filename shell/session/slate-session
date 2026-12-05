@@ -28,7 +28,12 @@ fi
 
 export SLATE_SESSION=1
 # uwsm runs the session through systemd, so only where systemd is running
+# (what it says as it starts, which compositor and why, goes to the journal, as uwsm's own docs
+# start it: printed, it showed on tty1 between the login screen and the desktop)
 if [ -d /run/systemd/system ] && command -v uwsm >/dev/null 2>&1; then
+    if command -v systemd-cat >/dev/null 2>&1; then
+        exec systemd-cat -t slate-session -- uwsm start -e -D Hyprland -N Slate -C "Slate desktop on Hyprland" -- start-hyprland -- -c "$conf"
+    fi
     exec uwsm start -e -D Hyprland -N Slate -C "Slate desktop on Hyprland" -- start-hyprland -- -c "$conf"
 fi
 # Without systemd nothing has started a D-Bus session bus yet (Slate, its notifications and

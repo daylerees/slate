@@ -213,22 +213,35 @@ fi
 rm -rf "$CODE.previous"      # the fallback before there was a .good
 mv "$stage" "$CODE"; trap - EXIT
 
-# (an update of the code only: an older install may not have people/ yet)
-if [ "$MODE" = code ]; then
-    if [ -d "$DATA" ]; then people_folder; fi
-    echo "Login screen code updated (shows at your next logout or reboot)."
-    exit 0
-fi
-
-# 3. Point greetd at it (keeping a backup of the original config, once)
-# (systemd-cat sends Hyprland's log to the journal; otherwise it scrolls past on tty1
-# before the login screen appears and after you log in. Without systemd it goes to a file in
-# the greeter's cache instead)
+# How greetd starts the login screen. (systemd-cat sends Hyprland's log to the journal;
+# otherwise it's printed on tty1, under the login screen, and shows as you log in: Hyprland's
+# welcome and its logo. Without systemd it goes to a file in the greeter's cache instead)
 if command -v systemd-cat >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
     START="systemd-cat -t slate-greeter -- dbus-run-session -- start-hyprland -- -c $CODE/hyprland.lua"
 else
     START="sh -c 'exec dbus-run-session -- start-hyprland -- -c $CODE/hyprland.lua >$CACHE/hyprland.log 2>&1'"
 fi
+
+# (an update of the code only: an older install may not have people/ yet, and an install from
+# before the log went to the journal still has greetd start it printing on tty1. Its command
+# line is brought up to date, in a config Slate wrote (its first line says so) and only that
+# line: anything else in it, a face's or a finger's service, stays)
+if [ "$MODE" = code ]; then
+    if [ -d "$DATA" ]; then people_folder; fi
+    if [ -f "$CONF" ] && [ ! -L "$CONF" ] && head -n 1 "$CONF" | grep -q '^# Slate login screen (set up by slate-greeter-install' \
+            && ! grep -qxF "command = \"$START\"" "$CONF"; then
+        conf_new=$(mktemp "$CONF.XXXXXX")
+        awk -v line="command = \"$START\"" '
+            /^\[/ { in_default = ($0 == "[default_session]") }
+            in_default && /^command = / && !done { print line; done = 1; next }
+            { print }
+        ' "$CONF" > "$conf_new" && chmod 644 "$conf_new" && mv -f "$conf_new" "$CONF" || rm -f "$conf_new"
+    fi
+    echo "Login screen code updated (shows at your next logout or reboot)."
+    exit 0
+fi
+
+# 3. Point greetd at it (keeping a backup of the original config, once)
 [ -f "$BACKUP" ] || cp -f "$CONF" "$BACKUP"
 cat > "$CONF" <<EOF
 # Slate login screen (set up by slate-greeter-install; previous config: $BACKUP)

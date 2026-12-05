@@ -783,6 +783,47 @@ class GreeterPeople(RootCase):
             self.assertIn("gb", f.read())
 
 
+class GreeterStartCommand(GreeterPeople):
+    """A code-only update brings greetd's command for the login screen up to date: an install from
+    before its Hyprland's log went to the journal kept printing it on tty1 (Hyprland's welcome
+    and its logo, seen as you logged in), as the update never touched greetd's config. Only in a
+    config Slate wrote, only that line."""
+    OLD = ('# Slate login screen (set up by slate-greeter-install; previous config: /etc/greetd/config.toml.before-slate)\n'
+           '[terminal]\nvt = 1\n\n[default_session]\n'
+           'command = "dbus-run-session -- start-hyprland -- -c /usr/local/share/slate-greeter/hyprland.lua"\n'
+           'user = "greeter"\n\n[general]\nservice = "slate-greetd"\n')
+
+    def command(self):
+        with open(self.conf) as f:
+            return [l for l in f.read().splitlines() if l.startswith("command = ")]
+
+    def test_an_old_command_is_brought_up_to_date(self):
+        with open(self.conf, "w") as f:
+            f.write(self.OLD)
+        code, out = self.install()
+        self.assertEqual(code, 0, out)
+        cmd = self.command()
+        self.assertEqual(len(cmd), 1, cmd)
+        # (to the journal with systemd, else to a file: never on tty1)
+        self.assertTrue("systemd-cat -t slate-greeter" in cmd[0] or "hyprland.log 2>&1" in cmd[0], cmd[0])
+        with open(self.conf) as f:
+            text = f.read()
+        for kept in ('[terminal]\nvt = 1', 'user = "greeter"', '[general]\nservice = "slate-greetd"', "# Slate login screen"):
+            self.assertIn(kept, text)
+        # (and again: nothing more to change)
+        before = text
+        self.assertEqual(self.install()[0], 0)
+        with open(self.conf) as f:
+            self.assertEqual(f.read(), before)
+
+    def test_a_config_slate_didnt_write_is_left_alone(self):
+        with open(self.conf) as f:
+            mine = f.read()
+        self.assertEqual(self.install()[0], 0)
+        with open(self.conf) as f:
+            self.assertEqual(f.read(), mine)
+
+
 class GreeterFullInstall(GreeterPeople):
     """A full install copies your look before anything is swapped, as you through runuser (sudo
     isn't something Slate installs), so a copy that fails leaves the login screen and greetd as

@@ -845,6 +845,34 @@ class SessionStarter(Case):
         with open(probe) as f:
             return f.read().splitlines()
 
+    def with_systemd(self):
+        """A copy of the starter that takes a scratch folder for /run/systemd/system (systemd
+        running), and the stand-ins for uwsm and systemd-cat."""
+        run_dir = os.path.join(self.h.dir, "run-systemd-system")
+        os.makedirs(run_dir)
+        starter = os.path.join(self.h.dir, "slate-session")
+        with open(starter, "w") as f:
+            f.write(slate.read("shell", "session", "slate-session").replace("/run/systemd/system", run_dir))
+        self.s.add("uwsm", code=0)
+        self.s.add("systemd-cat", code=0)
+        return starter
+
+    def test_under_uwsm_what_it_says_goes_to_the_journal(self):
+        """uwsm says which compositor it starts, and why: printed, it showed on tty1 between the
+        login screen and the desktop. systemd-cat sends it to the journal, as uwsm's docs do."""
+        conf = self.config_in("slate")
+        starter = self.with_systemd()
+        code, out = run(["sh", starter], env=self.env, timeout=20)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.s.calls("systemd-cat"),
+                         [["-t", "slate-session", "--", "uwsm", "start", "-e", "-D", "Hyprland", "-N", "Slate",
+                           "-C", "Slate desktop on Hyprland", "--", "start-hyprland", "--", "-c", conf]])
+        # (without systemd-cat, uwsm itself, as before)
+        self.s.add("systemd-cat", missing=True)
+        code, out = run(["sh", starter], env=self.s.env | {k: v for k, v in self.env.items() if k != "PATH"}, timeout=20)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.s.calls("uwsm")[-1][:2], ["start", "-e"])
+
     def test_the_copy_for_everyone(self):
         local = self.shared_copy("usr-local")
         other = self.shared_copy("usr")
