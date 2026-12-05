@@ -91,6 +91,22 @@ Column {
         }
     }
 
+    // (visible to phones nearby while this is open: Radios.qml, Config.btView)
+    readonly property bool open: pop.current === "bluetooth"
+    onOpenChanged: Config.btView("panel", open)
+    Component.onCompleted: Config.btView("panel", open)
+    Component.onDestruction: Config.btView("panel", false)
+    Label {
+        visible: btView.on && btView.adapter.discoverable
+        width: parent.width
+        wrapMode: Text.Wrap
+        color: pop.dim
+        font.pixelSize: Config.text(12)
+        font.weight: Font.Normal
+        text: "Visible to devices nearby as " + (btView.adapter && btView.adapter.name ? btView.adapter.name : "this computer")
+            + (Config.btAutoVisible ? " while this is open" : "")
+    }
+
     Divider {}
     LinkRow {
         code: 0xEB20; text: "Bluetooth settings"

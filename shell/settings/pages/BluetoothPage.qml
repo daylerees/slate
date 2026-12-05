@@ -35,24 +35,26 @@ Column {
         SettingRow {
             id: findMe
             visible: bluetoothPane.adapter && bluetoothPane.adapter.enabled
-            readonly property bool on: !!bluetoothPane.adapter && bluetoothPane.adapter.discoverable
+            // (on: visible by the switch, for a few minutes; visible while this page is open is
+            // the page's own doing, not the switch's)
+            readonly property bool on: !!bluetoothPane.adapter && bluetoothPane.adapter.discoverable && !Config.btAutoVisible
+            readonly property bool open: win.visible && bluetoothPane.visible
+            onOpenChanged: Config.btView("settings", open)
+            Component.onCompleted: Config.btView("settings", open)
+            Component.onDestruction: Config.btView("settings", false)
             readonly property string name: bluetoothPane.adapter ? bluetoothPane.adapter.name : ""
             property real now: Date.now()
             Timer { interval: 1000; repeat: true; running: findMe.on && findMe.visible; triggeredOnStart: true; onTriggered: findMe.now = Date.now() }
             readonly property int secondsLeft: Config.btVisibleUntil > 0 ? Math.max(0, Math.ceil((Config.btVisibleUntil - now) / 1000)) : -1
             label: "Let other devices find this computer"
-            detail: !on ? "Phones and other devices nearby can see " + (name !== "" ? name : "this computer") + " for " + Math.round(Config.btVisibleSeconds / 60) + " minutes, to pair from their side"
+            detail: !on && Config.btAutoVisible ? "Devices nearby can see " + (name !== "" ? name : "this computer") + " while this page or the Bluetooth panel is open. Turn this on to keep it visible for " + Math.round(Config.btVisibleSeconds / 60) + " minutes after"
+                : !on ? "Phones and other devices nearby can see " + (name !== "" ? name : "this computer") + " for " + Math.round(Config.btVisibleSeconds / 60) + " minutes, to pair from their side"
                 : secondsLeft >= 0 ? "Showing as " + (name !== "" ? name : "this computer") + " for " + Math.floor(secondsLeft / 60) + ":" + String(secondsLeft % 60).padStart(2, "0") + " more. Locking the screen hides it again"
                 : "Showing as " + (name !== "" ? name : "this computer") + " until you turn this off"
             SettingToggle {
                 checked: findMe.on
                 Accessible.name: "Let other devices find this computer"
-                onToggled: v => {
-                    const a = bluetoothPane.adapter;
-                    if (!a) return;
-                    if (v) a.discoverableTimeout = Config.btVisibleSeconds;
-                    a.discoverable = v;
-                }
+                onToggled: v => Config.btVisibleAsked(v)
             }
         }
         Separator { visible: bluetoothPane.adapter && bluetoothPane.adapter.enabled }

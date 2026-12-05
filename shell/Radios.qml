@@ -100,9 +100,32 @@ Scope {
     function setVisible(on) {
         if (!adapter) return "none";
         if (on && !adapter.enabled) return "off";
+        Config.btAutoVisible = false;            // (asked for: the views closing don't hide it)
         if (on) adapter.discoverableTimeout = Config.btVisibleSeconds;
+        adapter.discoverable = false;            // (again, so the timeout starts now)
         adapter.discoverable = on;
         return "ok";
+    }
+    // Visible by itself while Settings → Bluetooth or the Bluetooth panel is open (no timeout),
+    // hidden as they close: only when it was made visible that way, not by the switch or by
+    // something else. Not while locked
+    function syncAuto() {
+        const a = adapter;
+        if (!a || !a.enabled) { Config.btAutoVisible = false; return; }
+        const want = Config.btViewOpen && !(lockScreen && lockScreen.locked);
+        if (want && !a.discoverable) {
+            a.discoverableTimeout = 0;
+            a.discoverable = true;
+            Config.btAutoVisible = true;
+        } else if (!want && Config.btAutoVisible) {
+            Config.btAutoVisible = false;
+            if (a.discoverable) a.discoverable = false;
+        }
+    }
+    Connections {
+        target: Config
+        function onBtViewOpenChanged() { root.syncAuto(); }
+        function onBtVisibleAsked(on) { root.setVisible(on); }
     }
     function noteVisible() {
         const a = adapter;
@@ -111,12 +134,20 @@ Scope {
     Connections {
         target: root.adapter
         ignoreUnknownSignals: true
-        function onDiscoverableChanged() { root.noteVisible(); }
+        function onDiscoverableChanged() {
+            root.noteVisible();
+            // (hidden by something else: no longer ours to hide)
+            if (!root.adapter.discoverable) Config.btAutoVisible = false;
+        }
+        function onEnabledChanged() { root.syncAuto(); }
     }
     Connections {
         target: root.lockScreen
         ignoreUnknownSignals: true
-        function onLockedChanged() { if (root.lockScreen.locked && root.adapter && root.adapter.discoverable) root.adapter.discoverable = false; }
+        function onLockedChanged() {
+            if (root.lockScreen.locked && root.adapter && root.adapter.discoverable) root.adapter.discoverable = false;
+            root.syncAuto();
+        }
     }
     function device(address, on) {
         if (!adapter || !adapter.enabled) return "off";

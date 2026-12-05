@@ -558,6 +558,19 @@ Singleton {
     // visible, or with no end, set elsewhere). Radios.qml keeps it, and hides it on locking
     readonly property int btVisibleSeconds: 180
     property real btVisibleUntil: 0
+    // ...and visible by itself while Settings → Bluetooth or the Bluetooth panel is open (each
+    // says so with btView), hidden again when they close: btAutoVisible while it's that
+    property var btViewers: ({})
+    readonly property bool btViewOpen: Object.keys(btViewers).length > 0
+    function btView(who, open) {
+        if (!!btViewers[who] === open) return;
+        const v = Object.assign({}, btViewers);
+        if (open) v[who] = true; else delete v[who];
+        btViewers = v;
+    }
+    property bool btAutoVisible: false
+    // (Settings' switch: visible for btVisibleSeconds, apart from the views; Radios.qml does it)
+    signal btVisibleAsked(bool on)
     // The bar and dock never share an edge: moving one onto the other's edge sends the other
     // to the opposite edge. Both change in one step (Settings and `slate ipc call config set`
     // use these), because the settings store can undo a second change made while the first is
