@@ -330,7 +330,7 @@ PanelWindow {
                         primary: true
                         focused: root.focusedButton === 1
                         ring: true; fill: root.buttonColor; textColor: root.textColor; accentText: root.accentText
-                        danger: root.info.danger; dangerColor: root.danger
+                        danger: !!root.info.danger; dangerColor: root.danger
                         onHoveredChanged: if (hovered) root.focusedButton = 1
                         onClicked: root.confirm()
                     }
