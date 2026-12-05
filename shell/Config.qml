@@ -1355,7 +1355,10 @@ Singleton {
             return dir !== "" ? "file://" + dir + "/fonts/tabler.ttf" : "";
         } catch (e) { return ""; }
     }
-    FontLoader { id: iconFontLoader; source: root.iconFontPath }
+    // (kept at the last one that was known: an address worked out as nothing, as the login
+    // screen closes, isn't a font to load)
+    FontLoader { id: iconFontLoader }
+    Binding { target: iconFontLoader; property: "source"; value: root.iconFontPath; when: root.iconFontPath !== ""; restoreMode: Binding.RestoreNone }
     readonly property string iconFont: iconFontLoader.name || "slate-tabler-icons"
     function glyph(code) { return String.fromCodePoint(code); }
     // Names in a sentence: "A", "A and B", "A, B and C"

@@ -373,7 +373,6 @@ ShellRoot {
     // Check mode: the same login screen, with no window
     Component { id: checkScreen; LoginScreen { mode: "login"; width: 1280; height: 800 } }
     property var checked: null
-    Component.onDestruction: if (Config.loginGreeter === root) Config.loginGreeter = null
     Component.onCompleted: {
         Config.loginGreeter = root;
         Config.loginLook = Qt.binding(() => root.lookDir);
