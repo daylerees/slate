@@ -102,9 +102,13 @@ end
 local function outputOf(m)
     return (m.description and m.description ~= "") and ("desc:" .. m.description) or m.name
 end
+-- A monitor's mode in pixels and its rate. The monitor's own width and height are its mode's
+-- pixels; its `mode` table's are scaled (1440x900 for 2880x1800 at scale 2), which never matched
+-- the mode asked for on a scaled screen: taken as "it didn't take", and a slower rate was set (a
+-- second of black at the login screen, which then ran at 60 Hz rather than 120)
 local function sizeOf(m)
-    local mode = type(m.mode) == "table" and m.mode or m
-    return mode.width or m.width, mode.height or m.height, mode.refresh_rate or m.refresh_rate or 0
+    local mode = type(m.mode) == "table" and m.mode or {}
+    return m.width or mode.width, m.height or mode.height, m.refresh_rate or mode.refresh_rate or 0
 end
 -- Give a monitor its best mode, stepping down a rate whenever one doesn't take
 local trying = {}       -- output -> true while its modes are being tried

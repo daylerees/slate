@@ -46,18 +46,19 @@ hl = {
     timer = function(fn, opts) table.insert(timers, fn); return {} end,
 }
 MONITOR1 = ""
--- A monitor: showing `now` ("WxH@rate"), with these modes
-function screen(name, desc, list, now)
-    local w, h, r = now:match("^(%d+)x(%d+)@([%d.]+)$")
-    local m = { name = name, description = desc, enabled = true, available_modes = list,
-                mode = { width = tonumber(w), height = tonumber(h), refresh_rate = tonumber(r) } }
-    table.insert(MONITORS, m)
-    return m
-end
--- What the screen shows now (Hyprland changing it, or falling back)
+-- A monitor: showing `now` ("WxH@rate"), with these modes, at `scale` (1 if not said). As
+-- Hyprland gives them: the monitor's own width and height in pixels, its `mode` table's scaled
 function shows(m, now)
     local w, h, r = now:match("^(%d+)x(%d+)@([%d.]+)$")
-    m.mode = { width = tonumber(w), height = tonumber(h), refresh_rate = tonumber(r) }
+    local s = m.scale or 1
+    m.width, m.height, m.refresh_rate = tonumber(w), tonumber(h), tonumber(r)
+    m.mode = { width = math.floor(tonumber(w) / s), height = math.floor(tonumber(h) / s), refresh_rate = tonumber(r) }
+end
+function screen(name, desc, list, now, scale)
+    local m = { name = name, description = desc, enabled = true, available_modes = list, scale = scale or 1 }
+    shows(m, now)
+    table.insert(MONITORS, m)
+    return m
 end
 function happen(event, arg) for _, fn in ipairs(events[event] or {}) do fn(arg) end end
 -- The timers waiting, run once each (Hyprland's oneshot)
@@ -175,6 +176,20 @@ class MonitorsLua(Case):
             tick()
         ''')
         self.assertEqual(rules, [(f"desc:{G9_DESC}", "5120x1440@240.00"), (f"desc:{G9_DESC}", "5120x1440@119.98")])
+
+    def test_a_scaled_screen_keeps_the_rate_that_took(self):
+        """A 2880x1800 screen at scale 2 recommending 60 Hz, which also has 120 Hz: given 120 Hz, and
+        it takes. Hyprland's `mode` says 1440x900 there; read as the mode, 120 Hz never matched what
+        was asked for, was taken as not taking, and it stepped back down to 60 Hz."""
+        laptop = modes("2880x1800@60.00", "2880x1800@120.00")
+        rules = self.do(f'''
+            local m = screen("eDP-1", "Samsung Display Corp. 0x419D", {laptop}, "2880x1800@60.00", 2)
+            happen("monitor.added", m)
+            shows(m, "2880x1800@120.00")             -- it took
+            tick()
+            tick()
+        ''')
+        self.assertEqual(rules, [("desc:Samsung Display Corp. 0x419D", "2880x1800@120.00")])
 
     def test_once_at_login(self):
         """Hyprland starting and the monitor arriving both happen at login: one try, not two."""

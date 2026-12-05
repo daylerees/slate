@@ -124,6 +124,20 @@ class GreeterHyprlandLua(Case):
         """
         self.assertEqual(len(self.do([f"{G9}\t5120x1440@240.00\t1.25\t0\t0\t0\tauto"], case)), 1)
 
+    def test_a_scaled_screen_that_took_is_left_at_its_rate(self):
+        """A 2880x1800 screen at scale 2, as Hyprland gives it: the monitor's own width and height
+        in pixels, its `mode` table's scaled (1440x900). Read as the mode, 120 Hz looked as if it
+        hadn't taken, and the login screen switched to 60 Hz: a second of black just after it showed."""
+        laptop = "Samsung Display Corp. 0x419D"
+        case = f"""
+        MONITORS = {{ {{ name = "eDP-1", description = "{laptop}", width = 2880, height = 1800, refresh_rate = 120,
+            mode = {{ width = 1440, height = 900, refresh_rate = 120 }},
+            available_modes = {{ {{ width = 2880, height = 1800, refresh_rate = 120 }}, {{ width = 2880, height = 1800, refresh_rate = 60 }} }} }} }}
+        happen("hyprland.start"); tick(); tick()
+        """
+        rules = self.do([f"{laptop}\t2880x1800@120.00\t2.000000\t0\t0\t0\t"], case)
+        self.assertEqual([r[1] for r in rules], ["2880x1800@120.00"], "stepped down to a slower rate")
+
 
 class GreeterNumLock(Case):
     """Num Lock on as the login screen's keyboards start, when your desktop has it (Settings →
