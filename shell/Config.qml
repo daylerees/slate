@@ -1348,8 +1348,12 @@ Singleton {
     // folder, as LoginWindow.qml passes to the login screen; not your look's, which has none)
     readonly property string iconFontPath: {
         if (!isLoginScreen) return "file://" + Quickshell.shellPath("fonts/tabler.ttf");
-        const dir = loginGreeter ? String(loginGreeter.dir || "") : "";
-        return dir !== "" ? "file://" + dir + "/fonts/tabler.ttf" : "";
+        // (the login screen's state can be going as it closes after logging in: nothing then,
+        // never a failed read, which logged "Unable to assign [undefined]")
+        try {
+            const dir = loginGreeter ? String(loginGreeter.dir || "") : "";
+            return dir !== "" ? "file://" + dir + "/fonts/tabler.ttf" : "";
+        } catch (e) { return ""; }
     }
     FontLoader { id: iconFontLoader; source: root.iconFontPath }
     readonly property string iconFont: iconFontLoader.name || "slate-tabler-icons"
