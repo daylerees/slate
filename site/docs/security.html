@@ -69,6 +69,14 @@
           because it lets anyone at the keyboard suspend, restart, shut down or log you out without your password.</td></tr>
         <tr><td>Lock before sleep</td><td>Locks the screen whenever the computer suspends or hibernates. On to start with.</td></tr>
       </table>
+      <h3>Wrong passwords</h3>
+      <p>Under <strong>Wrong passwords</strong> you choose how many tries you get before the lock and login screens make
+        you wait, and for how long: 3 tries and 10 minutes to start with. They apply to every account on the computer,
+        wherever it asks for your password, so changing them asks for yours. More tries, or no wait at all, makes a
+        password easier to guess, and Slate asks before <strong>Never wait</strong> or <strong>Until an administrator
+        unlocks it</strong>. <strong>Restore defaults</strong> puts the system's own file back as it was. On NixOS
+        they're set in your configuration (<code>security.pam</code>), and where nothing makes you wait after wrong
+        passwords (Debian and Ubuntu as they come), there's nothing to set, and the page says so.</p>
       <p>The lock screen follows your look, glass included. Change your picture in
         <span class="path"><i class="ti">&#xEB20;</i> Settings → General</span> (see
         <a href="night-light.html#your-picture-and-location">Your picture and location</a>).</p>

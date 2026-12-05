@@ -83,7 +83,9 @@ the gloss sheen like the bar's containers and no outline.
   15 min it shows "Too many tries · you can try again in m:ss", disables the field and stops
   sending attempts. Wrong passwords show the tries left. Those numbers (and the 10 minutes it
   lasts) are `pam_faillock`'s defaults: `deny`, `fail_interval` and `unlock_time` in
-  `/etc/security/faillock.conf` replace them, read when Slate starts. `deny = 0` means no
+  `/etc/security/faillock.conf` replace them, read when Slate starts and again when Settings →
+  Security → Wrong passwords changes them (`scripts/faillock.py`, `bin/slate-faillock` as root:
+  only those three keys, the file kept as `faillock.conf.slate-backup` for Restore defaults). `deny = 0` means no
   lockout; `unlock_time = 0` (or `never`) means it lasts until an administrator runs
   `faillock --user … --reset`, so Slate says that instead of counting down, and looks again
   every few seconds. PAM does the locking out: this is only what Slate shows. Options given

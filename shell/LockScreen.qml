@@ -230,11 +230,14 @@ Scope {
     // faillockConf sets it, and only there too)
     property string testFaillockConf: ""
     FileView {
+        id: faillockFile
         path: Config.testMode && root.testFaillockConf !== "" ? root.testFaillockConf : "/etc/security/faillock.conf"
         printErrors: false                // it needn't exist: then the defaults stand
         onLoaded: root.readFaillockConf(text())
         onLoadFailed: root.readFaillockConf("")
     }
+    // (changed in Settings → Security: read again, so the tries left follow at once)
+    Connections { target: Config; function onFaillockChanged() { faillockFile.reload(); } }
     // Lines like "deny = 5" (or "unlock_time = never"); "#" starts a comment. Anything missing,
     // or that isn't a number PAM would take, keeps pam_faillock's default
     function readFaillockConf(text) {
@@ -675,6 +678,8 @@ Scope {
         function lockAsIdle(): void { if (Config.testMode) root.lockNow(); }
         function cancel(): void { if (Config.testMode) root.cancelAsking(); }
         function faillockConf(path: string): void { if (Config.testMode) root.testFaillockConf = path; }
+        // (as Settings → Security says when it has changed the file)
+        function faillockChanged(): void { if (Config.testMode) Config.faillockChanged(); }
         function submit(password: string): void { if (Config.testMode) root.check(password); }
     }
 }

@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Wrong passwords before the lock and login screens make you wait (Settings → Security → Wrong
+# passwords; scripts/faillock.py): sets pam_faillock's three numbers in /etc/security/faillock.conf,
+# and puts the file back as it was.
+#
+# It runs from /usr/local/libexec/slate, a root-owned copy (bin/slate-helpers-install puts it
+# there), by slate-system --root (pkexec, your password); never from your Slate folder, which
+# anything running as you could change.
+#
+#   slate-faillock set <deny> <fail_interval> <unlock_time>
+#       deny: tries before the wait, 1–20, or 0 for never
+#       fail_interval: seconds the tries are counted over, 60–86400
+#       unlock_time: seconds of waiting, 60–86400, or 0 for until an administrator unlocks it
+#   slate-faillock restore     the file as it was before Slate's first change
+#
+# Only those three numbers are ever taken: no text, names or paths. Only the three keys' lines
+# are changed (or added); every other line and comment stays. The first change keeps the file as
+# it was (faillock.conf.slate-backup), for restore. Refuses a file or backup that's a link.
+# Exits 2 for anything it won't take, 3 on NixOS (/etc comes from your configuration).
+set -uo pipefail
+
+TARGET_DIR=/usr/local/libexec/slate
+CONF=/etc/security/faillock.conf
+BACKUP=$CONF.slate-backup
+NONE="# slate-faillock: there was no faillock.conf before Slate's first change"
+
+[ "$(dirname "$(readlink -f "$0")")" = "$TARGET_DIR" ] || {
+    echo "slate-faillock: this only runs from $TARGET_DIR (bin/slate-system --root slate-faillock)" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || { echo "slate-faillock: this is run as root (by slate-system --root)" >&2; exit 1; }
+[ ! -e /etc/NIXOS ] || { echo "slate-faillock: on NixOS, set it in your configuration (security.pam)" >&2; exit 3; }
+[ -d "$(dirname "$CONF")" ] && [ ! -L "$(dirname "$CONF")" ] || { echo "slate-faillock: there's no /etc/security here" >&2; exit 2; }
+[ ! -L "$CONF" ] && [ ! -L "$BACKUP" ] || { echo "slate-faillock: faillock.conf is a link, so Slate left it alone" >&2; exit 2; }
+
+# A whole number in a range (no signs, spaces or leading zeros: exactly what's written)
+number() {   # number <value> <low> <high> [<also allowed>]
+    [[ "$1" =~ ^(0|[1-9][0-9]{0,5})$ ]] || return 1
+    { [ -n "${4:-}" ] && [ "$1" -eq "$4" ]; } && return 0
+    [ "$1" -ge "$2" ] && [ "$1" -le "$3" ]
+}
+
+# The file with key = value set: its own line changed (the first, if there are several: the
+# others are taken out), or, without one, put after its commented-out example, or at the end
+write_key() {   # write_key <text> <key> <value>
+    local own=0
+    grep -Eq "^[[:space:]]*$2[[:space:]]*=" <<<"$1" && own=1
+    awk -v key="$2" -v val="$3" -v own="$own" '
+        BEGIN { done = 0 }
+        { line = $0 }
+        own && line ~ "^[ \t]*" key "[ \t]*=" { if (!done) print key " = " val; done = 1; next }
+        { print line }
+        !own && !done && line ~ "^[ \t]*#[ \t]*" key "[ \t]*=" { print key " = " val; done = 1 }
+        END { if (!done) print key " = " val }
+    ' < <(printf '%s' "$1")      # (no line at all for an empty file, rather than an empty one)
+}
+
+case "${1:-}" in
+    set)
+        [ "$#" -eq 4 ] || { echo "slate-faillock: set takes three numbers" >&2; exit 2; }
+        number "$2" 1 20 0 && number "$3" 60 86400 && number "$4" 60 86400 0 \
+            || { echo "slate-faillock: those numbers are outside what Slate sets" >&2; exit 2; }
+        if [ -f "$CONF" ]; then text=$(cat -- "$CONF") || exit 1; else text=""; fi
+        # (once: what it was before Slate's first change)
+        if [ ! -e "$BACKUP" ]; then
+            if [ -f "$CONF" ]; then cp -p -- "$CONF" "$BACKUP" || exit 1
+            else printf '%s\n' "$NONE" > "$BACKUP" || exit 1; fi
+            chmod 644 "$BACKUP"
+        fi
+        text=$(write_key "$text" deny "$2")
+        text=$(write_key "$text" fail_interval "$3")
+        text=$(write_key "$text" unlock_time "$4")
+        tmp=$(mktemp "$CONF.XXXXXX") || exit 1
+        printf '%s\n' "$text" > "$tmp" && chmod 644 "$tmp" && mv -f -- "$tmp" "$CONF" || { rm -f -- "$tmp"; exit 1; }
+        ;;
+    restore)
+        [ "$#" -eq 1 ] || { echo "slate-faillock: restore takes nothing more" >&2; exit 2; }
+        [ -f "$BACKUP" ] || exit 0          # (Slate never changed it)
+        if [ "$(head -n1 -- "$BACKUP")" = "$NONE" ]; then rm -f -- "$CONF"
+        else cp -p -- "$BACKUP" "$CONF" || exit 1; fi
+        rm -f -- "$BACKUP"
+        ;;
+    *)
+        echo "slate-faillock: set <deny> <fail_interval> <unlock_time> | restore" >&2
+        exit 2
+        ;;
+esac
+exit 0

@@ -203,6 +203,17 @@ class Lock(LockCase):
         self.ipc("lock", "faillockConf", self.s.h("no-such-faillock.conf"))
         self.wait(lambda st: self.numbers(st) == DEFAULTS, "the defaults, with no file to read")
 
+    def test_a_change_from_settings_is_read_at_once(self):
+        """Settings → Security → Wrong passwords changes faillock.conf and says so
+        (Config.faillockChanged): the lock screen reads it again then, rather than at the next
+        start, so the tries left match what PAM now keeps."""
+        path = self.conf("faillock-changing.conf", "deny = 5\n")
+        self.wait(lambda st: self.numbers(st)[0] == 5, "faillock.conf's numbers")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("deny = 7\nunlock_time = 300\n")
+        self.ipc("lock", "faillockChanged")
+        self.wait(lambda st: self.numbers(st) == (7, 900, 300), "the changed numbers, read again")
+
     def test_tries_left_and_lockout_follow_faillock_conf(self):
         # (in the preview: the same check, with nothing locked. PAM itself still has the
         # container's own 3 tries, so two wrong passwords is as far as this goes)

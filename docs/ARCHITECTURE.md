@@ -227,6 +227,9 @@ WebcamPreview.qml       Settings → Webcam's live picture (Qt Multimedia; loade
 MenuSurface.qml         a menu's card and the little point on its edge, filled as one shape (no seam with glass)
 scripts/webcam.py       Settings → Webcam: cameras, their picture settings (v4l2-ctl), kept per
                         camera and put back at login; which apps use the camera
+scripts/faillock.py     Settings → Security → Wrong passwords: pam_faillock's numbers as the lock
+                        screen reads them, whether Slate can change them here, and set/restore
+                        through bin/slate-faillock (your password)
 scripts/tray-watcher.py the tray's register (org.kde.StatusNotifierWatcher), run apart from Slate
                         (started detached by the session and by Slate) so tray icons outlive
                         Slate's restarts; without it, Quickshell is the register itself. It
@@ -399,6 +402,11 @@ bin/slate-firewall            the firewall's switch for ufw (Settings → Securi
                               and Slate's four allowances (fixed ports, from the local network
                               only), told only names it knows; runs only from
                               /usr/local/libexec/slate, by slate-system --root
+bin/slate-faillock            wrong passwords before the lock and login screens wait (Settings →
+                              Security → Wrong passwords): sets only deny, fail_interval and
+                              unlock_time in /etc/security/faillock.conf, from three checked
+                              numbers, and puts the file back (restore); runs only from
+                              /usr/local/libexec/slate
 bin/slate-unlock              which of a face, a fingerprint and a security key the lock screen takes:
                               writes /etc/pam.d/slate-lock (Slate's own PAM service, nothing else
                               reads it: each method "sufficient", then pam_deny), from a fixed
@@ -416,7 +424,7 @@ bin/slate-system-root         the half of slate-system that runs as root: instal
 bin/slate-helpers-install     puts those copies there: slate-system-root (the half of slate-system
                               that installs packages), slate-session-install,
                               slate-greeter-install, slate-private-camera, slate-update-install,
-                              slate-firewall, slate-unlock, and the package lists
+                              slate-firewall, slate-unlock, slate-faillock, and the package lists
                               the first reads. The one script root runs from the Slate folder (or
                               from the release, by install.sh): a fixed list, each file read as
                               you, links refused. --check (as you) says whether the copies match;

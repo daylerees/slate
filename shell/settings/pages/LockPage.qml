@@ -37,6 +37,107 @@ Column {
             key: "lockBeforeSleep"
         }
     }
+    // Wrong passwords: pam_faillock's numbers for the whole computer (scripts/faillock.py status,
+    // read without a password; changed through bin/slate-faillock, with yours). Restore defaults
+    // puts faillock.conf back as it was before Slate changed it
+    GroupLabel { text: "Wrong passwords" }
+    Group {
+        id: fl
+        readonly property string script: Quickshell.shellPath("scripts/faillock.py")
+        // { deny, interval, unlock, changed, pam, kind: ok | nixos | none }, or {} until it's answered
+        property var info: ({})
+        property string doing: ""
+        property string problem: ""
+        readonly property bool canChange: info.kind === "ok"
+        function take(text) { try { info = JSON.parse(text); } catch (e) { info = {}; } }
+        function refresh() { flProc.running = false; flProc.running = true; }
+        Connections { target: win; enabled: Config.testMode; function onPretendPollsChanged() { fl.refresh(); } }
+        FirstLook {
+            id: flProc
+            running: true
+            command: [fl.script, "status"]
+            stdout: StdioCollector { onStreamFinished: fl.take(win.pretendPolls.faillock ?? text) }
+        }
+        function run(args, doing) {
+            fl.doing = doing;
+            fl.problem = "";
+            flChange.command = [fl.script].concat(args);
+            flChange.running = true;
+        }
+        Process {
+            id: flChange
+            onExited: code => {
+                fl.doing = "";
+                fl.problem = code === 0 ? "" : code === 126 || code === 127 ? "" : "Slate couldn't change it just now. Nothing was changed";
+                fl.refresh();
+                Config.faillockChanged();       // (the lock screen reads the file again)
+            }
+        }
+        // Three numbers at once (the helper takes them together); the ones not being changed stay
+        function set(deny, unlock) {
+            fl.run(["set", String(deny), String(fl.info.interval || 900), String(unlock)], "Changing it…");
+        }
+        function pickDeny(v) {
+            if (v === fl.info.deny) return;
+            if (v === 0) {
+                win.askQuestion({
+                    title: "Never make you wait?",
+                    body: "Anyone at the keyboard could keep guessing your password for as long as they like. "
+                        + "This applies to every account on this computer. You can change it back here at any time.",
+                    button: "Never wait", destructive: true, code: 0xEAE2,
+                    run: () => fl.set(0, fl.info.unlock)
+                });
+            } else fl.set(v, fl.info.unlock);
+        }
+        function pickUnlock(v) {
+            if (v === fl.info.unlock) return;
+            if (v === 0) {
+                win.askQuestion({
+                    title: "Wait until an administrator unlocks it?",
+                    body: "After too many wrong passwords, the account stays locked until someone with administrator rights "
+                        + "unlocks it (faillock --reset). If that's only you, you could be locked out of your own computer.",
+                    button: "Change", code: 0xEAE2,
+                    run: () => fl.set(fl.info.deny, 0)
+                });
+            } else fl.set(fl.info.deny, v);
+        }
+        function options(list, current, label) {
+            const o = list.map(v => ({ value: v, label: label(v) }));
+            if (current !== undefined && !list.includes(current)) o.push({ value: current, label: label(current) });
+            return o;
+        }
+        DropdownSetting {
+            label: "Tries before waiting"
+            detail: fl.problem !== "" ? fl.problem
+                : "Applies to every account on this computer, wherever it asks for your password. More tries makes your password easier to guess"
+            needsMet: fl.canChange && fl.doing === ""
+            needs: fl.doing !== "" ? fl.doing : fl.info.kind === "nixos" ? "Set in your NixOS configuration (security.pam)"
+                : fl.info.kind === "none" ? "Nothing here makes you wait after wrong passwords" : "Looking…"
+            options: fl.options([3, 5, 10, 20, 0], fl.info.deny, v => v === 0 ? "Never wait" : v + " tries")
+            value: fl.info.deny
+            noneLabel: "…"
+            onPicked: v => fl.pickDeny(v)
+        }
+        Separator {}
+        DropdownSetting {
+            label: "Wait"
+            detail: "How long the lock and login screens wait before you can try again"
+            needsMet: fl.canChange && fl.doing === "" && fl.info.deny !== 0
+            needs: fl.canChange && fl.doing === "" ? "Needs a number of tries to wait after"
+                : fl.info.kind === "ok" || fl.info.kind === undefined ? "Looking…" : "See Tries before waiting, above"
+            needsPage: "lock"; needsLabel: "Tries before waiting"
+            options: fl.options([300, 600, 900, 1800, 3600, 0], fl.info.unlock,
+                                v => v === 0 ? "Until an administrator unlocks it" : v % 3600 === 0 ? (v / 3600) + (v === 3600 ? " hour" : " hours")
+                                     : Math.round(v / 60) + (v === 60 ? " minute" : " minutes"))
+            value: fl.info.unlock
+            noneLabel: "…"
+            onPicked: v => fl.pickUnlock(v)
+        }
+        // (Restore defaults: faillock.conf as it was before Slate changed it, your password)
+        Binding { target: win; property: "pageResetChanged"; value: fl.info.changed === true && fl.canChange }
+        Component.onCompleted: win.pageResetRun = () => { if (fl.info.changed === true && fl.canChange) fl.run(["restore"], "Putting it back…"); }
+        Component.onDestruction: win.pageResetRun = null
+    }
     GroupLabel { text: "Unlocking" }
     Group {
         SettingRow {

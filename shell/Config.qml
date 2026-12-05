@@ -16,6 +16,7 @@ Singleton {
     id: root
     readonly property alias s: adapter
     signal saved()                         // settings.json changed (here or on disk)
+    signal faillockChanged()               // Settings → Security changed faillock.conf: LockScreen reads it again
 
     // The accent in use: picked by hand, or taken from the wallpaper
     readonly property color accent: s.accentFromWallpaper && wallpaperAccent !== "" ? fromWallpaper(wallpaperAccent) : accentShade(s.accent)
