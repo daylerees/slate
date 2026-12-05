@@ -77,6 +77,14 @@ SCENES = {
     "power-confirm": {"do": [("power", "confirm", "logout")], "wait": lambda st: st["power"]["open"],
                       "undo": [("power", "cancel")]},
     "polkit": {"do": [("polkit", "preview")], "wait": lambda st: st["polkit"]["open"], "undo": [("polkit", "close")]},
+    # Hyprland's own questions in Slate's window (HyprDialogs.qml), as its stand-in for
+    # hyprland-dialog asks them: an app not responding, and a permission
+    "hypr-not-responding": {"do": [("hyprdialog", "ask", "scene", json.dumps({"kind": "notResponding", "app": "Inbox"}))],
+                            "wait": lambda st: st["power"]["open"], "undo": [("power", "cancel")]},
+    "hypr-permission": {"do": [("hyprdialog", "ask", "scene", json.dumps({
+                            "kind": "permission",
+                            "text": "An application /usr/bin/obs is trying to capture your screen.\n\nDo you want to allow it to?"}))],
+                        "wait": lambda st: st["power"]["open"], "undo": [("power", "cancel")]},
     # Slate's screen-sharing picker (SharePicker.qml), as the portal's helper asks for it: the
     # test screen, two windows that aren't open (their tiles) and an area; remember on
     "share-picker": {"do": [("share", "pick", "scene", json.dumps({

@@ -64,6 +64,8 @@ shell.qml               root: creates everything below, plus the dock itself
 ├─ Picker.qml           clipboard history + emoji picker ("slate-picker")
 ├─ PolkitAgent.qml      password prompts for apps ("slate-polkit")
 ├─ SharePicker.qml      what to share when an app asks to share your screen ("slate-share-picker")
+├─ HyprDialogs.qml      Hyprland's own questions (an app not responding, a permission) in the
+│                       confirmation window, asked by session/dialog/hyprland-dialog
 ├─ NightLight.qml       warm screen via Hyprland's screen shader
 ├─ AutoBrightness.qml   singleton: Automatic brightness (Settings → Displays), running
 │                       scripts/auto-brightness.py while it's on; the brightness keys (OSD.qml)

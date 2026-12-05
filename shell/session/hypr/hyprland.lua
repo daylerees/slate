@@ -35,6 +35,14 @@ end
 SLATE_DIR = env("SLATE_DIR") or codeDir() or yourSlate
 -- Its `slate` command (used by autostart.lua and binds.lua)
 SLATE = SLATE_DIR .. "/bin/slate"
+-- Hyprland's own questions (an app not responding, a permission) asked in Slate's window:
+-- Slate's stand-in for hyprland-dialog first on PATH, in a folder holding only it
+-- (session/dialog; HyprDialogs.qml). Once, however often the config is loaded again
+do
+    local dialogs = SLATE_DIR .. "/session/dialog"
+    local path = os.getenv("PATH") or "/usr/local/bin:/usr/bin:/bin"
+    if not (":" .. path .. ":"):find(":" .. dialogs .. ":", 1, true) then hl.env("PATH", dialogs .. ":" .. path) end
+end
 
 local userDir = yourSlate .. "/hypr"         -- your own files (see the top of this file)
 -- Mistakes in them, for Slate to show (started empty on each load of the config)

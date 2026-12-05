@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Slate's stand-in for hyprland-dialog (hyprland-guiutils), which Hyprland runs to ask you
+something: an app that has stopped responding (Wait or close it), or an app asking for a
+permission. This folder (session/dialog, holding only this) is first on PATH in the Slate
+session (hyprland.lua), so Hyprland finds this one first.
+
+The questions Slate knows (Hyprland's English wording, two buttons) are asked in Slate's
+confirmation window (HyprDialogs.qml, over IPC); the answer goes back as Hyprland's own dialog
+gives it: the chosen button's label on stdout. Anything else (another language, three buttons,
+Slate not running) is handed to Hyprland's real hyprland-dialog, so nothing goes unasked.
+
+Hyprland's side (0.57): `hyprland-dialog --title <t> --text <x> --buttons "<a>;<b>"`; it reads
+stdout and matches the label's start; nothing printed is no answer. When the app answers again,
+Hyprland kills this (SIGKILL): Slate notices it has stopped asking for the answer, and takes the
+question back.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import uuid
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SLATE_DIR = os.environ.get("SLATE_DIR") or os.path.dirname(os.path.dirname(HERE))
+IPC_TIMEOUT = 5
+
+# Hyprland's English titles for the questions Slate asks itself
+KINDS = {"Application Not Responding": "notResponding", "Permission request": "permission"}
+
+
+class NotRunning(Exception):
+    pass
+
+
+def args(argv):
+    """--title, --text and --buttons (split on ";"), as hyprland-dialog reads them; None for
+    anything it wouldn't take."""
+    got, i = {}, 0
+    while i < len(argv):
+        key = argv[i]
+        if key not in ("--title", "--apptitle", "--text", "--buttons") or i + 1 >= len(argv):
+            return None
+        got[key[2:]] = argv[i + 1]
+        i += 2
+    got["buttons"] = [b for b in got.get("buttons", "").split(";") if b != ""]
+    return got
+
+
+def question(a):
+    """What Slate asks, or None for a question it leaves to Hyprland's own dialog."""
+    if a is None or len(a["buttons"]) != 2:
+        return None
+    kind = KINDS.get(a.get("title", ""))
+    if not kind:
+        return None
+    text = a.get("text", "")
+    if kind == "notResponding":
+        m = re.match(r"^An application (.*) - (.*) is not responding\.", text)
+        if not m:
+            return None
+        return {"kind": kind, "app": m.group(1).strip() or m.group(2).strip()}
+    # (a permission: Hyprland's words, without their markup)
+    plain = re.sub(r"<br\s*/?>", "\n", text)
+    plain = re.sub(r"<[^>]*>", "", plain)
+    return {"kind": kind, "text": re.sub(r"[ \t]+", " ", plain).strip()}
+
+
+def ipc(*words):
+    cmd = os.environ.get("SLATE_COMMAND")
+    argv = [cmd, "ipc", "call", *words] if cmd else ["qs", "-p", SLATE_DIR, "ipc", "call", *words]
+    try:
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=IPC_TIMEOUT)
+    except (OSError, subprocess.SubprocessError):
+        raise NotRunning() from None
+    out = p.stdout.rstrip("\n")
+    if p.returncode != 0 or re.search(r"(Target|Function) not found|No running instances", out + p.stderr):
+        raise NotRunning()
+    return out
+
+
+def ask(q):
+    """The index of the button chosen (0 or 1), or None for no answer."""
+    qid = uuid.uuid4().hex[:16]
+    ipc("hyprdialog", "ask", qid, json.dumps(q))
+    while True:
+        try:
+            a = ipc("hyprdialog", "answer", qid)
+        except NotRunning:              # Slate restarted: the question went with it
+            return None
+        if a in ("0", "1"):
+            return int(a)
+        if a != "waiting":
+            return None
+        time.sleep(0.25)                # (and Slate counts on hearing from it this often)
+
+
+def hyprlands_own(argv):
+    """The real hyprland-dialog: the next one on PATH after this folder."""
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        if not d or os.path.realpath(d) == os.path.realpath(HERE):
+            continue
+        p = os.path.join(d, "hyprland-dialog")
+        if os.path.isfile(p) and os.access(p, os.X_OK):
+            os.execv(p, [p, *argv])
+    print("hyprland-dialog: Hyprland's own isn't installed (hyprland-guiutils)", file=sys.stderr)
+    return 1
+
+
+def main(argv):
+    a = args(argv)
+    q = question(a)
+    if q is None:
+        return hyprlands_own(argv)
+    try:
+        chosen = ask(q)
+    except NotRunning:
+        return hyprlands_own(argv)
+    if chosen is not None:
+        print(a["buttons"][chosen], flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
