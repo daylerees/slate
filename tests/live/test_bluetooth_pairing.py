@@ -17,6 +17,7 @@ class BluetoothPairing(LiveCase):
     def test_confirming_a_code_and_cancelling(self):
         power = self.ask("c1", kind="confirm", device="Keychron K2", code="123456")
         self.assertEqual(power["title"], "Pair with Keychron K2?")
+        self.assertEqual(power["shown"], "123456", "the code on a tile of its own, not only in the words")
         self.assertEqual(self.ipc("btpair", "answer", "c1").strip(), "waiting")
         self.ipc("power", "cancel")
         self.assertEqual(self.answer("c1"), {"yes": False})
@@ -31,6 +32,7 @@ class BluetoothPairing(LiveCase):
 
     def test_a_code_to_type_and_taken_back(self):
         power = self.ask("d1", kind="display", device="Keychron K2", code="314159")
-        self.assertEqual(power["title"], "Type 314159 on Keychron K2")
+        self.assertEqual(power["title"], "Type this code on Keychron K2")
+        self.assertEqual(power["shown"], "314159")
         self.ipc("btpair", "withdraw", "d1")
         self.wait(lambda st: not st["power"]["open"], "the question taken back")

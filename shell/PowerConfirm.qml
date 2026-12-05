@@ -229,6 +229,31 @@ PanelWindow {
                     font.pixelSize: Config.text(13)
                     font.weight: Font.Medium
                 }
+                // A code to check or type (spec.shown: a Bluetooth pairing code), large and
+                // spaced out on a tile of its own, so it can be read across the room
+                Item { width: 1; height: 16; visible: shownCode.visible }
+                Rectangle {
+                    id: shownCode
+                    readonly property string value: root.action === "custom" && root.custom && root.custom.shown ? String(root.custom.shown) : ""
+                    visible: value !== ""
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: codeText.implicitWidth + 40; height: codeText.implicitHeight + 20
+                    radius: Config.corner(12)
+                    color: root.buttonColor
+                    Text {
+                        id: codeText
+                        anchors.centerIn: parent
+                        textFormat: Text.PlainText
+                        text: shownCode.value
+                        color: root.textColor
+                        font.family: root.fontFamily
+                        font.pixelSize: Config.text(30)
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 6
+                    }
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: shownCode.value.split("").join(" ")
+                }
                 Item { width: 1; height: 22 }
 
                 // A line of text to type (spec.input), like the Spaces panel's name field

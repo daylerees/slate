@@ -39,8 +39,8 @@ Scope {
         const code = String(q.code || "");
         let s;
         if (q.kind === "confirm")
-            s = { title: "Pair with " + dev + "?", body: "Check " + dev + " shows " + code + ", then choose Pair. If it shows a different code, choose Cancel.",
-                  button: "Pair" };
+            s = { title: "Pair with " + dev + "?", body: "Check " + dev + " shows this code, then choose Pair. If it shows a different one, choose Cancel.",
+                  button: "Pair", shown: code };
         else if (q.kind === "authorize")
             s = { title: "Pair with " + dev + "?", body: dev + " would like to pair with this computer.", button: "Pair" };
         else if (q.kind === "pin")
@@ -50,8 +50,8 @@ Scope {
             s = { title: "Pair with " + dev, body: "Type the code " + dev + " shows.", button: "Pair",
                   input: { placeholder: "Code", maxLength: 6 } };
         else if (q.kind === "display")
-            s = { title: "Type " + code + " on " + dev, body: "Then press Enter on " + dev + ". This goes away once it's paired.",
-                  button: "Done" };
+            s = { title: "Type this code on " + dev, body: "Then press Enter on " + dev + ". This goes away once it's paired.",
+                  button: "Done", shown: code };
         else return;
         s.id = "btpair-" + id;
         s.code = 0xEA37;                     // bluetooth

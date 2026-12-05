@@ -670,7 +670,8 @@ ShellRoot {
                 // (a player playing full screen, which holds off the idle timers)
                 mediaFullscreen: Config.mediaFullscreen,
                 power: { open: powerConfirm.shown, action: powerConfirm.action, option: powerConfirm.hasOption,
-                         title: powerConfirm.custom ? powerConfirm.custom.title || "" : "" },
+                         title: powerConfirm.custom ? powerConfirm.custom.title || "" : "",
+                         shown: powerConfirm.custom ? String(powerConfirm.custom.shown || "") : "" },
                 polkit: { open: polkitAgent.shown },
                 share: sharePicker.testState(),
                 themesSettled: appTheming.themesSettled,
