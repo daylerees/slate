@@ -1531,3 +1531,23 @@ class LoginScreenName(Case):
         lock = slate.read("shell", "LockScreen.qml")
         self.assertIn("displayName: people.length > 0 ? (people[Math.min(personIndex, people.length - 1)].name", lock)
         self.assertIn("onPersonPicked: i => personIndex = i", lock)
+
+
+class DialogGlass(Case):
+    """Every dialog card (DialogCard: the confirmation window, the password window, the
+    screen-sharing picker) sits on a layer Hyprland blurs behind with glass on: its namespace is in
+    Config.qml's SLATE_GLASS rule. The screen-sharing picker's wasn't, and its glass card showed
+    the windows behind it sharp, through the words."""
+
+    def test_every_dialog_layer_is_blurred(self):
+        cfg = slate.read("shell", "Config.qml")
+        m = re.search(r'glassRule\("SLATE_GLASS", "\^slate-\(([^)]*)\)\$"', cfg)
+        self.assertTrue(m, "SLATE_GLASS's list not found")
+        blurred = set(m.group(1).split("|"))
+        hosts = [f for f in slate.files("shell", ".qml") if re.search(r"\bDialogCard\s*\{", slate.read(f))]
+        self.assertGreaterEqual(len(hosts), 3)
+        for f in hosts:
+            with self.subTest(f):
+                ns = re.search(r'WlrLayershell\.namespace:\s*"slate-([^"]+)"', slate.read(f))
+                self.assertTrue(ns, f"{f}: no layer namespace")
+                self.assertIn(ns.group(1), blurred, f"{f}: slate-{ns.group(1)} isn't in SLATE_GLASS (and glassRule's number goes up by one)")

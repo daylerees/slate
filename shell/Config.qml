@@ -868,7 +868,7 @@ Singleton {
     // dragged): waiting with the rest left the blur a step behind the surface, gone or wrong
     // for a moment
     readonly property string glassRules: ""
-        + glassRule("SLATE_GLASS", "^slate-(bar-editor|bar-label|dock-previews|picker|switcher|tray-menu|desktop-menu|confirm|polkit|osd|welcome|quicklook)$", glassCut)
+        + glassRule("SLATE_GLASS", "^slate-(bar-editor|bar-label|dock-previews|picker|switcher|tray-menu|desktop-menu|confirm|polkit|share-picker|osd|welcome|quicklook)$", glassCut)
         + glassRule("SLATE_GLASS_DOCK", "^slate-dock$", dockGlassCut, s.dockBlur)
         + glassRule("SLATE_GLASS_BAR", "^slate-bar$", barGlassCut, s.barBlur && !barArranging)
         // (the panels that come out of the bar: an opacity and a blur of their own too)
@@ -1918,7 +1918,7 @@ Singleton {
     function glassRule(v, match, cut, wanted) {
         // (the number after the cut: put up by one whenever a rule here changes what it matches,
         // so a Hyprland that's still running remakes it)
-        const c = cut.toFixed(3), made = `"${c} 8"`;
+        const c = cut.toFixed(3), made = `"${c} 9"`;
         return `if ${v} and ${v}_ALPHA ~= ${made} then ${v}:set_enabled(false); ${v} = nil end; `
             + `if not ${v} then ${v}_ALPHA = ${made}; ${v} = hl.layer_rule({ name = "${v.toLowerCase().replace(/_/g, "-")}-${Math.round(cut * 1000)}", `
             + `match = { namespace = "${match}" }, blur = true, ignore_alpha = ${c} }) end; ${v}:set_enabled(${glass && wanted !== false ? "true" : "false"}); `;
