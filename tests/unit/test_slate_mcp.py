@@ -1445,7 +1445,7 @@ class RadiosAndDock(Base):
         self.assertEqual([err for _, err in got], [False] * 3)
         self.assertEqual(got[0][0], {"on": True, "connected": "Cafe", "wired": False, "saved": [
             {"name": "Cafe", "connected": True, "signal": 80}, {"name": "Home", "connected": False, "signal": 40}]})
-        self.assertEqual(got[1][0], {"on": True, "paired": [{"name": "Headphones", "connected": False},
+        self.assertEqual(got[1][0], {"on": True, "visible": False, "paired": [{"name": "Headphones", "connected": False},
                                                            {"name": "Mouse", "connected": True, "battery": 70}]})
         self.assertNotIn("AA:BB", json.dumps(got[1][0]), "a device's address was given out")
         self.assertEqual(got[2][0], {"pinned": [{"id": "com.example.Terminal", "name": "Terminal"},
@@ -1513,6 +1513,27 @@ class RadiosAndDock(Base):
         got, err = self.tool("bluetooth", {"action": "connect", "device": "Mouse"})
         self.assertIn("already connected", got["note"])
         self.assertEqual(len(self.acted()), 3)
+
+    def test_bluetooth_visible(self):
+        """This computer visible to a phone for a few minutes (Settings → Bluetooth's Let other devices
+        find this computer), and hidden again: a change, through Radios.qml."""
+        got, err = self.tool("bluetooth", {"action": "visible"}, env=self.RUN)
+        self.assertFalse(err, got)
+        self.assertEqual(self.acted()[-1], ["bluetooth", "visible", "true"])
+        self.assertEqual(self.did()[-1], ("Let other devices find this computer", "done"))
+        self.assertIn("locking the screen hides it again", got["note"])
+        self.state["bluetooth"] = dict(BLUETOOTH, visible=True, name="turalyon")
+        self.put_state()
+        self.assertTrue(self.tool("bluetooth", {})[0]["visible"])
+        got, err = self.tool("bluetooth", {"action": "visible"})
+        self.assertIn("already visible", got["note"])
+        got, err = self.tool("bluetooth", {"action": "hidden"}, env=self.RUN)
+        self.assertEqual(self.acted()[-1], ["bluetooth", "visible", "false"])
+        self.state["bluetooth"] = dict(BLUETOOTH, on=False)
+        self.put_state()
+        text, err = self.tool("bluetooth", {"action": "visible"})
+        self.assertTrue(err)
+        self.assertIn("Bluetooth is off", text)
 
     def test_asks_when_every_change_is_asked_about(self):
         self.put_state(askChanges=True)

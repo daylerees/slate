@@ -770,7 +770,7 @@ ShellRoot {
     // Automatic brightness: a singleton, made here so it starts with Slate when it's switched on
     readonly property bool autoBrightnessRunning: AutoBrightness.running
     AirplaneMode {}
-    Radios {}                                 // Wi-Fi and Bluetooth through IPC, for assistants
+    Radios { lockScreen: lockScreen }        // Wi-Fi and Bluetooth through IPC, for assistants (and Bluetooth's visibility)
     PrivateMode { id: privateMode; confirm: powerConfirm }
     HyprDialogs { id: hyprDialogs; confirm: powerConfirm }
     BluetoothPairing { id: bluetoothPairing; confirm: powerConfirm }

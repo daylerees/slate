@@ -9,6 +9,8 @@
 //   slate ipc call bluetooth power true|false  ok | none
 //   slate ipc call bluetooth connect <address> a paired device only: ok | off | unknown
 //   slate ipc call bluetooth disconnect <address>
+//   slate ipc call bluetooth visible true|false  this computer visible to devices nearby for
+//                                              Config.btVisibleSeconds (hidden again on locking): ok | off | none
 //
 // Never a new network or a new device: one that needs a password, or pairing, is the
 // person's to set up in its panel or in Settings. Networks you haven't saved aren't listed
@@ -22,6 +24,7 @@ import Quickshell.Networking
 
 Scope {
     id: root
+    property var lockScreen: null
     readonly property var wifiDev: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var adapter: Bluetooth.defaultAdapter
     function saved() {
@@ -75,6 +78,7 @@ Scope {
             const on = !!root.adapter && root.adapter.enabled;
             return JSON.stringify({
                 available: !!root.adapter, on: on,
+                visible: on && root.adapter.discoverable, name: root.adapter ? root.adapter.name : "",
                 devices: (on ? root.paired() : []).map(d => {
                     const o = { name: d.name || d.deviceName || d.address, address: d.address, connected: d.connected };
                     if (d.connected && d.batteryAvailable) o.battery = Math.round(d.battery * 100);
@@ -82,6 +86,7 @@ Scope {
                 })
             });
         }
+        function visible(on: bool): string { return root.setVisible(on); }
         function power(on: bool): string {
             if (!root.adapter) return "none";
             root.adapter.enabled = on;
@@ -89,6 +94,29 @@ Scope {
         }
         function connect(address: string): string { return root.device(address, true); }
         function disconnect(address: string): string { return root.device(address, false); }
+    }
+    // Visible to devices nearby (a phone looking for this computer), for a few minutes: BlueZ
+    // hides it again by itself after the timeout. Hidden again as the screen locks
+    function setVisible(on) {
+        if (!adapter) return "none";
+        if (on && !adapter.enabled) return "off";
+        if (on) adapter.discoverableTimeout = Config.btVisibleSeconds;
+        adapter.discoverable = on;
+        return "ok";
+    }
+    function noteVisible() {
+        const a = adapter;
+        Config.btVisibleUntil = a && a.discoverable && a.discoverableTimeout > 0 ? Date.now() + a.discoverableTimeout * 1000 : 0;
+    }
+    Connections {
+        target: root.adapter
+        ignoreUnknownSignals: true
+        function onDiscoverableChanged() { root.noteVisible(); }
+    }
+    Connections {
+        target: root.lockScreen
+        ignoreUnknownSignals: true
+        function onLockedChanged() { if (root.lockScreen.locked && root.adapter && root.adapter.discoverable) root.adapter.discoverable = false; }
     }
     function device(address, on) {
         if (!adapter || !adapter.enabled) return "off";

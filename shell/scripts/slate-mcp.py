@@ -1771,8 +1771,9 @@ def wifi(action="", network=""):
 @tool("bluetooth", "Bluetooth",
       "See or change Bluetooth. With no action: whether it's on, and the devices paired with this computer "
       "(connected or not). action: on, off, connect or disconnect (a paired device from that list, by name: "
-      "never pairing a new one)." + OTHERS,
-      {"action": {"type": "string", "enum": RADIO},
+      "never pairing a new one), or visible (this computer findable by a phone nearby for a few minutes, so "
+      "the person can pair from the phone; hidden again by itself) or hidden." + OTHERS,
+      {"action": {"type": "string", "enum": RADIO + ["visible", "hidden"]},
        "device": {"type": "string", "description": "For connect and disconnect: a paired device's name"}}, tier="change")
 def bluetooth(action="", device=""):
     st = slate_list("bluetooth", "list")
@@ -1786,7 +1787,7 @@ def bluetooth(action="", device=""):
             if isinstance(d.get("battery"), int):
                 o["battery"] = d["battery"]
             out.append(o)
-        return {"on": bool(st.get("on")), "paired": out}
+        return {"on": bool(st.get("on")), "visible": bool(st.get("visible")), "paired": out}
     if not st.get("available"):
         raise Sorry("This computer has no Bluetooth that Slate can see.")
     st["on"] = bool(st.get("on"))
@@ -1794,6 +1795,24 @@ def bluetooth(action="", device=""):
         return radio_power("Bluetooth", st, action == "on", "the Bluetooth panel on the menu bar")
     if not st["on"]:
         raise Sorry("Bluetooth is off. Turn it on first (action on).")
+    if action in ("visible", "hidden"):
+        on = action == "visible"
+        if bool(st.get("visible")) == on:
+            return {"visible": on, "note": "It was already %s; nothing changed." % action}
+        doing("Let other devices find this computer" if on else "Hide this computer from other devices")
+        changing("Let other devices find this computer?" if on else "Hide this computer?",
+                 "%s is asking to %s. You can change it at any time in Settings → Bluetooth." % (
+                     asker(), "make this computer visible to Bluetooth devices nearby for a few minutes, so you can "
+                     "pair from your phone" if on else "hide this computer from Bluetooth devices nearby"),
+                 "Allow" if on else "Hide")
+        CALL["before"] = not on
+        if ipc("bluetooth", "visible", "true" if on else "false") != "ok":
+            raise Sorry("Slate couldn't change that just now.")
+        out = {"visible": on}
+        if on:
+            out["note"] = ("Visible as %s for a few minutes; locking the screen hides it again. Pairing still asks "
+                           "the person to check the code." % clean(st.get("name") or "this computer", 60))
+        return out
     d = named_in(st.get("devices") or [], device)
     if not d:
         raise Sorry("Slate only connects a device that's already paired with this computer: bluetooth with no action "

@@ -29,6 +29,32 @@ Column {
             detail: bluetoothPane.adapter ? (bluetoothPane.adapter.enabled ? "On" : "Off") : "This computer has no Bluetooth"
             SettingToggle { visible: !!bluetoothPane.adapter; checked: bluetoothPane.adapter ? bluetoothPane.adapter.enabled : false; onToggled: v => { if (bluetoothPane.adapter) bluetoothPane.adapter.enabled = v; } }
         }
+        // This computer visible to devices nearby, for a few minutes (Radios.qml counts it down,
+        // and hides it again as the screen locks)
+        Separator { visible: bluetoothPane.adapter && bluetoothPane.adapter.enabled }
+        SettingRow {
+            id: findMe
+            visible: bluetoothPane.adapter && bluetoothPane.adapter.enabled
+            readonly property bool on: !!bluetoothPane.adapter && bluetoothPane.adapter.discoverable
+            readonly property string name: bluetoothPane.adapter ? bluetoothPane.adapter.name : ""
+            property real now: Date.now()
+            Timer { interval: 1000; repeat: true; running: findMe.on && findMe.visible; triggeredOnStart: true; onTriggered: findMe.now = Date.now() }
+            readonly property int left: Config.btVisibleUntil > 0 ? Math.max(0, Math.ceil((Config.btVisibleUntil - now) / 1000)) : -1
+            label: "Let other devices find this computer"
+            detail: !on ? "Phones and other devices nearby can see " + (name !== "" ? name : "this computer") + " for " + Math.round(Config.btVisibleSeconds / 60) + " minutes, to pair from their side"
+                : left >= 0 ? "Showing as " + (name !== "" ? name : "this computer") + " for " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " more. Locking the screen hides it again"
+                : "Showing as " + (name !== "" ? name : "this computer") + " until you turn this off"
+            SettingToggle {
+                checked: findMe.on
+                Accessible.name: "Let other devices find this computer"
+                onToggled: v => {
+                    const a = bluetoothPane.adapter;
+                    if (!a) return;
+                    if (v) a.discoverableTimeout = Config.btVisibleSeconds;
+                    a.discoverable = v;
+                }
+            }
+        }
         Separator { visible: bluetoothPane.adapter && bluetoothPane.adapter.enabled }
         SettingRow {
             visible: bluetoothPane.adapter && bluetoothPane.adapter.enabled

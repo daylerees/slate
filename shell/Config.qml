@@ -553,6 +553,11 @@ Singleton {
     // Why Slate's screen-sharing picker couldn't be named in the portal's settings ("" when it
     // was, or is off): SharePicker.qml, shown on Settings → Screenshots
     property string sharePickerNote: ""
+    // This computer visible to Bluetooth devices nearby (Settings → Bluetooth, the assistants):
+    // for this long, then hidden again by BlueZ itself; and when it'll be hidden (ms; 0: not
+    // visible, or with no end, set elsewhere). Radios.qml keeps it, and hides it on locking
+    readonly property int btVisibleSeconds: 180
+    property real btVisibleUntil: 0
     // The bar and dock never share an edge: moving one onto the other's edge sends the other
     // to the opposite edge. Both change in one step (Settings and `slate ipc call config set`
     // use these), because the settings store can undo a second change made while the first is
