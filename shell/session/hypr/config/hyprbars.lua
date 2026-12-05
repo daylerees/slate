@@ -62,11 +62,13 @@ local function choose()
             plugins .. "hyprbars-" .. version .. "-" .. commit:sub(1, 12) .. ".so",
             plugins .. "hyprbars-" .. version .. ".so",
         }
+        -- (not one Slate's found stale, made against libraries this Hyprland was rebuilt without:
+        -- it wouldn't load, and errors showed at login. slate-build-hyprbars --status marks it)
         for _, path in ipairs(named) do
-            if version ~= "" and exists(path) then return path end
+            if version ~= "" and exists(path) and not exists((path:gsub("%.so$", ".stale"))) then return path end
         end
         local old = plugins .. "hyprbars.so"
-        if exists(old) then
+        if exists(old) and not exists(plugins .. "hyprbars.stale") then
             local record = read(plugins .. "hyprbars.json")
             if not record then return old end
             local forCommit = record:match('"commit"%s*:%s*"(%x*)"') or ""

@@ -25,7 +25,9 @@
 # --status prints: running, runningCommit (the Hyprland that's running), installed,
 # installedCommit (the one on disk, which a build is made for), loaded (yes/no: hyprbars is in
 # the running Hyprland), build (yes/no: one of Slate's builds fits the running Hyprland), next
-# (yes/no: one fits the installed Hyprland), any (yes/no: Slate has a build at all), system
+# (yes/no: one fits the installed Hyprland, and isn't stale), stale (yes/no: the installed
+# Hyprland's build was made against other libraries, or is older than Hyprland: a rebuild is
+# due), any (yes/no: Slate has a build at all), system
 # (yes/no: a distro package of hyprbars is there), removed (yes/no), state (building, built,
 # failed, unreleased or nothing: the last build; unreleased: it stopped because there's no
 # release for this Hyprland and it wasn't told to use unreleased code), stateFor (its Hyprland), error (why it failed).
@@ -92,6 +94,35 @@ build_for() {   # build_for <version> <commit>
     return 1
 }
 is_loaded() { hyprctl plugin list -j 2>/dev/null | grep -q '"name": *"hyprbars"'; }
+# What a build is made against besides Hyprland itself: the libraries whose headers come with it.
+# A distro can rebuild Hyprland against newer ones without changing its version or commit (Arch's
+# hyprland 0.57.2-1.1 → 2.1, with hyprutils 0.14.3 → 0.14.4), and a build made against the old
+# ones doesn't load in it: errors at login, and no title bars
+against() {
+    local lib v out=""
+    for lib in hyprutils hyprlang aquamarine hyprgraphics hyprcursor; do
+        v=$(pkg-config --modversion "$lib" 2>/dev/null) || continue
+        out="$out$lib $v;"
+    done
+    echo "$out"
+}
+# Hyprland's program (only the tests say another)
+hyprland_program() {
+    [ "${SLATE_TEST:-}" = 1 ] && [ -n "${SLATE_HYPRLAND_BIN:-}" ] && { echo "$SLATE_HYPRLAND_BIN"; return; }
+    local p; p=$(command -v Hyprland 2>/dev/null || command -v hyprland 2>/dev/null) || return 1
+    readlink -f "$p"
+}
+# A build that no longer fits the Hyprland that's installed: what its record says it was built
+# against has changed; or, for a build from before that was recorded, Hyprland's program is
+# newer than it (a package's files keep the time it was built)
+stale() {   # stale <build.so>
+    [ -f "$1" ] || return 1
+    local was=""
+    [ -f "${1%.so}.json" ] && was=$(json_get "${1%.so}.json" against)
+    if [ -n "$was" ]; then [ "$was" != "$(against)" ]; return; fi
+    local hl; hl=$(hyprland_program) || return 1
+    [ -n "$hl" ] && [ "$hl" -nt "$1" ]
+}
 # The file the running Hyprland loaded it from (hyprbars.lua notes it)
 loaded_path() {
     local note="${XDG_RUNTIME_DIR:-/nonexistent}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-none}/slate-hyprbars"
@@ -120,7 +151,7 @@ tidy_removed() {
     [ -f "$OUT/removed" ] || return 0
     is_loaded && return 0
     local f
-    for f in "$OUT"/hyprbars*.so; do [ -L "$f" ] || rm -f "$f" "${f%.so}.json"; done
+    for f in "$OUT"/hyprbars*.so; do [ -L "$f" ] || rm -f "$f" "${f%.so}.json" "${f%.so}.stale" "${f%.so}.stale"; done
     rm -f "$OUT/removed"
 }
 
@@ -133,10 +164,17 @@ case "${1:-}" in
     echo "installed=${iv:-}"; echo "installedCommit=${ic:-}"
     if is_loaded; then echo "loaded=yes"; else echo "loaded=no"; fi
     removed=no; [ -f "$OUT/removed" ] && removed=yes
+    # The installed Hyprland's build no longer fitting it (stale): marked beside it, so the
+    # session doesn't try it at the next login (hyprbars.lua), and counted as no build for it.
+    # The one the running Hyprland has loaded still works in it, so counts for that
+    nb=$(build_for "${iv:-}" "${ic:-}" || true); stale_next=no
+    if [ -n "$nb" ] && stale "$nb"; then stale_next=yes; : > "${nb%.so}.stale"; elif [ -n "$nb" ]; then rm -f "${nb%.so}.stale"; fi
     # A build with no record (from before builds were named) counts while it's the one loaded
-    if [ "$removed" = no ] && { build_for "${rv:-}" "${rc:-}" >/dev/null || { [ -f "$LEGACY" ] && [ ! -f "${LEGACY%.so}.json" ] && is_loaded; }; }; then
+    rb=$(build_for "${rv:-}" "${rc:-}" || true)
+    if [ "$removed" = no ] && { { [ -n "$rb" ] && { is_loaded || ! stale "$rb"; }; } || { [ -f "$LEGACY" ] && [ ! -f "${LEGACY%.so}.json" ] && is_loaded; }; }; then
         echo "build=yes"; else echo "build=no"; fi
-    if [ "$removed" = no ] && build_for "${iv:-}" "${ic:-}" >/dev/null; then echo "next=yes"; else echo "next=no"; fi
+    if [ "$removed" = no ] && [ -n "$nb" ] && [ "$stale_next" = no ]; then echo "next=yes"; else echo "next=no"; fi
+    echo "stale=$stale_next"
     if [ "$removed" = no ] && any_build; then echo "any=yes"; else echo "any=no"; fi
     sys=no; IFS=: read -ra paths <<<"$SYSTEM"; for p in "${paths[@]}"; do [ -f "$p" ] && sys=yes; done
     linked && sys=yes
@@ -173,7 +211,7 @@ case "${1:-}" in
     for f in "$OUT"/hyprbars*.so; do
         [ -e "$f" ] && [ ! -L "$f" ] || continue
         [ "$f" = "$keep" ] && continue
-        rm -f "$f" "${f%.so}.json"
+        rm -f "$f" "${f%.so}.json" "${f%.so}.stale" "${f%.so}.stale"
     done
     rm -f "$STATE"
     if [ -n "$keep" ] && [ -f "$keep" ]; then : > "$OUT/removed"; else rm -f "$OUT/removed"; fi
@@ -255,9 +293,11 @@ name=$(name_for "$ver" "$commit")
 install -m 755 "$WORK/hyprbars/hyprbars.so" "$OUT/$name.tmp"
 # (source: the plugins' commit this was built from; release: their tag, or empty for unreleased code)
 source=$(git -C "$WORK" rev-parse HEAD 2>/dev/null || true)
-python3 -c 'import json,sys,time; json.dump({"version": sys.argv[1], "commit": sys.argv[2], "built": time.strftime("%Y-%m-%d %H:%M"), "patched": sys.argv[3] == "true", "source": sys.argv[5], "release": sys.argv[6]}, open(sys.argv[4], "w"))' \
-    "$ver" "$commit" "$patched" "$OUT/${name%.so}.json" "$source" "$release"
+# (against: the libraries it was built against, so a Hyprland rebuilt against others is noticed)
+python3 -c 'import json,sys,time; json.dump({"version": sys.argv[1], "commit": sys.argv[2], "built": time.strftime("%Y-%m-%d %H:%M"), "patched": sys.argv[3] == "true", "source": sys.argv[5], "release": sys.argv[6], "against": sys.argv[7]}, open(sys.argv[4], "w"))' \
+    "$ver" "$commit" "$patched" "$OUT/${name%.so}.json" "$source" "$release" "$(against)"
 mv -f "$OUT/$name.tmp" "$OUT/$name"
+rm -f "$OUT/${name%.so}.stale"
 rm -f "$OUT/removed"
 
 # Keep this build, the running Hyprland's and whatever Hyprland has loaded; older ones go
@@ -269,7 +309,7 @@ for f in "$OUT"/hyprbars*.so; do
     case "$f" in "$OUT/$name"|"$keep_running"|"$keep_loaded") continue ;; esac
     # (the old unnamed build: only once its record says it's for another Hyprland)
     [ "$f" = "$LEGACY" ] && [ ! -f "${LEGACY%.so}.json" ] && continue
-    rm -f "$f" "${f%.so}.json"
+    rm -f "$f" "${f%.so}.json" "${f%.so}.stale" "${f%.so}.stale"
 done
 
 write_state built "$ver" ""

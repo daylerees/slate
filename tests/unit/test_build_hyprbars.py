@@ -74,7 +74,9 @@ class BuildCase(Case):
         if self.installed:
             with open(os.path.join(inc, "version.h"), "w") as f:
                 f.write(f'#pragma once\n#define GIT_COMMIT_HASH    "{self.installed[1]}"\n#define GIT_TAG "v{self.installed[0]}"\n')
-            self.s.add("pkg-config", by_args={"--modversion": self.installed[0] + "\n", "--cflags-only-I": f"-I{inc}/protocols -I{inc}\n"})
+            # (Hyprland's version when it's Hyprland that's asked about; the libraries' own, the same each time)
+            self.s.add("pkg-config", by_args={"--modversion hyprland": self.installed[0] + "\n", "--modversion": "1.0.0\n",
+                                              "--cflags-only-I": f"-I{inc}/protocols -I{inc}\n"})
         else:
             self.s.add("pkg-config", code=1)
 
@@ -262,7 +264,7 @@ class Status(BuildCase):
     def test_nothing_built(self):
         st = self.status()
         self.assertEqual(st, {"running": "0.57.2", "runningCommit": COMMIT, "installed": "0.57.2", "installedCommit": COMMIT,
-                              "loaded": "no", "build": "no", "next": "no", "any": "no", "system": "no", "removed": "no",
+                              "loaded": "no", "build": "no", "next": "no", "stale": "no", "any": "no", "system": "no", "removed": "no",
                               "state": "", "stateFor": "", "error": ""})
         self.assertFalse(os.path.exists(self.out), "--status made something")
 
@@ -270,6 +272,47 @@ class Status(BuildCase):
         self.plant("hyprbars-0.57.1-acc1aa000000.so", {"version": "0.57.1", "commit": "acc1aa0" + "0" * 33})
         st = self.status()
         self.assertEqual((st["any"], st["build"], st["loaded"]), ("yes", "no", "no"))
+
+    def test_hyprland_rebuilt_against_other_libraries(self):
+        """Same version and commit, other libraries (Arch rebuilt hyprland 0.57.2 against hyprutils
+        0.14.4): the build made against the old ones is stale, so it's marked for the session to
+        skip, isn't counted for the installed Hyprland, and a rebuild records the new ones."""
+        def libs(hyprutils):
+            self.s.add("pkg-config", by_args={"--modversion hyprutils": hyprutils + "\n", "--modversion hyprlang": "0.6.4\n",
+                                              "--modversion aquamarine": "0.9.5\n", "--modversion hyprgraphics": "0.2.0\n",
+                                              "--modversion hyprcursor": "0.1.13\n", "--modversion": "0.57.2\n",
+                                              "--cflags-only-I": f"-I{self.h.dir}/include\n"})
+        libs("0.14.3")
+        self.assertEqual(self.build()[0], 0)
+        rec = os.path.join(self.out, "hyprbars-0.57.2-11cbc6c577b8.json")
+        with open(rec) as f:
+            self.assertIn("hyprutils 0.14.3;", json.load(f)["against"])
+        st = self.status()
+        self.assertEqual((st["next"], st["stale"], st["build"]), ("yes", "no", "yes"))
+        libs("0.14.4")
+        st = self.status()
+        self.assertEqual((st["next"], st["stale"]), ("no", "yes"))
+        self.assertTrue(os.path.exists(rec[:-5] + ".stale"), "not marked for the session to skip")
+        self.assertEqual(st["build"], "no", "after a restart nothing loads it: no build for the running Hyprland")
+        self.hyprland(loaded=True)
+        libs("0.14.4")
+        self.assertEqual(self.status()["build"], "yes", "the running Hyprland has it loaded, and it works there")
+        self.assertEqual(self.build()[0], 0)
+        self.assertFalse(os.path.exists(rec[:-5] + ".stale"), "a rebuild clears the mark")
+        st = self.status()
+        self.assertEqual((st["next"], st["stale"]), ("yes", "no"))
+
+    def test_a_build_from_before_against_was_noted(self):
+        """No `against` in its record: stale when Hyprland's program is newer than the build."""
+        p = self.plant("hyprbars-0.57.2-11cbc6c577b8.so", {"version": "0.57.2", "commit": COMMIT})
+        program = os.path.join(self.h.dir, "Hyprland")
+        with open(program, "w") as f:
+            f.write("a stand-in")
+        self.env["SLATE_HYPRLAND_BIN"] = program
+        os.utime(program, (1000, 1000))
+        self.assertEqual(self.status()["stale"], "no")
+        os.utime(program, (os.path.getmtime(p) + 60,) * 2)
+        self.assertEqual(self.status()["stale"], "yes")
 
     def test_same_version_other_commit(self):
         self.plant("hyprbars.so", {"version": "0.57.2", "commit": NEWER})

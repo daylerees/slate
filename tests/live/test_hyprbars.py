@@ -8,7 +8,7 @@ import os
 from live import LiveCase
 
 BASE = {"running": "0.57.2", "runningCommit": "aaaa", "installed": "0.57.2", "installedCommit": "aaaa",
-        "loaded": "no", "build": "no", "next": "no", "any": "no", "system": "no", "removed": "no",
+        "loaded": "no", "build": "no", "next": "no", "stale": "no", "any": "no", "system": "no", "removed": "no",
         "state": "", "stateFor": "", "error": ""}
 LOADED = dict(loaded="yes", build="yes", any="yes")
 STALE = dict(any="yes")                      # built, but for another Hyprland
@@ -254,6 +254,15 @@ class Hyprbars(LiveCase):
         self.ipc("test", "hyprbars", "check")
         self.steady(self.s.state, floor=1.5)
         self.assertEqual(self.s.state()["notifications"]["history"], before)
+
+    def test_rebuilt_in_place_offers_a_rebuild(self):
+        """Hyprland rebuilt against other libraries, keeping its version and commit (Arch's 0.57.2-2.1):
+        Hyprbars' build for it is stale, which wasn't noticed, so the offer never came and it
+        failed at the next login. Now it's offered as for an update."""
+        self.float_with_hyprbars()
+        self.report(stale="yes", **LOADED)
+        self.s.wait(lambda st: st["notifications"]["latest"] == "Hyprland was updated", what="the offer to rebuild")
+        self.assertEqual(self.s.state()["titleBars"], "hyprbars", "Hyprbars still works until the restart")
 
     def test_waits_for_game_mode(self):
         self.float_with_hyprbars()

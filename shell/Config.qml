@@ -2188,7 +2188,8 @@ Singleton {
     // update and the next restart; a build is always for the installed one)
     readonly property string hyprbarsRunning: hyprbars.runningCommit || hyprbars.running || ""
     readonly property string hyprbarsInstalled: hyprbars.installedCommit || hyprbars.installed || hyprbarsRunning
-    readonly property bool hyprlandUpdated: hyprbarsRunning !== "" && hyprbarsInstalled !== hyprbarsRunning
+    // (or rebuilt against other libraries, keeping its version: Hyprbars' build for it is stale)
+    readonly property bool hyprlandUpdated: hyprbarsRunning !== "" && (hyprbarsInstalled !== hyprbarsRunning || hyprbars.stale === "yes")
     // Where Hyprbars stands, for Settings:
     //   none      never built (and no distro package)
     //   building  being built now

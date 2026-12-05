@@ -106,6 +106,19 @@ class HyprbarsLua(Case):
         self.assertIn("LOADED=false", out)
         self.assertIn("not loading it", out)
 
+    def test_a_build_marked_stale_is_never_asked_for(self):
+        """Hyprland rebuilt against other libraries, keeping its version and commit: the build
+        for it is marked stale (slate-build-hyprbars --status) and not tried at login, where it
+        failed with errors. Once loaded in a running Hyprland, though, it's still asked for."""
+        p = self.build("hyprbars-0.57.2-11cbc6c577b8.so")
+        self.build("hyprbars-0.57.2-11cbc6c577b8.stale")
+        asked, out = self.passes()
+        self.assertEqual(asked, [])
+        self.assertIn("LOADED=false", out)
+        with open(self.note, "w") as f:
+            f.write(p)
+        self.assertEqual(self.passes(STUB_LOADED="1")[0], [p], "the loaded one, skipped: Hyprland would reload in a loop")
+
     def test_same_version_other_commit(self):
         """Two -git builds of Hyprland with the same version: told apart by commit."""
         self.build("hyprbars-0.57.2-acc1aa000000.so")
