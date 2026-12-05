@@ -13,7 +13,7 @@ import time
 
 import slate
 from live import LiveCase
-from session import in_container, log_errors
+from session import OUTPUT, in_container, log_errors
 
 PASSWORD = "correct horse"
 BROKEN = "lose the connection"
@@ -117,10 +117,13 @@ def build_greeter(dest):
 class LoginScreen(LiveCase):
     def test_login(self):
         h = self.s.h
-        code = os.path.join(h.dir, "greeter")
+        code = os.path.join(h.dir, "slate-greeter")      # (as installed: Config.isLoginScreen goes by the name)
         build_greeter(code)
         data = os.path.join(h.dir, "greeter-data")
         os.makedirs(data)
+        # (the icon font beside your look, as slate-greeter-sync puts it there)
+        os.makedirs(os.path.join(data, "fonts"))
+        shutil.copy(slate.path("shell", "fonts", "tabler.ttf"), os.path.join(data, "fonts", "tabler.ttf"))
         sessions = os.path.join(h.dir, "share", "wayland-sessions")
         os.makedirs(sessions)
         with open(os.path.join(sessions, "slate.desktop"), "w") as f:
@@ -228,6 +231,15 @@ class LoginScreen(LiveCase):
             # ended it on its side, logs as unexpected: it happens when Escape ends a question)
             errors = [e for e in errors if 'unexpected greetd response "{\\"type\\": \\"success\\"}"' not in e]
             self.assertFalse(errors, errors[0][:200] if errors else "")
+
+        with self.subTest("asks for nothing it hasn't got"):
+            # (the login screen's copy has no scripts but its own, no sounds and no fonts/: on the
+            # author's machine it tried to run the keyboard and app icon helpers, load the icon
+            # font from its own folder and play the click, every login)
+            text = re.sub(r"\x1b\[[0-9;]*m", "", open(log.name, encoding="utf-8", errors="replace").read())
+            missing = [l.strip() for l in text.splitlines()
+                       if re.search(r"Process failed to start|Cannot load font|QSoundEffect", l)]
+            self.assertFalse(missing, missing[0][:200] if missing else "")
 
 
 class HostLights(LiveCase):
@@ -469,3 +481,54 @@ class AnotherWayIn(LiveCase):
         self.assertFalse(self.greetd.of_type("create_session"), "an attempt started with nothing to look for")
         self.ipc("submit", PASSWORD)
         self.until(lambda: self.greetd.of_type("start_session"), "your session to start")
+
+
+class KeepsItsWindow(LiveCase):
+    """A screen coming or going doesn't remake the login screen's window on the others: its
+    windows were made from a list built afresh each time the screens changed, so every one was
+    closed and made again, a second of black just after the login screen first showed (a screen
+    settling as it starts up). Hyprland's own record of the window says whether it's the same one."""
+    EXTRA = "TESTEXTRA"
+
+    def windows(self):
+        """{screen: [the login screen's window's address]}, from Hyprland."""
+        out = {}
+        for mon, v in self.s.hyprctl("layers", json_out=True).items():
+            out[mon] = [l["address"] for lv in v.get("levels", {}).values() for l in lv if l.get("namespace") == "slate-greeter"]
+        return out
+
+    def test_another_screen_doesnt_remake_the_window(self):
+        h = self.s.h
+        code = os.path.join(h.dir, "slate-greeter-keeps")
+        build_greeter(code)
+        data = os.path.join(h.dir, "greeter-keeps-data")
+        os.makedirs(os.path.join(data, "fonts"))
+        shutil.copy(slate.path("shell", "fonts", "tabler.ttf"), os.path.join(data, "fonts", "tabler.ttf"))
+        sock = os.path.join(h.runtime, "greetd-keeps.sock")
+        greetd = FakeGreetd(sock)
+        greetd.start()
+        self.addCleanup(greetd.stop)
+        env = dict(self.s.env, GREETD_SOCK=sock, SLATE_GREETER_TEST="1", SLATE_GREETER_DATA=data, USER="tester")
+        log = open(os.path.join(self.s.out, "login-screen-keeps.log"), "w")
+        p = subprocess.Popen(["qs", "-p", code], env=env, stdout=log, stderr=subprocess.STDOUT)
+        self.addCleanup(lambda: p.poll() is None and p.kill())
+
+        def until(check, what):
+            for _ in range(100):
+                if p.poll() is not None:
+                    self.fail(f"the login screen exited ({p.returncode}); see tests/out/live/login-screen-keeps.log")
+                got = check()
+                if got:
+                    return got
+                time.sleep(0.2)
+            self.fail(f"timed out waiting for {what}: {self.windows()}")
+
+        first = until(lambda: self.windows().get(OUTPUT), "its window")
+        self.addCleanup(lambda: self.s.hyprctl("output", "remove", self.EXTRA))
+        self.s.hyprctl("output", "create", "headless", self.EXTRA)
+        until(lambda: self.windows().get(self.EXTRA), "a window on the new screen")
+        time.sleep(1)
+        self.assertEqual(self.windows().get(OUTPUT), first, "the first screen's window was made again")
+        self.s.hyprctl("output", "remove", self.EXTRA)
+        time.sleep(1.5)
+        self.assertEqual(self.windows().get(OUTPUT), first, "a screen going made the others' windows again")

@@ -9,10 +9,11 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: win
-    required property var modelData            // { screen, greeter: shell.qml's root }
-    readonly property var greeter: modelData.greeter
-    readonly property bool primary: modelData.screen === Quickshell.screens[0]
-    screen: modelData.screen
+    required property var modelData            // the screen (greeter/shell.qml's Variants)
+    readonly property var greeter: Config.loginGreeter
+    readonly property bool primary: modelData === Quickshell.screens[0]
+    screen: modelData
+    Component.onCompleted: console.info("slate-greeter: window made on", modelData ? modelData.name : "?", "after", Date.now() - greeter.startedAt, "ms")
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay

@@ -617,7 +617,8 @@ Singleton {
         }
         loadColourCache();
         Qt.callLater(separateBarAndDock);
-        clickAvailable = effect("click") !== null;        // Slate's sounds, below
+        // (Slate's sounds, below. Not on the login screen, which has no sounds/ and stays silent)
+        clickAvailable = !isLoginScreen && effect("click") !== null;
     }
 
     // ---- Light/dark by time of day (themeMode "auto") -------------------------------
@@ -1106,7 +1107,9 @@ Singleton {
     }
     Process {
         id: kbOptions
-        running: true
+        // (not on the login screen: it hasn't the script, and its layouts come from its own
+        // hyprland.lua, made by the installer)
+        running: !root.isLoginScreen
         command: [Quickshell.shellPath("scripts/hypr-options.py"), "input:kb_layout", "input:kb_variant"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -1278,6 +1281,8 @@ Singleton {
     // The login screen: the folder of the look of the person chosen on it (greeter/shell.qml), or
     // "" for the shared look next to its code
     property string loginLook: ""
+    // The login screen's own state (greeter/shell.qml's root), for its windows (LoginWindow.qml)
+    property var loginGreeter: null
     onLoginLookChanged: Qt.callLater(() => file.reload())
     // Where Slate keeps its saved state and its cache (XDG_STATE_HOME / XDG_CACHE_HOME). A few
     // paths still use ~/.local/state and ~/.cache directly on purpose: the dock's dock.json
@@ -1339,7 +1344,9 @@ Singleton {
     // Slate's icons: the Tabler font bundled in fonts/ (the login screen has its own copy beside
     // its code), loaded once here for everything. glyph(code): an icon's character, for a Text in
     // that font
-    FontLoader { id: iconFontLoader; source: "file://" + Quickshell.shellPath("fonts/tabler.ttf") }
+    // (the login screen's copy has no fonts/: it has the one slate-greeter-sync puts beside your
+    // look, as LoginWindow.qml passes to the login screen)
+    FontLoader { id: iconFontLoader; source: !root.isLoginScreen ? "file://" + Quickshell.shellPath("fonts/tabler.ttf") : root.loginLook !== "" ? "file://" + root.loginLook + "/fonts/tabler.ttf" : "" }
     readonly property string iconFont: iconFontLoader.name || "slate-tabler-icons"
     function glyph(code) { return String.fromCodePoint(code); }
     // Names in a sentence: "A", "A and B", "A, B and C"
@@ -1444,7 +1451,8 @@ Singleton {
     // folder); the tile behind an icon (IconPlate.qml) then takes a deep shade of it
     readonly property string iconColoursPath: tileDir + "/colours.json"
     // Wanted for coloured tiles, and for the dock's glow (Settings → Dock → Hover effect)
-    readonly property bool iconColoursWanted: s.iconTileColour || s.dockHoverEffect === "glow" || s.dockHoverEffect === "glowmagnify"
+    // (not on the login screen: no app icons there, and no script to draw their colours)
+    readonly property bool iconColoursWanted: !isLoginScreen && (s.iconTileColour || s.dockHoverEffect === "glow" || s.dockHoverEffect === "glowmagnify")
     property var iconColours: ({})                 // icon file name → "#rrggbb"
     FileView {
         id: iconColoursFile
@@ -2536,6 +2544,7 @@ Singleton {
     // makes a reload (or an update) pick up changed sound files
     property real soundStamp: 0
     function effect(name) {
+        if (isLoginScreen) return null;
         if (name in effects) return effects[name];
         if (!soundStamp) soundStamp = Date.now();     // set on first use, whatever the load order
         let e = null;

@@ -207,6 +207,14 @@ ShellRoot {
     // first frame comes late, and a face found before it meant black, then the desktop, with
     // the login screen never seen (LoginWindow says when it's drawn its first frame)
     readonly property real startedAt: Date.now()
+    // (in the log: the screens as they change, and each window made, with the time since start.
+    // A second of black just after it first shows was seen and not explained: these say whether
+    // the screens changed or a window was made again then)
+    function screensNow() { return Quickshell.screens.map(s => s.name + " " + s.width + "x" + s.height).join(", "); }
+    Connections {
+        target: Quickshell
+        function onScreensChanged() { console.info("slate-greeter: screens now", root.screensNow(), "after", Date.now() - root.startedAt, "ms"); }
+    }
     property real shownAt: 0
     readonly property int seenFor: 1200
     function windowShown() {
@@ -346,8 +354,12 @@ ShellRoot {
     // ---- Screens: the login box on the first screen, wallpaper on the others -----
     // (LoginWindow.qml; not loaded in check mode, which has no display)
     readonly property Component windowComponent: checking ? null : Qt.createComponent("LoginWindow.qml")
+    // (the screens themselves as the model, never a list made afresh: Variants keeps a
+    // window while its screen stays the same object, and a new list each time the screens
+    // changed (one settling just after start-up) closed the login window and made it again,
+    // a second of black. Each window finds this root as Config.loginGreeter)
     Variants {
-        model: root.checking ? [] : Quickshell.screens.map(s => ({ screen: s, greeter: root }))
+        model: root.checking || Config.loginGreeter !== root ? [] : Quickshell.screens
         delegate: root.windowComponent
     }
     // If the window can't load there'd be no login screen at all: exit with an error so
@@ -362,6 +374,7 @@ ShellRoot {
     Component { id: checkScreen; LoginScreen { mode: "login"; width: 1280; height: 800 } }
     property var checked: null
     Component.onCompleted: {
+        Config.loginGreeter = root;
         Config.loginLook = Qt.binding(() => root.lookDir);
         if (checking) checked = checkScreen.createObject(null); else checkWindow();
     }

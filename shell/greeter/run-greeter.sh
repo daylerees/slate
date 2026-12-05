@@ -26,4 +26,6 @@ try() {   # try <dir>: run the login screen in it; fails if it didn't load
 }
 : >"$LOG"
 try "$DIR" || try "$DIR.good" || try "$DIR/emergency" || try "$DIR.good/emergency" || true
+# (and this Hyprland's own log, kept beside it: it's in the runtime folder, which goes at login)
+cp -f "${XDG_RUNTIME_DIR:-/nonexistent}/hypr/${HYPRLAND_INSTANCE_SIGNATURE:-none}/hyprland.log" /var/cache/slate-greeter/hyprland.log 2>/dev/null || true
 hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1
