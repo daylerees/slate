@@ -64,6 +64,8 @@ shell.qml               root: creates everything below, plus the dock itself
 ├─ Picker.qml           clipboard history + emoji picker ("slate-picker")
 ├─ PolkitAgent.qml      password prompts for apps ("slate-polkit")
 ├─ SharePicker.qml      what to share when an app asks to share your screen ("slate-share-picker")
+├─ BluetoothPairing.qml Bluetooth's pairing questions (a code to check or type) in the
+│                       confirmation window; keeps scripts/bt-agent.py, BlueZ's agent, running
 ├─ HyprDialogs.qml      Hyprland's own questions (an app not responding, a permission) in the
 │                       confirmation window, asked by session/dialog/hyprland-dialog
 ├─ NightLight.qml       warm screen via Hyprland's screen shader
@@ -230,6 +232,8 @@ WebcamPreview.qml       Settings → Webcam's live picture (Qt Multimedia; loade
 MenuSurface.qml         a menu's card and the little point on its edge, filled as one shape (no seam with glass)
 scripts/webcam.py       Settings → Webcam: cameras, their picture settings (v4l2-ctl), kept per
                         camera and put back at login; which apps use the camera
+scripts/bt-agent.py     BlueZ's pairing agent (org.bluez.Agent1 on the system bus, the default one):
+                        asks BluetoothPairing.qml each of BlueZ's questions and answers BlueZ
 scripts/faillock.py     Settings → Security → Wrong passwords: pam_faillock's numbers as the lock
                         screen reads them, whether Slate can change them here, and set/restore
                         through bin/slate-faillock (your password)

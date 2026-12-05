@@ -770,7 +770,8 @@ ShellRoot {
     AirplaneMode {}
     Radios {}                                 // Wi-Fi and Bluetooth through IPC, for assistants
     PrivateMode { id: privateMode; confirm: powerConfirm }
-    HyprDialogs { id: hyprDialogs; confirm: powerConfirm }   // Hyprland's own questions (not responding, permissions), in Slate's window
+    HyprDialogs { id: hyprDialogs; confirm: powerConfirm }
+    BluetoothPairing { id: bluetoothPairing; confirm: powerConfirm }   // Bluetooth's pairing questions (scripts/bt-agent.py)   // Hyprland's own questions (not responding, permissions), in Slate's window
     SwitchHardware {}
     PolkitAgent { id: polkitAgent }          // password prompts for apps (pkexec, system settings…)
     SharePicker { id: sharePicker }          // what to share, when an app asks to share your screen
