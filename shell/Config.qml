@@ -1344,9 +1344,14 @@ Singleton {
     // Slate's icons: the Tabler font bundled in fonts/ (the login screen has its own copy beside
     // its code), loaded once here for everything. glyph(code): an icon's character, for a Text in
     // that font
-    // (the login screen's copy has no fonts/: it has the one slate-greeter-sync puts beside your
-    // look, as LoginWindow.qml passes to the login screen)
-    FontLoader { id: iconFontLoader; source: !root.isLoginScreen ? "file://" + Quickshell.shellPath("fonts/tabler.ttf") : root.loginLook !== "" ? "file://" + root.loginLook + "/fonts/tabler.ttf" : "" }
+    // (the login screen's copy has no fonts/: it has the one slate-greeter-sync puts in its own
+    // folder, as LoginWindow.qml passes to the login screen; not your look's, which has none)
+    readonly property string iconFontPath: {
+        if (!isLoginScreen) return "file://" + Quickshell.shellPath("fonts/tabler.ttf");
+        const dir = loginGreeter ? String(loginGreeter.dir || "") : "";
+        return dir !== "" ? "file://" + dir + "/fonts/tabler.ttf" : "";
+    }
+    FontLoader { id: iconFontLoader; source: root.iconFontPath }
     readonly property string iconFont: iconFontLoader.name || "slate-tabler-icons"
     function glyph(code) { return String.fromCodePoint(code); }
     // Names in a sentence: "A", "A and B", "A, B and C"

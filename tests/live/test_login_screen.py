@@ -327,6 +327,10 @@ class EachPersonsLook(LiveCase):
         build_greeter(code)
         data = os.path.join(h.dir, "greeter-looks-data")
         os.makedirs(os.path.join(data, "people"))
+        # (the icon font in the login screen's own folder, as slate-greeter-sync puts it, and not
+        # in anyone's look: on the author's machine it was looked for in their look, and missed)
+        os.makedirs(os.path.join(data, "fonts"))
+        shutil.copy(slate.path("shell", "fonts", "tabler.ttf"), os.path.join(data, "fonts", "tabler.ttf"))
         def look(where, accent):
             os.makedirs(where, exist_ok=True)
             with open(os.path.join(where, "settings.json"), "w") as f:
@@ -374,6 +378,10 @@ class EachPersonsLook(LiveCase):
         self.assertEqual(seen()["dir"], data)
         ipc("pick", "0")
         until(lambda: seen().get("accent") == "#22aa44", "your own look again")
+        log.flush()
+        text = re.sub(r"\x1b\[[0-9;]*m", "", open(log.name, encoding="utf-8", errors="replace").read())
+        fonts = [l.strip() for l in text.splitlines() if "Cannot load font" in l]
+        self.assertFalse(fonts, fonts[0][:200] if fonts else "")
 
 
 class AnotherWayIn(LiveCase):
