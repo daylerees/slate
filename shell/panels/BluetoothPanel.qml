@@ -100,7 +100,9 @@ Column {
     Component.onDestruction: Config.btView("panel", false)
     Label {
         visible: btView.on && btView.adapter.discoverable
-        width: parent.width
+        // (in line with the rows' words above and below, not the panel's edge)
+        x: 10
+        width: parent.width - 20
         wrapMode: Text.Wrap
         color: pop.dim
         font.pixelSize: Config.text(12)
