@@ -1025,6 +1025,10 @@ for _kind, (_cmd, _title) in _PORTAL_DIALOGS.items():
                                           # (a portal started before the look was set keeps the old one:
                                           # GTK 3 reads it as it starts)
                                           ("!sh", "-c", "pkill -f '[x]dg-desktop-portal-gtk'; for i in $(seq 50); do pgrep -f '[x]dg-desktop-portal-gtk' >/dev/null || break; sleep 0.1; done; true"),
-                                          ("&" + _cmd[0],) + _cmd[1:]],
+                                          ("&" + _cmd[0],) + _cmd[1:],
+                                          # (and given the keyboard: GTK outlines the file list while
+                                          # it has it, which came and went with what had it before)
+                                          (lambda t: lambda st: _portal_window(st, t))(_title),
+                                          ("!hyprctl", "dispatch", 'function() hl.dispatch(hl.dsp.focus({ window = "class:^(xdg-desktop-portal-gtk)$" })) end')],
             "wait": (lambda t: lambda st: _portal_window(st, t))(_title), "settle": 3,
             "undo": [_PORTAL_GONE, (lambda t: lambda st: not _portal_window(st, t))(_title)]}
