@@ -550,6 +550,9 @@ Singleton {
     // Auto-hide, when it slides away for windows): floating windows open clear of it
     // (Dock.qml sets it; HyprlandLook hands it to Hyprland as SLATE_DOCK_ROOM)
     property real dockRoom: 0
+    // Why Slate's screen-sharing picker couldn't be named in the portal's settings ("" when it
+    // was, or is off): SharePicker.qml, shown on Settings → Screenshots
+    property string sharePickerNote: ""
     // The bar and dock never share an edge: moving one onto the other's edge sends the other
     // to the opposite edge. Both change in one step (Settings and `slate ipc call config set`
     // use these), because the settings store can undo a second change made while the first is

@@ -106,6 +106,18 @@
         install. Turning on
         Private Mode stops a recording (it's saved as it is), and none start while it's on.</p>
 
+      <h2>Sharing your screen</h2>
+      <p>When an app asks to share your screen (a browser, a video call, OBS), Hyprland usually shows its own plain
+        picker. Turn on <strong>Slate's screen-sharing picker</strong> (Settings → Screenshots → Screen sharing) and
+        Slate asks instead, in a window like its other questions: your screens and your open windows with a picture of
+        each, or <strong>An area</strong> to drag out. The arrow keys move between them, <kbd>Enter</kbd> shares and
+        <kbd>Escape</kbd> cancels. <strong>Remember this choice</strong> lets the app share the same thing next time
+        without asking.</p>
+      <p>The setting adds one line to Hyprland's portal settings (<code>~/.config/hypr/xdph.conf</code>, with a copy of
+        the file as it was beside it) and takes it out again when you turn it off. If that file already names a picker of
+        your own, Slate leaves it alone and says so. When Slate isn't running, Hyprland's own picker asks as before.
+        Private Mode stops screen sharing either way.</p>
+
       <h2>Picking a color</h2>
       <p><kbd>Super</kbd> + <kbd>P</kbd> picks a color from anywhere on screen and copies it, ready to paste into a
         design or your code.</p>

@@ -1,0 +1,4 @@
+#!/bin/sh
+# What Hyprland's screen-sharing portal runs to ask what to share, once Settings → Screenshots →
+# Slate's screen-sharing picker is on (named in ~/.config/hypr/xdph.conf): scripts/share-picker.py
+exec python3 "$(dirname "$(readlink -f "$0")")/../scripts/share-picker.py" "$@"

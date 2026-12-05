@@ -77,6 +77,14 @@ SCENES = {
     "power-confirm": {"do": [("power", "confirm", "logout")], "wait": lambda st: st["power"]["open"],
                       "undo": [("power", "cancel")]},
     "polkit": {"do": [("polkit", "preview")], "wait": lambda st: st["polkit"]["open"], "undo": [("polkit", "close")]},
+    # Slate's screen-sharing picker (SharePicker.qml), as the portal's helper asks for it: the
+    # test screen, two windows that aren't open (their tiles) and an area; remember on
+    "share-picker": {"do": [("share", "pick", "scene", json.dumps({
+                         "screens": [{"name": "TEST", "x": 0, "y": 0, "w": 1440, "h": 900}],
+                         "windows": [{"id": 1, "cls": "org.gnome.Nautilus", "title": "Home", "address": ""},
+                                     {"id": 2, "cls": "firefox", "title": "A page about lighthouses", "address": ""}],
+                         "remember": True}))],
+                     "wait": lambda st: st["share"]["shown"], "settle": 0.8, "undo": [("share", "withdraw", "scene")]},
     "screensaver": {"settings": {"screensaverStyle": "clock"}, "do": [("screensaver", "start")],
                     "wait": lambda st: st["screensaver"]["open"], "settle": 1.5, "undo": [("screensaver", "stop")]},
     "welcome": {"do": [("welcome", "open")], "wait": lambda st: st["welcome"]["open"], "settle": 1.2,

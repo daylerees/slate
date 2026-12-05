@@ -413,7 +413,7 @@ FloatingWindow {
         apps: ["defaultTerminal", "defaultBrowser", "defaultFileManager", "defaultEditor", "defaultCalculator", "quickLookInFileManagers"],
         startup: ["startupApps", "reopenApps", "reopenAppsAfterRestart"],
         apprules: ["appRules"],
-        screenshots: ["screenshotAfter", "screenshotFolder", "screenshotName", "recordComputerSound", "recordMicrophone"],
+        screenshots: ["screenshotAfter", "screenshotFolder", "screenshotName", "recordComputerSound", "recordMicrophone", "sharePicker"],
         windows: ["windowMode", "focusFollowsMouse", "titleBarStyle", "titleButtons", "windowBorderSize", "windowGap", "soloWindowGap", "inactiveDim", "dropdownHeight", "switcherPreviews", "switcherAppIcons",
                   "switcherMoveAnimation", "switcherPickAnimation"],
         workspaces: ["workspaceAnimation", "workspaceSwitchName", "wrapWorkspaces", "keepEmptyWorkspace", "workspaceShape", "overviewCardWidth", "overviewPreviews", "overviewAppIcons",

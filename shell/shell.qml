@@ -671,6 +671,7 @@ ShellRoot {
                 power: { open: powerConfirm.shown, action: powerConfirm.action, option: powerConfirm.hasOption,
                          title: powerConfirm.custom ? powerConfirm.custom.title || "" : "" },
                 polkit: { open: polkitAgent.shown },
+                share: sharePicker.testState(),
                 welcome: { built: welcome.built, open: welcome.shown, page: welcome.page, pages: welcome.pages, inApps: welcome.inApps, newHere: welcome.newHere },
                 fadeIn: { open: Config.welcoming, fading: Config.welcomeFading },
                 notifications: { history: notifs.history.length, unread: notifs.unread, dnd: notifs.quiet, paused: notifs.paused, held: notifs.held.length, dndHand: notifs.dnd, dndWhy: notifs.autoWhy, dndSays: notifs.quietWhy, quietHours: notifs.quietHours, toasts: notifs.toastsShowing,
@@ -770,6 +771,7 @@ ShellRoot {
     PrivateMode { id: privateMode; confirm: powerConfirm }
     SwitchHardware {}
     PolkitAgent { id: polkitAgent }          // password prompts for apps (pkexec, system settings…)
+    SharePicker { id: sharePicker }          // what to share, when an app asks to share your screen
     Notifications { id: notifs; bar: topBar; lockScreen: lockScreen }
     // Settings, built the first time it's wanted (an IPC call, the dock's menu, or being open when
     // Slate reloaded) rather than at every start: it's the biggest window Slate has, and most

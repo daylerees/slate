@@ -1003,6 +1003,8 @@ REFUSE = {
     "appRules",
     # change other apps' own settings (as App Theming's list does, refused with every list)
     "pointerInApps", "codeFontInApps", "quickLookInFileManagers",
+    # Hyprland's screen-sharing portal: which program decides what an app may see of your screen
+    "sharePicker",
     # folders and files (wallpaper: wallpaper_set, from the list only)
     "wallpaper", "wallpaperFolder", "screenshotFolder", "screensaverVideoFolder",
     # what keeps the computer yours: locking, and what your keys type and do

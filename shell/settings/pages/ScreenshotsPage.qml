@@ -72,5 +72,15 @@ Column {
             key: "recordMicrophone"
         }
     }
+    // Screen sharing: Slate's own picker in place of Hyprland's (SharePicker.qml)
+    GroupLabel { text: "Screen sharing" }
+    Group {
+        ToggleSetting {
+            label: "Slate's screen-sharing picker"
+            detail: Config.sharePickerNote !== "" ? Config.sharePickerNote
+                : "When an app asks to share your screen, choose what it sees in Slate's own window. Slate adds one line to Hyprland's portal settings (xdph.conf) and takes it out when this is off"
+            key: "sharePicker"
+        }
+    }
     Footnote { text: "Print Screen takes an area (drag it out), Super+Print Screen the whole screen. Super+Shift+Print Screen records an area, and stops the recording." }
 }

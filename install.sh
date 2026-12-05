@@ -174,6 +174,11 @@ if [ "$UNINSTALL" -eq 1 ]; then
     if [ -f "$SLATE/scripts/apply-theme.py" ]; then
         python3 "$SLATE/scripts/apply-theme.py" --undo-own 2>/dev/null | grep -q "^switched off" && ok "Pointer and code font in your apps put back" || true
     fi
+    # Slate's screen-sharing picker: its line out of Hyprland's portal settings (xdph.conf), so
+    # sharing goes back to Hyprland's own picker rather than one that's gone
+    if [ -f "$SLATE/scripts/share-picker.py" ]; then
+        python3 "$SLATE/scripts/share-picker.py" setup off >/dev/null 2>&1 || true
+    fi
     # Folder colour: back to the icon theme it was made from (removes Slate-Icons)
     [ -x "$SLATE/scripts/folder-colour.py" ] && "$SLATE/scripts/folder-colour.py" default >/dev/null 2>&1 && ok "Folder icons back to the icon theme's own"
     # The icon theme the installer replaced with Papirus-Dark: back to what it was, unless you've

@@ -63,6 +63,7 @@ shell.qml               root: creates everything below, plus the dock itself
 │                       top layer) and the row ("slate-wallpaper-switcher", overlay)
 ├─ Picker.qml           clipboard history + emoji picker ("slate-picker")
 ├─ PolkitAgent.qml      password prompts for apps ("slate-polkit")
+├─ SharePicker.qml      what to share when an app asks to share your screen ("slate-share-picker")
 ├─ NightLight.qml       warm screen via Hyprland's screen shader
 ├─ AutoBrightness.qml   singleton: Automatic brightness (Settings → Displays), running
 │                       scripts/auto-brightness.py while it's on; the brightness keys (OSD.qml)
@@ -230,6 +231,9 @@ scripts/webcam.py       Settings → Webcam: cameras, their picture settings (v4
 scripts/faillock.py     Settings → Security → Wrong passwords: pam_faillock's numbers as the lock
                         screen reads them, whether Slate can change them here, and set/restore
                         through bin/slate-faillock (your password)
+scripts/share-picker.py what Hyprland's screen-sharing portal runs to ask what to share (through
+                        bin/slate-share-picker): asks SharePicker.qml and prints the choice, or runs
+                        Hyprland's own picker when Slate isn't there; `setup on|off` names it in xdph.conf
 scripts/tray-watcher.py the tray's register (org.kde.StatusNotifierWatcher), run apart from Slate
                         (started detached by the session and by Slate) so tray icons outlive
                         Slate's restarts; without it, Quickshell is the register itself. It
@@ -386,6 +390,8 @@ bin/slate-private-camera      Private Mode's camera switch: the camera off for e
                               (root, through pkexec; installed once, on asking)
 bin/slate-factory-reset       Settings → Debug → Factory reset: settings and what Slate remembers moved
                               into a dated backup folder, nothing deleted
+bin/slate-share-picker        Settings → Screenshots → Slate's screen-sharing picker: what xdph.conf names
+                              (scripts/share-picker.py)
 bin/slate-logs                `slate logs`: the recent log and system details in a text file for a bug
                               report, without your location
 bin/slate-system              packages (packaging/<distro>.txt, copied in), the login session and
