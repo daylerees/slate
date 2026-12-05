@@ -236,6 +236,22 @@ class ApplyTheme(Case):
         self.assertEqual(left, set())
         self.assertEqual(self.manifest(), {})
 
+    def test_foot_reads_the_section_its_version_knows(self):
+        """foot renamed [colors] to [colors-dark] in 1.26 and stopped reading [colors] in 1.28:
+        Slate's colors were ignored there ("invalid section name: colors")."""
+        for said, want, not_there in [("foot version: 1.28.0 (Sep 08 2026) +pgo", ["[colors-dark]", "[colors-light]"], "[colors]\n"),
+                                      ("foot version: 1.26.1 +ime", ["[colors-dark]", "[colors-light]"], "[colors]\n"),
+                                      ("", ["[colors-dark]", "[colors-light]"], "[colors]\n"),
+                                      ("foot version: 1.25.0 +ime", ["[colors]"], "[colors-dark]")]:
+            with self.subTest(said=said):
+                self.s.add("foot", stdout=said + "\n")
+                self.apply(["foot"])
+                ini = self.text(".config/foot/slate.ini")
+                for section in want:
+                    self.assertIn(section + "\nbackground=", ini)
+                self.assertNotIn(not_there, ini)
+                self.assertEqual(ini.count("regular4=%s" % ACCENT[1:]), len(want), "every section has all the colors")
+
     def test_switching_one_off(self):
         self.put(YOURS)
         self.apply(["gtk", "kitty", "foot"])

@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import time
 
 from slate_theme import (CFG, DATA, GEN, HOME, SHELL_DIR, STATE, bare, first_existing, have, mix,
@@ -437,14 +438,32 @@ def ghostty_reload(ctx):
         signal_all("ghostty", "USR2")        # Ghostty reloads its config on SIGUSR2
 
 
+def foot_sections():
+    """The section(s) foot takes its colors from: [colors-dark] and [colors-light] from 1.26 (so
+    whichever theme it starts in is Slate's), when [colors] was renamed; 1.28 no longer reads
+    [colors] at all. [colors] only for an older foot (its version said so), which doesn't know the
+    new names."""
+    try:
+        said = subprocess.run(["foot", "--version"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        said = ""
+    m = re.search(r"foot version: (\d+)\.(\d+)", said)
+    if m and (int(m.group(1)), int(m.group(2))) < (1, 26):
+        return ["colors"]
+    return ["colors-dark", "colors-light"]
+
+
 @app("foot", "foot", "Colors, plus a see-through starting config if you have none", lambda: have("foot"))
 def foot(ctx):
     c = ctx.c
-    out = ["# " + GEN, "[colors]", "background=%s" % bare(c["bg"]), "foreground=%s" % bare(c["text"]),
-           "selection-background=%s" % bare(c["surface"] if not c["light"] else c["selection"]),
-           "selection-foreground=%s" % bare(c["text"])]
-    out += ["regular%d=%s" % (i, bare(h)) for i, h in enumerate(c["ansi"])]
-    out += ["bright%d=%s" % (i, bare(h)) for i, h in enumerate(c["ansiBright"])]
+    colors = ["background=%s" % bare(c["bg"]), "foreground=%s" % bare(c["text"]),
+              "selection-background=%s" % bare(c["surface"] if not c["light"] else c["selection"]),
+              "selection-foreground=%s" % bare(c["text"])]
+    colors += ["regular%d=%s" % (i, bare(h)) for i, h in enumerate(c["ansi"])]
+    colors += ["bright%d=%s" % (i, bare(h)) for i, h in enumerate(c["ansiBright"])]
+    out = ["# " + GEN]
+    for section in foot_sections():
+        out += ["[%s]" % section] + colors
     ctx.file(cfg("foot", "slate.ini"), "\n".join(out) + "\n")
     conf = cfg("foot", "foot.ini")
     ctx.start(conf, starting("foot.ini"))
