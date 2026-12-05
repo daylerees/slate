@@ -13,7 +13,9 @@ Column {
     spacing: 10
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool on: !!adapter && adapter.enabled
-    readonly property var devices: on ? adapter.devices.values.filter(d => d.paired || d.bonded || d.connected).slice()
+    // (paired ones only: a device that's linked but not paired, a phone partway through pairing,
+    // isn't one of yours yet, and showed as connected)
+    readonly property var devices: on ? adapter.devices.values.filter(d => d.paired || d.bonded).slice()
         .sort((a, b) => (b.connected - a.connected) || (a.name || "").localeCompare(b.name || "")) : []
     function iconFor(d) {
         const i = (d.icon || "").toLowerCase();

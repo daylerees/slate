@@ -91,9 +91,26 @@ Column {
             // (a row for each device, kept while it's there and moved when the order changes)
             model: ScriptModel { values: bluetoothPane.devices }
             delegate: Item {
+                id: devRow
                 required property var modelData
                 required property int index
                 readonly property var d: modelData
+                // (linked but not paired: a phone pairing from its side, or one whose pairing was
+                // cancelled, keeps a link up for a while. Not "Connected")
+                readonly property bool linked: d.connected && (d.paired || d.bonded)
+                // A pairing that ended without pairing says so for a while (it was silent: the
+                // button seemed to do nothing)
+                property bool failed: false
+                property bool wasPairing: false
+                Connections {
+                    target: devRow.d
+                    function onPairingChanged() {
+                        if (devRow.d.pairing) { devRow.wasPairing = true; devRow.failed = false; return; }
+                        if (devRow.wasPairing && !(devRow.d.paired || devRow.d.bonded)) { devRow.failed = true; failedFor.restart(); }
+                        devRow.wasPairing = false;
+                    }
+                }
+                Timer { id: failedFor; interval: 8000; onTriggered: devRow.failed = false }
                 width: parent.width
                 height: 60
                 Separator { visible: index > 0 }
@@ -101,11 +118,11 @@ Column {
                     id: devIcon
                     anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
                     width: 34; height: 34; radius: Config.corner(9)
-                    color: d.connected ? win.accent : win.outline
+                    color: devRow.linked ? win.accent : win.outline
                     Text {
                         anchors.centerIn: parent
                         text: Config.glyph(bluetoothPane.deviceIcon(d))
-                        color: d.connected ? win.accentText : win.text
+                        color: devRow.linked ? win.accentText : win.text
                         font.family: win.bar.iconFont; font.pixelSize: 17
                     }
                 }
@@ -116,9 +133,12 @@ Column {
                     Text {
                         width: parent.width
                         text: d.pairing ? "Pairing…"
-                            : d.connected ? "Connected" + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "% battery" : "")
-                            : d.paired ? "Paired" : "Not paired"
-                        color: d.connected ? win.accent : win.dim
+                            : devRow.failed ? "Couldn't pair with it. Check it's ready to pair, then try again"
+                            : devRow.linked ? "Connected" + (d.batteryAvailable ? " · " + Math.round(d.battery * 100) + "% battery" : "")
+                            : d.paired || d.bonded ? "Paired"
+                            : d.connected ? "Nearby, not paired" : "Not paired"
+                        color: devRow.failed ? win.danger : devRow.linked ? win.accent : win.dim
+                        elide: Text.ElideRight
                         font.family: win.font; font.pixelSize: Config.text(12)
                     }
                 }
