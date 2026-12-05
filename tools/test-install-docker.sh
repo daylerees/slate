@@ -64,6 +64,15 @@ rc=0; sudo "$U" enable face >/dev/null 2>&1 || rc=$?
 [ "$rc" -eq 3 ] && echo "unlock helper refuses a method that isn'"'"'t installed: ok" || echo "unlock helper and a missing module: WRONG ($rc)"
 sudo $S/bin/slate-unlock remove >/dev/null 2>&1 && echo "unlock helper ran from the Slate folder: WRONG" || echo "unlock helper refuses to run from the Slate folder: ok"
 [ ! -e /etc/pam.d/slate-lock ] && echo "no slate-lock written: ok" || echo "slate-lock written: WRONG"
+# Wrong passwords (Settings → Security): the same, and a real change and restore of faillock.conf
+L=/usr/local/libexec/slate/slate-faillock
+[ -x "$L" ] && [ "$(stat -c %U "$L")" = root ] && echo "faillock helper: ok, root'"'"'s" || echo "faillock helper: MISSING or not root'"'"'s"
+sudo "$L" set 99 900 600 >/dev/null 2>&1 && echo "faillock helper took 99 tries: WRONG" || echo "faillock helper refuses numbers out of range: ok"
+sudo $S/bin/slate-faillock set 5 900 600 >/dev/null 2>&1 && echo "faillock helper ran from the Slate folder: WRONG" || echo "faillock helper refuses to run from the Slate folder: ok"
+before=$(sudo cat /etc/security/faillock.conf 2>/dev/null || echo "(none)")
+sudo "$L" set 5 900 300 && sudo grep -qx "deny = 5" /etc/security/faillock.conf && echo "faillock helper set deny: ok" || echo "faillock helper set deny: FAILED"
+sudo "$L" restore && [ "$(sudo cat /etc/security/faillock.conf 2>/dev/null || echo "(none)")" = "$before" ] \
+    && echo "faillock helper put it back: ok" || echo "faillock helper put it back: FAILED"
 # Someone added later, who never ran the installer: what they get without doing anything
 useradd -m newbie
 echo "for someone new: slate dir = $(sudo -u newbie -H /usr/local/bin/slate dir 2>&1)"
