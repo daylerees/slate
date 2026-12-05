@@ -9,7 +9,11 @@ from slate import Case, need, run, tool
 
 # qmllint warnings that mean the file is broken. Everything else it says (types it can't
 # infer for Quickshell's objects, unqualified access…) is noise for Slate's layout.
-QML_FATAL = re.compile(r"\[(syntax|import)\]$|Duplicate binding on property .*\[duplicate-property-binding\]$")
+QML_FATAL = re.compile(r"\[(syntax|import)\]$|Duplicate binding on property .*\[duplicate-property-binding\]$"
+                       r"|shadows final member .*\[property-override\]$")
+# (a property named like one of QQuickItem's final ones, `left` say, stops the file loading:
+# "Cannot override FINAL property", and a Settings page came up blank. Overriding one that
+# isn't final, like `state` or `data`, loads)
 # (a property set twice in one object stops Slate loading: "Property value set multiple times".
 # The same category also covers "Cannot combine value source and binding", which loads fine)
 # Slate's singletons live without a qmldir, which qmllint always notes

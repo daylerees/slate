@@ -39,10 +39,10 @@ Column {
             readonly property string name: bluetoothPane.adapter ? bluetoothPane.adapter.name : ""
             property real now: Date.now()
             Timer { interval: 1000; repeat: true; running: findMe.on && findMe.visible; triggeredOnStart: true; onTriggered: findMe.now = Date.now() }
-            readonly property int left: Config.btVisibleUntil > 0 ? Math.max(0, Math.ceil((Config.btVisibleUntil - now) / 1000)) : -1
+            readonly property int secondsLeft: Config.btVisibleUntil > 0 ? Math.max(0, Math.ceil((Config.btVisibleUntil - now) / 1000)) : -1
             label: "Let other devices find this computer"
             detail: !on ? "Phones and other devices nearby can see " + (name !== "" ? name : "this computer") + " for " + Math.round(Config.btVisibleSeconds / 60) + " minutes, to pair from their side"
-                : left >= 0 ? "Showing as " + (name !== "" ? name : "this computer") + " for " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " more. Locking the screen hides it again"
+                : secondsLeft >= 0 ? "Showing as " + (name !== "" ? name : "this computer") + " for " + Math.floor(secondsLeft / 60) + ":" + String(secondsLeft % 60).padStart(2, "0") + " more. Locking the screen hides it again"
                 : "Showing as " + (name !== "" ? name : "this computer") + " until you turn this off"
             SettingToggle {
                 checked: findMe.on
