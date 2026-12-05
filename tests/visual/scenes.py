@@ -1010,6 +1010,14 @@ for _kind, (_cmd, _title) in _PORTAL_DIALOGS.items():
                              ("-light", {"themedApps": " []", "themeMode": "light", "lightMode": "true"}),
                              ("-light-themed", {"themedApps": ' ["gtk"]', "themeMode": "light", "lightMode": "true"})):
         SCENES["portal-" + _kind + _look] = {
-            "settings": _settings, "do": [("&" + _cmd[0],) + _cmd[1:]],
+            # (App Theming applied before the dialog opens: it's a moment after a setting changes,
+            # and a dialog opened sooner showed the look before. And the chooser's size as GTK
+            # starts it, not as the last scene left it: where it lands depended on the order)
+            "settings": _settings, "do": [lambda st: st["themesSettled"],
+                                          ("!gsettings", "reset", "org.gtk.Settings.FileChooser", "window-size"),
+                                          # (a portal started before the look was set keeps the old one:
+                                          # GTK 3 reads it as it starts)
+                                          ("!sh", "-c", "pkill -f '[x]dg-desktop-portal-gtk'; for i in $(seq 50); do pgrep -f '[x]dg-desktop-portal-gtk' >/dev/null || break; sleep 0.1; done; true"),
+                                          ("&" + _cmd[0],) + _cmd[1:]],
             "wait": (lambda t: lambda st: _portal_window(st, t))(_title), "settle": 3,
             "undo": [_PORTAL_GONE, (lambda t: lambda st: not _portal_window(st, t))(_title)]}

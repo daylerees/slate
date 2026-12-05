@@ -280,6 +280,32 @@ class ApplyTheme(Case):
         self.apply(["foot"])
         self.assertEqual(self.text(".config/foot/foot.ini"), mine)
 
+    def test_apps_follow_light_and_dark(self):
+        """Settings → Appearance → Apps follow light and dark: GTK 3's own preference (the file
+        chooser's) set dark with Slate, apart from App Theming, and put back when it's off. With
+        GTK themed it stands aside, handing over so neither undoes the other."""
+        ini = ".config/gtk-3.0/settings.ini"
+        self.put({ini: "[Settings]\ngtk-font-name=Cantarell 11\n"})
+        mine = self.text(ini)
+        self.apply([], appsLightDark=True)
+        self.assertIn("gtk-application-prefer-dark-theme=1", self.text(ini))
+        self.assertIn("light-dark", self.manifest())
+        self.apply([], appsLightDark=True, light=True)
+        self.assertIn("gtk-application-prefer-dark-theme=0", self.text(ini))
+        self.apply([], appsLightDark=False)
+        self.assertEqual(self.text(ini), mine, "off: as it was")
+        self.assertNotIn("light-dark", self.manifest())
+        # (GTK themed: it hands over, and takes over again when GTK's off)
+        self.apply([], appsLightDark=True)
+        self.apply(["gtk"], appsLightDark=True)
+        self.assertNotIn("light-dark", self.manifest())
+        self.assertIn("gtk-application-prefer-dark-theme=1", self.text(ini))
+        self.apply([], appsLightDark=True)
+        self.assertIn("gtk-application-prefer-dark-theme=1", self.text(ini))
+        self.assertEqual(sorted(self.manifest()), ["light-dark"])
+        self.apply([], appsLightDark=False)
+        self.assertEqual(self.text(ini), mine, "after all that, still as it was")
+
     def test_switching_one_off(self):
         self.put(YOURS)
         self.apply(["gtk", "kitty", "foot"])

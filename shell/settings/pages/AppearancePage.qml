@@ -76,6 +76,16 @@ Column {
             }
         }
         Separator {}
+        // (the desktop's own light/dark preference, which apps follow even without App Theming:
+        // apply-theme.py, undone when off)
+        ToggleSetting {
+            label: "Apps follow light and dark"
+            detail: (Config.s.themedApps || []).includes("gtk")
+                ? "Apps that can switch go light or dark with Slate, their file choosers and prompts too. App Theming's GTK apps already does this while it's on"
+                : "Apps that can switch go light or dark with Slate, their file choosers and prompts too, without taking on Slate's colors"
+            key: "appsLightDark"
+        }
+        Separator {}
         DropdownSetting {
             label: "Color"
             settingKey: "colourStyle"

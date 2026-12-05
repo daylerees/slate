@@ -81,6 +81,8 @@ Scope {
         textScale: Config.textScale,
         // Quick Look on Dolphin's and Thunar's menus (Settings → Default Apps; off until chosen)
         quickLookInFileManagers: Config.s.quickLookInFileManagers,
+        // Settings → Appearance → Apps follow light and dark (on as Slate comes; undone when off)
+        appsLightDark: Config.s.appsLightDark,
         on: Config.s.themedApps || []
     })
     onThemeJsonChanged: themeApply.restart()
@@ -139,6 +141,8 @@ Scope {
     // for every few minutes while either is themed; applying the themes again puts it back
     // Whether that look-out is running (the test suite checks it's idle when nothing is themed)
     readonly property bool staleWatching: themeStaleTimer.running
+    // (and whether what's set now has been applied: the tests wait for it before opening an app)
+    readonly property bool themesSettled: themeApplied === themeJson && !themeProc.running
     Timer {
         id: themeStaleTimer
         interval: 300000

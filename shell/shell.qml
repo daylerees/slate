@@ -672,6 +672,7 @@ ShellRoot {
                          title: powerConfirm.custom ? powerConfirm.custom.title || "" : "" },
                 polkit: { open: polkitAgent.shown },
                 share: sharePicker.testState(),
+                themesSettled: appTheming.themesSettled,
                 welcome: { built: welcome.built, open: welcome.shown, page: welcome.page, pages: welcome.pages, inApps: welcome.inApps, newHere: welcome.newHere },
                 fadeIn: { open: Config.welcoming, fading: Config.welcomeFading },
                 notifications: { history: notifs.history.length, unread: notifs.unread, dnd: notifs.quiet, paused: notifs.paused, held: notifs.held.length, dndHand: notifs.dnd, dndWhy: notifs.autoWhy, dndSays: notifs.quietWhy, quietHours: notifs.quietHours, toasts: notifs.toastsShowing,

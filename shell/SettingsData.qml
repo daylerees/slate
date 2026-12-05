@@ -212,7 +212,8 @@ JsonAdapter {
     // the computer's (what's playing), the microphone, or both, mixed
     property bool recordComputerSound: false
     property bool recordMicrophone: false
-    property bool sharePicker: false         // Settings → Screenshots → Slate's screen-sharing picker: named in Hyprland's portal's xdph.conf (SharePicker.qml)
+    property bool sharePicker: false
+    property bool appsLightDark: true        // Settings → Appearance → Apps follow light and dark: the desktop's light/dark preference (apply-theme.py)         // Settings → Screenshots → Slate's screen-sharing picker: named in Hyprland's portal's xdph.conf (SharePicker.qml)
     property bool barShowCamera: false        // the camera: an open eye while an app is using it (off to start with)
     property bool barShowWifi: true
     property bool barShowKeyboard: true       // keyboard layout switcher (when there's more than one layout)

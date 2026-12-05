@@ -1002,7 +1002,7 @@ REFUSE = {
     # where and how other apps' windows open: one could put an app's windows out of sight
     "appRules",
     # change other apps' own settings (as App Theming's list does, refused with every list)
-    "pointerInApps", "codeFontInApps", "quickLookInFileManagers",
+    "pointerInApps", "codeFontInApps", "quickLookInFileManagers", "appsLightDark",
     # Hyprland's screen-sharing portal: which program decides what an app may see of your screen
     "sharePicker",
     # folders and files (wallpaper: wallpaper_set, from the list only)

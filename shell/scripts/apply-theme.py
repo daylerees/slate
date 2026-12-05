@@ -197,6 +197,15 @@ def cursor_theme(ctx, name, size):
     ctx.gsetting("org.gnome.desktop.interface", "cursor-size", size)
 
 
+def apps_light_dark(ctx, dark):
+    """Light or dark, as the desktop's preference: GNOME's color-scheme (GTK 4 and libadwaita
+    apps, browsers' dark mode and the portal's dialogs follow it) and GTK 3's own (its file
+    chooser, the permission prompts). Recorded under "light-dark", so switching it off puts both
+    back as they were."""
+    ctx.ini(os.path.join(CFG, "gtk-3.0", "settings.ini"), "Settings", "gtk-application-prefer-dark-theme", "1" if dark else "0")
+    ctx.gsetting("org.gnome.desktop.interface", "color-scheme", "prefer-dark" if dark else "prefer-light")
+
+
 # ---- The pointer and the code font in other apps: a choice, like each app's theme ------------
 # Two switches (Settings → Input → Pointer in your apps, Settings → Appearance → Code font in
 # your apps; the Welcome window offers both), off until chosen. Older versions of Slate set
@@ -252,8 +261,10 @@ def undo_own(settings=None):
         if id not in ctx.manifest and was_set_before(ctx, id, ptr[0] if ptr else ""):
             in_apps(ctx, id, True, True, apply)          # (records what's there)
         in_apps(ctx, id, False, False, apply)            # (undoes it)
-    # (Quick Look's items in Dolphin's and Thunar's menus: always recorded, so only undone)
+    # (Quick Look's items in Dolphin's and Thunar's menus, and light or dark for every app:
+    # always recorded, so only undone)
     in_apps(ctx, "quick-look", False, False, None)
+    in_apps(ctx, "light-dark", False, False, None)
     ctx.save()
 
 
@@ -290,6 +301,13 @@ def main():
     live = not os.environ.get("SLATE_THEME_TEST")
     on = set(p.get("on") or [])
     ctx = Ctx(palette(p), live)
+    # Light or dark for every app (Settings → Appearance → Apps follow light and dark; on as
+    # Slate comes): the desktop's own preference, which apps that don't take Slate's theme still
+    # follow. GTK themed does it too, so this stands aside while it is: taken off before GTK's
+    # theme goes on, and put on after GTK's comes off, so neither undoes the other
+    light_dark = bool(p.get("appsLightDark")) and "gtk" not in on
+    if not light_dark:
+        in_apps(ctx, "light-dark", False, False, None)
     for a in slate_apps.APPS:
         ctx.app = a["id"]
         if a["id"] not in on:
@@ -302,6 +320,8 @@ def main():
             a["apply"](ctx)
         except Exception as e:              # one app's trouble shouldn't stop the rest
             print("apply-theme: %s: %s" % (a["id"], e), file=sys.stderr)
+    if light_dark:
+        in_apps(ctx, "light-dark", True, False, lambda: apps_light_dark(ctx, not p.get("light")))
     ptr = pointer(int(p.get("cursorSize") or 0), str(p.get("cursorTheme") or ""))
     if ptr:
         find_own_cursors(ptr[0])
