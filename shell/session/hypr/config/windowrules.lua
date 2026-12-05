@@ -383,15 +383,24 @@ local function convertWindows(which)
 end
 
 -- The usable part of a window's screen, in Hyprland's layout units: x, y, width, height. The
--- monitor less what's kept clear round its edges (the menu bar, the dock). Used wherever a
--- floating window is kept on screen (slateFitFloating, slateKeepUnderBar, hyprbars.lua)
+-- monitor less what's kept clear round its edges: the menu bar (Hyprland's `reserved`), and a
+-- dock that always shows (SLATE_DOCK_ROOM at SLATE_DOCK_EDGE, from Slate: HyprlandLook.qml; 0
+-- with Auto-hide). Used wherever a floating window is kept on screen (slateFitFloating,
+-- slateKeepUnderBar, hyprbars.lua)
 function slateUsableArea(w)
     local m = w.monitor
     local r = m.reserved or {}
     local scale = m.scale or 1
-    return m.x + (r.left or 0), m.y + (r.top or 0),
-           math.floor(m.width / scale) - (r.left or 0) - (r.right or 0),
-           math.floor(m.height / scale) - (r.top or 0) - (r.bottom or 0)
+    local dock = tonumber(SLATE_DOCK_ROOM) or 0
+    local left, top = (r.left or 0), (r.top or 0)
+    local right, bottom = (r.right or 0), (r.bottom or 0)
+    if SLATE_DOCK_EDGE == "left" then left = left + dock
+    elseif SLATE_DOCK_EDGE == "right" then right = right + dock
+    elseif SLATE_DOCK_EDGE == "top" then top = top + dock
+    else bottom = bottom + dock end
+    return m.x + left, m.y + top,
+           math.floor(m.width / scale) - left - right,
+           math.floor(m.height / scale) - top - bottom
 end
 -- The height of the title bar above a floating window: Slate's own, or hyprbars' (Nova has none
 -- of Slate's)
@@ -448,8 +457,11 @@ function slateFitFloating(address)
     local w = hl.get_window(target)
     local m = w and w.monitor
     if not (w and w.mapped and w.floating and m) or (w.fullscreen or 0) ~= 0 then return end
-    local id = w.workspace and w.workspace.id
-    if not id or modeOf(id) ~= "floating" then return end
+    -- (not the drop-down terminal: it's placed across the screen on purpose, placeDropdown)
+    if w.class == DROPDOWN_CLASS then return end
+    -- (any floating window, on any workspace: a dialog over tiled windows, an app's file
+    -- chooser, too. It was only those on floating workspaces, and a big one on a tiled workspace
+    -- opened under the menu bar)
     -- (room for the title bar above it)
     local barH = slateTitleBarHeight(w)
     local ax, ay, aw, ah = slateUsableArea(w)
@@ -503,7 +515,15 @@ hl.on("window.open", function(win)
         hl.dispatch(hl.dsp.window.tag({ tag = "-slate-floated", window = target }))
         return
     end
-    if not wants then return end
+    if not wants then
+        -- (floating anyway, on a workspace that isn't: a dialog, a file chooser. Fitted too)
+        if w.floating then
+            slateFitFloating(win.address)
+            local address = win.address
+            hl.timer(function() slateFitFloating(address) end, { timeout = 350, type = "oneshot" })
+        end
+        return
+    end
     -- (marked as one this workspace floated, unless it floats by its own rule: going back to
     -- tiling re-tiles only those. The workspace's rule marks it too, but a rule's mark goes
     -- with the rule when it's switched off, which is just when it's looked for)

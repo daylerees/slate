@@ -545,6 +545,10 @@ Singleton {
     readonly property bool barAtBottom: s.barPosition === "bottom"
     readonly property string barEdge: s.barPosition
     readonly property string dockEdge: s.dockPosition
+    // How much of the screen's edge the dock keeps while it always shows (Slate's px; 0 with
+    // Auto-hide, when it slides away for windows): floating windows open clear of it
+    // (Dock.qml sets it; HyprlandLook hands it to Hyprland as SLATE_DOCK_ROOM)
+    property real dockRoom: 0
     // The bar and dock never share an edge: moving one onto the other's edge sends the other
     // to the opposite edge. Both change in one step (Settings and `slate ipc call config set`
     // use these), because the settings store can undo a second change made while the first is

@@ -50,6 +50,8 @@ Scope {
         // windows happens only when the setting changes (below)
         const mode = `hl.config({ general = { layout = "${Config.hyprLayout}" } }); WINDOW_MODE = "${Config.windowMode}"; `
             + `SLATE_TITLEBARS = ${Config.slateTitleBars}; SLATE_TITLEBAR_HEIGHT = ${Math.round(13 * 2.6 * Config.uiScale)}; WORKSPACE_MODES = ${Config.workspaceModesLua}; `
+            // (the dock's room, in Hyprland's units: Slate's px times the Interface size)
+            + `SLATE_DOCK_EDGE = "${Config.dockEdge}"; SLATE_DOCK_ROOM = ${Math.round(Config.dockRoom * Config.uiScale)}; `
             + `if setWindowMode then setWindowMode(${Config.windowMode === "floating"}, false) end; `
             + `if setSpareWorkspace then setSpareWorkspace(${Config.s.keepEmptyWorkspace}) end; `;
         // Floating windows' title bars (hyprbars, when built): Slate's bar colour, text, font and button colours

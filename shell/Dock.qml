@@ -711,6 +711,9 @@ PanelWindow {
     Timer { id: relocated; interval: 120; onTriggered: win.relocating = false }
     onEdgeChanged: { relocating = true; relocated.restart(); movedHold.restart(); }
     readonly property real dockHeight: base + padding * 2
+    // (the room a dock that always shows keeps at its edge, for floating windows to open clear
+    // of: its height and the gap to the screen's edge, and a little air)
+    Binding { target: Config; property: "dockRoom"; value: Config.s.dockAutoHide ? 0 : Math.ceil(win.dockHeight + 12) }
     property real offset: shown ? 0 : dockHeight + 4
     Behavior on offset { NumberAnimation { duration: Config.ms(260); easing.type: Easing.OutCubic } }
 
