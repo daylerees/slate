@@ -413,6 +413,7 @@ ShellRoot {
         // Type into the question's text field (naming a workspace), and what's in it now
         function type(text: string): void { powerConfirm.inputText = text; }
         function typed(): string { return powerConfirm.inputText; }
+        function inputHidden(): bool { return powerConfirm.inputHidden; }
         // As the pencil on the window mode panel's title does, for the workspace you're on
         function renameWorkspace(): void { popouts.renameWorkspace(Config.focusedWorkspaceId); }
         // Drag an app on the dock as the pointer would: picked up (if it isn't already), held
@@ -771,7 +772,8 @@ ShellRoot {
     Radios {}                                 // Wi-Fi and Bluetooth through IPC, for assistants
     PrivateMode { id: privateMode; confirm: powerConfirm }
     HyprDialogs { id: hyprDialogs; confirm: powerConfirm }
-    BluetoothPairing { id: bluetoothPairing; confirm: powerConfirm }   // Bluetooth's pairing questions (scripts/bt-agent.py)   // Hyprland's own questions (not responding, permissions), in Slate's window
+    BluetoothPairing { id: bluetoothPairing; confirm: powerConfirm }
+    NetworkLogin { id: networkLogin; confirm: powerConfirm }   // a network's login: work Wi-Fi, a VPN (scripts/nm-agent.py)   // Bluetooth's pairing questions (scripts/bt-agent.py)   // Hyprland's own questions (not responding, permissions), in Slate's window
     SwitchHardware {}
     PolkitAgent { id: polkitAgent }          // password prompts for apps (pkexec, system settings…)
     SharePicker { id: sharePicker }          // what to share, when an app asks to share your screen

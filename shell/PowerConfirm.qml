@@ -61,6 +61,7 @@ PanelWindow {
     // asked for it, Slate isn't asking you.
     readonly property bool hasInput: action === "custom" && !!custom && !!custom.input
     property alias inputText: field.text
+    readonly property bool inputHidden: field.echoMode === TextInput.Password      // (the tests)
     // Any other question: spec is { title, body, button, code, danger, option?, cancelLabel?, input?, id?, long? }; onConfirm runs on
     // yes (given the option's answer), onCancel (if any) on no
     // A question asked while another is showing waits its turn (it used to replace it, and the
@@ -105,7 +106,9 @@ PanelWindow {
         action = name;
         focusedButton = 1;
         shown = true;
-        if (!hasInput) Config.attention();
+        // (with a line to type, it's usually you asking, so no sound; a question that comes by
+        // itself with one, like a network asking for its password, says `attention`)
+        if (!hasInput || (custom && custom.attention)) Config.attention();
         Qt.callLater(() => keys.forceActiveFocus());
     }
     function press() {
@@ -122,6 +125,7 @@ PanelWindow {
         shown = false;
         const c = action === "custom" ? customCancel : null;
         customAction = null; customCancel = null;
+        field.text = "";
         if (c) c();
     }
     function confirm() {
@@ -130,6 +134,7 @@ PanelWindow {
         if (action === "custom") {
             const f = customAction, opt = customOption, typed = field.text;
             customAction = null; customCancel = null;
+            field.text = "";                 // (handed on once, not kept here: it may be a password)
             if (f) f(opt, typed);
             return;
         }
@@ -242,6 +247,9 @@ PanelWindow {
                         selectionColor: root.accent; selectedTextColor: root.accentText
                         font.family: root.fontFamily; font.pixelSize: Config.text(14)
                         maximumLength: root.hasInput && root.custom.input.maxLength ? root.custom.input.maxLength : 200
+                        // (input.secret: a password, a PIN: shown as dots)
+                        echoMode: root.hasInput && root.custom.input.secret ? TextInput.Password : TextInput.Normal
+                        passwordCharacter: "•"
                         selectByMouse: true
                         onAccepted: root.confirm()
                         Keys.onEscapePressed: root.cancel()

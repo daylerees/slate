@@ -88,6 +88,10 @@ SCENES = {
     # Bluetooth's pairing questions (BluetoothPairing.qml), as bt-agent.py asks them: a code to check
     "bt-pair-confirm": {"do": [("btpair", "ask", "scene", json.dumps({"kind": "confirm", "device": "Keychron K2", "code": "123456"}))],
                         "wait": lambda st: st["power"]["open"], "undo": [("power", "cancel")]},
+    # A network's login (NetworkLogin.qml), as nm-agent.py asks for it: work Wi-Fi's password
+    "network-login": {"do": [("netlogin", "ask", "scene", json.dumps({"kind": "work", "field": "password", "network": "eduroam", "again": False})),
+                             ("test", "type", "correct horse")],
+                      "wait": lambda st: st["power"]["open"], "undo": [("power", "cancel")]},
     # Slate's screen-sharing picker (SharePicker.qml), as the portal's helper asks for it: the
     # test screen, two windows that aren't open (their tiles) and an area; remember on
     "share-picker": {"do": [("share", "pick", "scene", json.dumps({

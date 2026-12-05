@@ -16,7 +16,7 @@ qt6-declarative
 # Scripts and images
 python
 python-pillow
-python-gobject      # the tray's register (scripts/tray-watcher.py) and Bluetooth pairing (scripts/bt-agent.py)
+python-gobject      # the tray's register (scripts/tray-watcher.py), Bluetooth pairing and network logins (bt-agent.py, nm-agent.py)
 python-numpy
 librsvg
 imagemagick

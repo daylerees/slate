@@ -21,7 +21,7 @@ qt6-wayland
 # Scripts and images
 python3
 python3-pil
-python3-gi          # the tray's register (scripts/tray-watcher.py) and Bluetooth pairing (scripts/bt-agent.py)
+python3-gi          # the tray's register (scripts/tray-watcher.py), Bluetooth pairing and network logins (bt-agent.py, nm-agent.py)
 python3-numpy
 librsvg2-bin
 imagemagick
