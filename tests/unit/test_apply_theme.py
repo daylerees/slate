@@ -252,6 +252,34 @@ class ApplyTheme(Case):
                 self.assertNotIn(not_there, ini)
                 self.assertEqual(ini.count("regular4=%s" % ACCENT[1:]), len(want), "every section has all the colors")
 
+    def test_foots_starting_config_follows_its_version(self):
+        """Slate's starting foot.ini puts its see-through alpha under [colors] too: foot 1.28 gets
+        it under [colors-dark] and [colors-light]. One Slate made for an older foot, still as it
+        made it, is brought up to date; one you've changed is left alone; and switching foot off
+        still takes Slate's away."""
+        self.s.add("foot", stdout="foot version: 1.25.0\n")
+        self.apply(["foot"])
+        old = self.text(".config/foot/foot.ini")
+        self.assertIn("\n[colors]\n", old)
+        self.s.add("foot", stdout="foot version: 1.28.0\n")
+        self.apply(["foot"])
+        new = self.text(".config/foot/foot.ini")
+        self.assertNotIn("[colors]", new)
+        self.assertIn("[colors-dark]\n# See-through", new)
+        self.assertIn("[colors-light]\n# See-through", new)
+        self.assertEqual(new.count("include=~/.config/foot/slate.ini"), 1)
+        self.apply([])
+        self.assertFalse(os.path.exists(self.h(".config/foot")), "still Slate's own, so taken away")
+        # (changed by you: left as it is)
+        self.s.add("foot", stdout="foot version: 1.25.0\n")
+        self.apply(["foot"])
+        with open(self.h(".config/foot/foot.ini"), "a") as f:
+            f.write("font=monospace:size=13\n")
+        mine = self.text(".config/foot/foot.ini")
+        self.s.add("foot", stdout="foot version: 1.28.0\n")
+        self.apply(["foot"])
+        self.assertEqual(self.text(".config/foot/foot.ini"), mine)
+
     def test_switching_one_off(self):
         self.put(YOURS)
         self.apply(["gtk", "kitty", "foot"])

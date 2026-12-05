@@ -16,7 +16,7 @@ import subprocess
 import time
 
 from slate_theme import (CFG, DATA, GEN, HOME, SHELL_DIR, STATE, bare, first_existing, have, mix,
-                         read, run, run_out, signal_all, touched)
+                         read, run, run_out, signal_all, touched, write)
 
 APPS = []
 
@@ -461,13 +461,36 @@ def foot(ctx):
               "selection-foreground=%s" % bare(c["text"])]
     colors += ["regular%d=%s" % (i, bare(h)) for i, h in enumerate(c["ansi"])]
     colors += ["bright%d=%s" % (i, bare(h)) for i, h in enumerate(c["ansiBright"])]
+    sections = foot_sections()
     out = ["# " + GEN]
-    for section in foot_sections():
+    for section in sections:
         out += ["[%s]" % section] + colors
     ctx.file(cfg("foot", "slate.ini"), "\n".join(out) + "\n")
     conf = cfg("foot", "foot.ini")
-    ctx.start(conf, starting("foot.ini"))
-    ctx.line(conf, "include=~/.config/foot/slate.ini", top=True)    # before any [section]
+    include = "include=~/.config/foot/slate.ini"
+    starter = foot_starter(sections)
+    ctx.start(conf, starter)
+    # (a starting config Slate made for an older foot, still just as it made it: brought up to
+    # date, as foot 1.28 no longer reads its [colors]. One you've changed is yours, left alone)
+    made = ctx._has("created", ("path", conf))
+    if made and made.get("text") != starter and (read(conf) or "") in (made.get("text"), include + "\n" + made.get("text", "")):
+        had = (read(conf) or "").startswith(include) and not starter.startswith(include)
+        write(conf, (include + "\n" if had else "") + starter)
+        made["text"] = starter
+    ctx.line(conf, include, top=True)    # before any [section]
+
+
+def foot_starter(sections):
+    """Slate's starting foot.ini (data/foot.ini), its [colors] (the see-through alpha) under the
+    sections this foot reads."""
+    text = starting("foot.ini")
+    if sections == ["colors"]:
+        return text
+    m = re.search(r"^\[colors\]\n((?:(?!\[).*\n?)*)", text, re.M)
+    if not m:
+        return text
+    body = m.group(1).rstrip("\n") + "\n"
+    return text[:m.start()] + "\n".join("[%s]\n%s" % (sec, body) for sec in sections) + text[m.end():]
 
 
 def wezterm_into(ctx, d, native):
