@@ -210,6 +210,7 @@ PanelWindow {
         pending = "";
         current = name;
         revealWaiting = true;
+        askFrame();
         testStep("opening");
         revealFallback.restart();
     }
@@ -222,6 +223,11 @@ PanelWindow {
         if (current !== "" && fromKeys && keyStops().indexOf(panelKeys.Window.activeFocusItem) < 0) Qt.callLater(() => focusFirst(true));
     }
     function close() { current = ""; pending = ""; revealed = false; revealWaiting = false; }
+    // The next frame, asked for: an opening waits on frames, and Qt draws one only when something
+    // changed. A panel that was still after its first frame drew no second, so it waited for its
+    // fallback timer (now and then, when nothing late, an icon or a line of text, happened to
+    // draw one): a noticeable moment late
+    function askFrame() { const w = panelArea.Window.window; if (w) w.update(); }
     // Going to another workspace (a shortcut, the wheel, a dot on the bar) closes it, as opening
     // the launcher, a switcher or Nova does (shell.qml)
     Connections {
@@ -246,7 +252,11 @@ PanelWindow {
     Connections {
         target: panelArea.Window.window
         function onFrameSwapped() {
-            if (pop.pending !== "") { pop.testStep("frame " + (pop.pendingFrames + 1)); if (++pop.pendingFrames >= 2) Qt.callLater(pop.startOpening); }
+            if (pop.pending !== "") {
+                pop.testStep("frame " + (pop.pendingFrames + 1));
+                if (++pop.pendingFrames >= 2) Qt.callLater(pop.startOpening);
+                else pop.askFrame();
+            }
             else if (pop.revealWaiting) { pop.testStep("frame (reveal)"); Qt.callLater(pop.reveal); }
         }
     }
