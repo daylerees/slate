@@ -1022,29 +1022,48 @@ PanelWindow {
             // Concave corners that flare from the bar into the screen edges
             Repeater {
                 model: 2
-                // (a Shape, as TitleBar's are: drawn by the GPU, recoloured without being
-                // painted again in software on every frame of a colour change)
-                Shape {
+                Item {
+                    id: corner
                     required property int index
                     width: bar.cornerRadius; height: bar.cornerRadius
                     // At the bar's two ends, on its inner side; the shape is drawn for the top
                     // bar's left end and mirrored for the others
                     x: bar.vert ? (bar.atRight ? 0 : bar.barHeight) : (index === 0 ? 0 : parent.width - width)
                     y: bar.vert ? (index === 0 ? 0 : parent.height - height) : (bar.atBottom ? 0 : bar.barHeight)
-                    transform: Scale {
-                        xScale: bar.vert ? (bar.atRight ? -1 : 1) : (index === 0 ? 1 : -1)
-                        yScale: bar.vert ? (index === 0 ? 1 : -1) : (bar.atBottom ? -1 : 1)
-                        origin.x: bar.cornerRadius / 2; origin.y: bar.cornerRadius / 2
-                    }
                     visible: Config.s.roundedScreenCorners
-                    preferredRendererType: Shape.CurveRenderer
-                    ShapePath {
-                        fillColor: bar.barBackground; strokeColor: "transparent"; strokeWidth: -1
-                        startX: 0; startY: 0
-                        PathLine { x: bar.cornerRadius; y: 0 }
-                        PathArc { x: 0; y: bar.cornerRadius; radiusX: bar.cornerRadius; radiusY: bar.cornerRadius; direction: PathArc.Counterclockwise }
-                        PathLine { x: 0; y: 0 }
+                    // A see-through bar with its blur off shows the wallpaper through it, being over
+                    // the strip kept for it; its corners hang over where windows go, and showed the
+                    // window under them instead, another colour. So they show the wallpaper too:
+                    // their piece of it, drawn here under the bar's colour, as the band has it
+                    readonly property bool wallBehind: Config.barSeeThrough && !Config.s.barBlur && Config.wallpaper !== ""
+                    // (where it is on the screen: in the bar's window, and the window at its edge)
+                    readonly property point onScreen: {
+                        [bar.width, bar.height, x, y, bar.screen];
+                        const p = corner.mapToItem(bar.contentItem, 0, 0);
+                        return Qt.point(p.x + (bar.atRight && bar.screen ? bar.screen.width - bar.width : 0),
+                                        p.y + (bar.atBottom && bar.screen ? bar.screen.height - bar.height : 0));
                     }
+                    Item {
+                        anchors.fill: parent
+                        visible: corner.wallBehind
+                        layer.enabled: visible
+                        layer.effect: MultiEffect { maskEnabled: true; maskSource: cornerMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+                        WallpaperFill {
+                            x: -corner.onScreen.x; y: -corner.onScreen.y
+                            width: bar.screen ? bar.screen.width : 0
+                            height: bar.screen ? bar.screen.height : 0
+                            path: corner.wallBehind ? Config.wallpaper : ""
+                            pixelRatio: bar.screen ? (bar.screen.devicePixelRatio || 1) : 1
+                        }
+                    }
+                    Item {
+                        id: cornerMask
+                        anchors.fill: parent
+                        visible: false
+                        layer.enabled: corner.wallBehind
+                        CornerShape { colour: "white"; at: corner.index }
+                    }
+                    CornerShape { colour: bar.barBackground; at: corner.index }
                 }
             }
         }
@@ -1993,6 +2012,28 @@ PanelWindow {
     // or whatever is put inside it instead. `wanted`: whether it has anything to show (its
     // switch in Settings, and whether this computer has the thing at all); `length`: its size
     // along the bar, when that isn't just its icon and value.
+    // One flared corner's shape: drawn for the top bar's left end, mirrored for the others
+    // (a Shape, as TitleBar's are: drawn by the GPU, recoloured without being painted
+    // again in software on every frame of a colour change)
+    component CornerShape: Shape {
+        property color colour
+        property int at: 0                      // which end: 0 the start, 1 the end
+        anchors.fill: parent
+        transform: Scale {
+            xScale: bar.vert ? (bar.atRight ? -1 : 1) : (at === 0 ? 1 : -1)
+            yScale: bar.vert ? (at === 0 ? 1 : -1) : (bar.atBottom ? -1 : 1)
+            origin.x: bar.cornerRadius / 2; origin.y: bar.cornerRadius / 2
+        }
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: colour; strokeColor: "transparent"; strokeWidth: -1
+            startX: 0; startY: 0
+            PathLine { x: bar.cornerRadius; y: 0 }
+            PathArc { x: 0; y: bar.cornerRadius; radiusX: bar.cornerRadius; radiusY: bar.cornerRadius; direction: PathArc.Counterclockwise }
+            PathLine { x: 0; y: 0 }
+        }
+    }
+
     component Segment: Item {
         id: seg
         // (its panel follows it: bar.followOpened)

@@ -730,3 +730,37 @@ class NotificationsPanelStaysPut(LiveCase):
         self.ipc("popout", "close")
         self.wait(lambda st: st["popout"] == "" and st["notifications"]["unread"] == 0
                   and st["bars"][0]["bell"] == "", "the count gone once the panel closed")
+
+
+class CornersShowTheWallpaper(LiveCase):
+    """A see-through bar with its blur off: its flared corners show the wallpaper behind them,
+    as the bar's band does, not the window under them. They hang over where windows go, and
+    showed a window there instead, another colour from the bar beside them."""
+
+    def corner(self):
+        from PIL import Image
+        st = self.s.state()
+        b = st["barRects"][next(iter(st["barRects"]))]
+        im = Image.open(self.screenshot("bar-corner")).convert("RGB")
+        x, y = 2, int(b["y"] + b["height"]) + 2
+        return im.getpixel((x, y)), (x, y)
+
+    def test_a_window_under_the_corner_doesnt_show(self):
+        for key in ("barOpacity", "barBlur", "roundedScreenCorners", "glassOpacity"):
+            self.keep_setting(key)
+        self.config("glassOpacity", "1")
+        self.config("roundedScreenCorners", "true")
+        self.config("barOpacity", "0.6")
+        self.config("barBlur", "false")
+        self.close_windows()
+        self.s.hyprctl("dispatch", "function() hl.dispatch(hl.dsp.focus({ workspace = 7 })) end")
+        self.s.settle(1.5)
+        alone, at = self.corner()
+        before = {c["address"] for c in self.s.hyprctl("clients", json_out=True)}
+        self.s.hyprctl("eval", 'hl.exec_cmd("foot")')
+        self.wait(lambda st: len(st["windows"]) > len(before), "the window")
+        self.addCleanup(self.close_windows)
+        self.s.settle(1.5)
+        over, _ = self.corner()
+        self.assertTrue(all(abs(a - b) <= 6 for a, b in zip(alone, over)),
+                        f"the corner at {at} showed the window under it: {alone} alone, {over} over a window")
