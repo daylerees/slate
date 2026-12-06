@@ -50,6 +50,46 @@
 </section>
 
 <!-- New releases go here, newest first. -->
+<section id="v0.39.0" class="fp-section cl-release">
+  <h2><i class="ti">&#xEB34;</i> v0.39.0 <time datetime="2026-12-06">6 December 2026</time></h2>
+  <div class="cl-grid">
+    <article>
+      <h3>Features</h3>
+      <ul>
+        <li><strong>Bluetooth pairing codes.</strong> Keyboards, phones and other devices that ask you to check or type a code as they pair now ask in Slate's own window, with the code shown large. Before, they failed without asking anything.</li>
+        <li><strong>Find this computer from your phone.</strong> While the Bluetooth panel or Settings → Bluetooth is open, your phone can see this computer and pair from its side. Settings → Bluetooth → Let other devices find this computer keeps it visible for three minutes after you close them, and locking the screen hides it again.</li>
+        <li><strong>Work Wi-Fi and VPN logins.</strong> Networks that need a username and password (eduroam and other work or university Wi-Fi), a Wi-Fi password that isn't saved, and VPNs that ask each time now ask in Slate's window, with the password hidden. Before, they failed with "secrets were required". Slate doesn't keep what you type.</li>
+        <li><strong>Slate's own screen-sharing picker</strong> (Settings → Screenshots → Screen sharing, off to start with). When an app asks to share your screen, choose a screen, a window or an area in Slate's window, with a picture of each and "Remember this choice". It adds one line to Hyprland's portal settings and takes it out again when you turn it off.</li>
+        <li><strong>When an app stops responding,</strong> Slate asks whether to wait or close it, in its own window, and the question goes away if the app comes back. Hyprland's permission questions (an app capturing the screen) are asked the same way.</li>
+        <li><strong>Wrong passwords</strong> (Settings → Security). Choose how many tries you get before the lock and login screens make you wait, and for how long, for the whole computer, with your password. Restore defaults puts the system's file back as it was.</li>
+        <li><strong>Apps follow light and dark</strong> (Settings → Appearance, on to start with). Apps that can switch, and their file choosers and permission prompts, go light or dark with Slate even without App Theming.</li>
+      </ul>
+    </article>
+    <article>
+      <h3>Fixes</h3>
+      <ul>
+        <li>An app's file chooser on a smaller screen opened under the menu bar, with its Cancel and Select buttons hidden. Big dialogs now fit below the bar, and clear of a dock that always shows.</li>
+        <li>foot terminals didn't take Slate's colors and warned "invalid section name: colors" since foot 1.28. They take them again, and Slate's starting foot config is brought up to date if you haven't changed it.</li>
+        <li>In Bluetooth settings and the panel, a phone partway through pairing showed as Connected, and a pairing that failed said nothing. It now reads "Nearby, not paired", and a failed pairing says so.</li>
+        <li>A question in Slate's confirmation window could keep the red button of the question before it.</li>
+        <li>The login screen went black for a second just after it first showed, and then ran a scaled screen at 60 Hz rather than its own rate. The desktop could step a scaled screen down to a slower rate in the same way when it hadn't been told one. Both keep the rate that took now.</li>
+        <li>Hyprland's welcome and its logo showed on screen between the login screen and the desktop, and as you logged out, on login screens installed before November 8, along with a few lines from the session manager. They go to the system log now, once Slate's login screen and session are updated (Slate asks for your password for each) and the computer has restarted.</li>
+        <li>The login screen tried to load an icon font, a sound and two helpers it doesn't have, at every login.</li>
+        <li>When your distro rebuilt Hyprland without changing its version, Hyprbars stopped loading at the next login, with errors and no title bars, and Slate didn't offer to rebuild it. It now notices, offers the rebuild beforehand, and uses Slate's own title bars meanwhile.</li>
+      </ul>
+    </article>
+    <article>
+      <h3>Other</h3>
+      <ul>
+        <li>Slate's login screen and session get small updates for the fixes above. Slate offers them as usual, asking for your password.</li>
+        <li>Known issue: with an app's tray menu open, a click on the menu bar now and then only closes the menu, and needs a second click. It's being looked into.</li>
+        <li>Tested against today's Arch packages too: nothing changes for you.</li>
+        <li>Tests for each of the above, and steadier pictures of apps' file choosers and permission prompts in the test suite.</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
 <section id="v0.38.0" class="fp-section cl-release">
   <h2><i class="ti">&#xEB34;</i> v0.38.0 <time datetime="2026-12-01">1 December 2026</time></h2>
   <div class="cl-grid">
