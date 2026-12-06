@@ -13,7 +13,7 @@ import time
 
 import slate
 from live import LiveCase
-from session import OUTPUT, in_container, log_errors
+from session import IPC_MISSED, OUTPUT, in_container, log_errors
 
 PASSWORD = "correct horse"
 BROKEN = "lose the connection"
@@ -423,9 +423,13 @@ class AnotherWayIn(LiveCase):
         for _ in range(100):
             if p.poll() is not None:
                 self.fail(f"the login screen exited ({p.returncode}); see tests/out/live/login-screen-another-way.log")
-            if self.ipc("user"):
+            # (a real answer: while it's starting, qs ipc says "Target not found." and still exits
+            # 0, which once let a test go on early and read that as the login screen's state)
+            if self.ipc("user") not in IPC_MISSED | {""}:
                 break
             time.sleep(0.2)
+        else:
+            self.fail("the login screen didn't start; see tests/out/live/login-screen-another-way.log")
 
     def ipc(self, *a):
         return slate.run(["qs", "-p", self.code, "ipc", "call", "greeter"] + list(a), env=self.env)[1].strip()
