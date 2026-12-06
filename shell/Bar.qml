@@ -45,7 +45,7 @@ PanelWindow {
     // On the bar itself, a container with an opacity chosen (Settings → Menu Bar → Glass) is
     // drawn solid, and the whole of it faded to that (Capsule, below; Settings' cards and the arranging panel's chips keep
     // capsuleColor as it is)
-    readonly property color capsuleSolid: Config.frostedTile(Config.palette.capsule)
+    readonly property color capsuleSolid: Config.frostedTile(Config.palette.capsule, Config.barSeeThrough)
     readonly property color textColor: Config.palette.text
     readonly property color dimTextColor: Config.palette.dim
     readonly property color dimColor: Config.palette.soft

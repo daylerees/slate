@@ -747,7 +747,7 @@ ShellRoot {
                        line: topBar.lineState(), span: topBar.lineSpan(), gives: topBar.gives, opened: topBar.openBoxes(), clock: topBar.clockText, titleWidth: Math.round(topBar.titleWidth), overflowed: topBar.overflowed, scroll: topBar.scrollState(), order: BarLayout.barOverflowOrder, priority: barEditor.item ? barEditor.item.priorityState : { open: false, list: [], scroll: 0, scrollMax: 0, lengthMenu: false, length: "" }, stay: BarLayout.barStay, more: topBar.moreRows().map(r => [r.label, r.value]), moreKeys: topBar.moreKeys().map(k => [k, (topBar.moreRow(k) || {}).label || ""]), menu: topBar.menu.visible ? topBar.menu.items.map(i => i.label) : [], dots: topBar.dotsState(), band: topBar.band(),
                        // (the label off the bar saying what the pointer's over: BarLabel.qml)
                        label: topBar.label.testState(),
-                       hovered: topBar.hovered },
+                       hovered: topBar.hovered, capsule: String(topBar.capsuleSolid) },
                 barEdge: Config.barEdge, dockEdge: Config.dockEdge,
                 // (where each screen's bar takes the pointer: the click catchers leave it out)
                 barRects: Config.barRects,

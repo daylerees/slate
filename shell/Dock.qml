@@ -146,7 +146,7 @@ PanelWindow {
     readonly property color dockColor: Config.dockSurface(Config.palette.base)    // the dock's own background: clearer with glass
     // Slate's own tiles (Apps, media, Downloads, the Waste Basket). Dark without glass: a little
     // lighter, as they were hard to tell from the dock
-    readonly property color tileColor: Config.frostedTile(Config.palette.dockTile)
+    readonly property color tileColor: Config.frostedTile(Config.palette.dockTile, Config.dockSeeThrough)
     readonly property color textColor: Config.palette.text
     readonly property color dotColor: Config.palette.soft
     readonly property color activeDotColor: Config.accent

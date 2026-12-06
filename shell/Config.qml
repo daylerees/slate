@@ -1259,10 +1259,14 @@ Singleton {
     // Tiles with glass (behind app icons everywhere, and the dock's own buttons): the tile's own
     // colour, solid, with the frosting over it (as one colour), so icons sit on something
     // rather than on a faint film
-    function frostedTile(c) {
+    // (`on`: whether the surface it's on is see-through, as raised(): Appearance's glass if not
+    // said. The menu bar's containers and the dock's tiles go by their own part's, or Appearance's
+    // Opacity below 100% changed their colour even with the bar or dock set solid)
+    function frostedTile(c, on) {
         c = Qt.lighter(c, 1.0);
-        if (!glass) return c;
-        const f = raised(c);
+        const glassy = on === undefined ? glass : on;
+        if (!glassy) return c;
+        const f = raised(c, glassy);
         const mix = (x, y) => x * (1 - f.a) + y * f.a;
         return Qt.rgba(mix(c.r, f.r), mix(c.g, f.g), mix(c.b, f.b), 1);
     }

@@ -531,6 +531,17 @@ class GlassBySliders(LiveCase):
         self.config("dockOpacity", "1")
         self.look({"glass": True, "dockSeeThrough": False}, "the dock solid on its own")
 
+    def test_appearances_opacity_leaves_a_bar_of_its_own_alone(self):
+        """The bar's containers are frosted by the bar's own see-through, not Appearance's: with
+        the bar's opacity set, moving Appearance's Opacity below 100% turned them lighter."""
+        self.config("barOpacity", "0.7")
+        self.look({"barSeeThrough": True, "glass": False}, "the bar see-through on a flat look")
+        before = self.s.state()["bar"]["capsule"]
+        self.config("glassOpacity", "0.6")
+        self.look({"glass": True}, "Appearance's glass on too")
+        self.s.settle(0.3)
+        self.assertEqual(self.s.state()["bar"]["capsule"], before, "the bar's containers changed with Appearance's Opacity")
+
     def test_gloss_on_its_own(self):
         self.config("glassGloss", "1")
         self.look({"gloss": True, "glass": False, "barSeeThrough": False}, "a sheen on solid surfaces")
