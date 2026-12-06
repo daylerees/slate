@@ -17,6 +17,6 @@ Gloss {
     }
     hintFrom: Config.iconTileShade(app) ?? "transparent"
     tall: false             // the same crisp sheen at any size (the dock's magnify, big tiles)
-    visible: Config.glassGloss && Config.s.iconShape !== "original"
+    visible: Config.glassAllowed && amount > 0 && Config.s.iconShape !== "original"
     radius: Config.iconCornerFor(width)
 }

@@ -112,6 +112,7 @@ PanelWindow {
 
     // ---- Look: Slate's tooltip (Tooltip.qml), the same as the dock's -------------------------
     Tooltip {
+        glossAmount: Config.barGlossAmount
         id: box
         maxWidth: lw.maxWidth
         text: lw.says

@@ -202,6 +202,13 @@ PanelWindow {
         if (was !== "") Qt.callLater(() => { if (popouts && popouts.current === was) popouts.close(); });
     }
     // (the tests: the opacity of the container a thing on the bar is in, by the thing's name)
+    // (...and whether the sheen on that container shows)
+    function testCapGloss(name) {
+        for (let p = left.things[name]; p; p = p.parent)
+            if (p.fades !== undefined && p.over !== undefined)
+                return p.children.some(c => c.amount !== undefined && c.hintFrom !== undefined && c.visible);
+        return false;
+    }
     function testCapOpacity(name) {
         for (let p = left.things[name]; p; p = p.parent) if (p.fades !== undefined && p.over !== undefined) return p.opacity;
         return -1;
@@ -1353,7 +1360,7 @@ PanelWindow {
                             shaded: !appTile.space && Config.iconTileShade(app) !== null
                             Behavior on color { ColorAnimation { duration: Config.ms(200) } }
                         }
-                        IconGloss {}            // glass: a sheen on the tile, as on the dock's icons
+                        IconGloss { amount: Config.barGlossAmount }            // glass: a sheen on the tile, as on the dock's icons
                     }
                     TileDrawer { id: tileGen; app: appTile.key; path: appTile.path }
                 }
@@ -2008,7 +2015,7 @@ PanelWindow {
             color: bar.hoverFill
             opacity: cap.hoverTint && capReach.hovered ? bar.hoverStrength : 0   // (at once: CONVENTIONS, the muted hover)
         }
-        Gloss { radius: cap.radius; }          // glass: a sheen
+        Gloss { radius: cap.radius; amount: Config.barGlossAmount }          // glass: a sheen
         ContrastEdge { radius: cap.radius }    // high contrast: a clear edge
         // (pointed at across the bar's whole depth, as the things in it are)
         // (a container itself does nothing when pressed: what's in it takes the clicks, so

@@ -1043,7 +1043,7 @@ PanelWindow {
                 smooth: true; mipmap: true
                 layer.enabled: Config.iconTint > 0; layer.effect: IconTint {}
                 IconPlate { anchors.fill: parent; z: -1; drawSize: win.base * win.maxScale }
-                IconGloss {}
+                IconGloss { amount: Config.dockGlossAmount }
             }
         }
         // Pulled far enough to unpin it: says so, above it, as a warning (the theme's soft red)
@@ -1059,7 +1059,7 @@ PanelWindow {
             color: Qt.tint(win.bgColor, Qt.rgba(warn.r, warn.g, warn.b, Config.dockSeeThrough ? 0.32 : 0.22))
             border.width: 1
             border.color: Qt.rgba(warn.r, warn.g, warn.b, 0.7)
-            Gloss { radius: parent.radius }
+            Gloss { amount: Config.dockGlossAmount; radius: parent.radius }
             Row {
                 id: removeRow
                 anchors.centerIn: parent
@@ -1396,7 +1396,7 @@ PanelWindow {
                                 visible: !dl.kind.image || dlThumb.status !== Image.Ready
                                 radius: Config.corner(10)
                                 color: win.tileColor
-                                Gloss { radius: parent.radius; glassHint: true }
+                                Gloss { amount: Config.dockGlossAmount; radius: parent.radius; glassHint: true }
                                 Text {
                                     anchors.centerIn: parent
                                     text: String.fromCodePoint(dl.kind.glyph || 0xEB0A)
@@ -1858,7 +1858,7 @@ PanelWindow {
                 bottomLeftRadius: 0     // flush with the screen edge
                 bottomRightRadius: 0
                 color: win.dockColor
-                Gloss { radius: parent.radius; opacity: Math.min(1, win.dockColor.a / 0.05) }   // glass: a sheen (gone with the background)
+                Gloss { amount: Config.dockGlossAmount; radius: parent.radius; opacity: Math.min(1, win.dockColor.a / 0.05) }   // glass: a sheen (gone with the background)
                 ContrastEdge {                  // high contrast: a clear edge (open along the screen edge)
                     radius: parent.radius; bottomLeftRadius: 0; bottomRightRadius: 0
                 }
@@ -1985,7 +1985,7 @@ PanelWindow {
                             radius: Config.corner(mediaWideTile.corner)
                             color: win.tileColor
                             opacity: Config.dockTileOpacity
-                            Gloss { radius: parent.radius; glassHint: true; tall: false }   // glass: a sheen
+                            Gloss { amount: Config.dockGlossAmount; radius: parent.radius; glassHint: true; tall: false }   // glass: a sheen
                         }
                         // The art, cut to the tile's corners; a note on a faint square without it
                         Item {
@@ -2150,7 +2150,7 @@ PanelWindow {
                             Rectangle { anchors.fill: parent; radius: Config.corner(mediaTile.corner) }
                         }
                         // Glass: a sheen, rounded like the tile
-                        Gloss { radius: Config.corner(mediaTile.corner); glassHint: true; tall: false }
+                        Gloss { amount: Config.dockGlossAmount; radius: Config.corner(mediaTile.corner); glassHint: true; tall: false }
                         // Under the pointer: the controls on a dark wash (over art or tile alike,
                         // so they read the same in light and dark)
                         Rectangle {
@@ -2320,7 +2320,7 @@ PanelWindow {
                             onStatusChanged: if (cell.isApp && status === Image.Error) gen.missing()
                             // Glass: a sheen, rounded like the icon tiles (not on icons shown as
                             // they come, which have no tile to follow)
-                            IconGloss { opacity: Config.dockTileOpacity }
+                            IconGloss { amount: Config.dockGlossAmount; opacity: Config.dockTileOpacity }
                             // How far a download or copy has got: a slim bar near the icon's foot
                             Rectangle {
                                 visible: cell.badge.progress >= 0
@@ -2411,6 +2411,7 @@ PanelWindow {
 
             // App name above the icon under the pointer (Tooltip.qml: the look every tooltip shares)
             Tooltip {
+                glossAmount: Config.dockGlossAmount
                 id: label
                 shadowed: !Config.dockSeeThrough || !Config.s.dockBlur     // (see Tooltip: the dock blurs behind any shadow)
                 readonly property string says: win.hoveredIndex >= 0 && win.hoveredIndex === win.launcherIndex ? "Apps"

@@ -87,7 +87,7 @@ PanelWindow {
             xScale: 0.82 + 0.18 * previews.fade
             yScale: xScale
         }
-        Gloss { radius: parent.radius }   // glass: a sheen
+        Gloss { amount: Config.dockGlossAmount; radius: parent.radius }   // glass: a sheen
         HoverHandler {
             onHoveredChanged: { dock.previewHeld = hovered; if (!hovered) previews.left(); }
         }
@@ -106,7 +106,7 @@ PanelWindow {
                     width: previews.cardW; height: previews.cardH
                     radius: Config.corner(8)
                     color: liveHover.hovered ? Config.hover : "transparent"
-                    Gloss { radius: parent.radius; opacity: liveHover.hovered ? 1 : 0 }
+                    Gloss { amount: Config.dockGlossAmount; radius: parent.radius; opacity: liveHover.hovered ? 1 : 0 }
                     WindowPreview {
                         id: liveShot
                         readonly property real ratio: sourceSize.height > 0 ? sourceSize.width / sourceSize.height : 16 / 10
@@ -182,7 +182,7 @@ PanelWindow {
                     width: titleCol.width; height: previews.cardH
                     radius: Config.corner(8)
                     color: titleHover.hovered ? Config.hover : "transparent"
-                    Gloss { radius: parent.radius; opacity: titleHover.hovered ? 1 : 0 }
+                    Gloss { amount: Config.dockGlossAmount; radius: parent.radius; opacity: titleHover.hovered ? 1 : 0 }
                     AppTile {
                         id: titleIcon
                         anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }

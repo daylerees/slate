@@ -1104,7 +1104,7 @@ RANGES = {
     "overviewCardWidth": (480, 1000), "overviewGridSize": (2, 9),
     "notificationSeconds": (2, 15), "notificationMaxToasts": (1, 8),
     "screensaverSlideSeconds": (10, 300),
-    "glassOpacity": (0, 1), "glassBlur": (0, 20), "glassGloss": (0, 2),
+    "glassOpacity": (0, 1), "glassBlur": (0, 20), "glassGloss": (0, 2), "barGloss": (0, 2), "dockGloss": (0, 2),
     "blurPasses": (0, 4), "idleScreenOffMinutes": (0, 240),
     "hotCornerDelay": (0, 1500),
 }

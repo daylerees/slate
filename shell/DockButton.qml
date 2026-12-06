@@ -46,7 +46,7 @@ Item {
             opacity: Config.dockTileOpacity
         }
         // Glass: a sheen, rounded like the tile
-        Gloss { radius: Config.iconCornerFor(parent.width); glassHint: true; tall: false; opacity: Config.dockTileOpacity }
+        Gloss { amount: Config.dockGlossAmount; radius: Config.iconCornerFor(parent.width); glassHint: true; tall: false; opacity: Config.dockTileOpacity }
         // Three soft rounded bars, as on the bar's Apps button, scaled with the tile
         Column {
             id: burger

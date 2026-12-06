@@ -645,6 +645,9 @@ Singleton {
             }
             s.glassBySliders = true;
         }
+        // The menu bar and dock with a Gloss of their own: from before, they take the one Gloss
+        // (Migration, kept until 2027-06)
+        if (saved !== "" && !isLoginScreen && saved.indexOf('"barGloss"') < 0) { s.barGloss = s.glassGloss; s.dockGloss = s.glassGloss; }
         loadColourCache();
         Qt.callLater(separateBarAndDock);
         // (Slate's sounds, below. Not on the login screen, which has no sounds/ and stays silent)
@@ -665,12 +668,12 @@ Singleton {
         "Liquid Glass": {
             themeMode: "dark", colourStyle: "colourful", accentFromWallpaper: true, accentBoldness: 0.5, accent: "#8fb3e8",
             toneFromWallpaper: true, toneBoldness: 0.8,
-            glassOpacity: 0.7, glassBlur: 10, glassGloss: 1, folderColour: "auto",
+            glassOpacity: 0.7, glassBlur: 10, glassGloss: 1, barGloss: 1, dockGloss: 1, folderColour: "auto",
             barOpacity: 0.75, barPanelOpacity: 0.8, dockOpacity: 0.6, launcherOpacity: 0.75, assistantOpacity: 0.75, notificationOpacity: 0.8, notificationHoverOpacity: 0.8 },
         "Metro Flat": {
             themeMode: "dark", colourStyle: "colourful", accentFromWallpaper: true, accentBoldness: 0.4, accent: "#8fb3e8",
             toneFromWallpaper: true, toneBoldness: 0.8,
-            glassOpacity: 1, glassBlur: 10, glassGloss: 0, folderColour: "auto",
+            glassOpacity: 1, glassBlur: 10, glassGloss: 0, barGloss: 0, dockGloss: 0, folderColour: "auto",
             barOpacity: 1, barPanelOpacity: 1, dockOpacity: 1, launcherOpacity: 1, assistantOpacity: 1, notificationOpacity: 1, notificationHoverOpacity: -1 }
     })
     // One of them for its look alone: the theme (dark, light or auto) and the accent stay as
@@ -2044,6 +2047,10 @@ Singleton {
     // Gloss: a sheen on the bar's containers, hover highlights and tooltips (Gloss.qml)
     readonly property real glossAmount: Math.max(0, Math.min(2, Number(s.glassGloss)))
     readonly property bool glassGloss: glassAllowed && glossAmount > 0
+    // ...the menu bar's own and the dock's own (Settings → Appearance → Menu bar, → Dock): what's
+    // on each takes its sheen from these, the rest from Windows' Gloss above
+    readonly property real barGlossAmount: Math.max(0, Math.min(2, Number(s.barGloss)))
+    readonly property real dockGlossAmount: Math.max(0, Math.min(2, Number(s.dockGloss)))
     // How much colour the sheen takes from what it's on: all of it (Gloss colour was a slider
     // once, at 100% to start with; a saved glassGlossTint is no longer read)
     readonly property real glossTint: 1

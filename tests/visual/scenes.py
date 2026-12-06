@@ -40,7 +40,7 @@ def settings_pages():
 # Glass as the Glass switch drew it, before the sliders decided: Appearance's Opacity at 50% with
 # the sheen, and each part's own opacity as it was (Settings → Appearance → Glass, and each
 # part's page). The pictures taken with the switch stay right with these
-_GLASS = {"glassOpacity": "0.5", "glassGloss": "1", "barOpacity": "0.75", "barPanelOpacity": "0.8", "dockOpacity": "0.6",
+_GLASS = {"glassOpacity": "0.5", "glassGloss": "1", "barGloss": "1", "dockGloss": "1", "barOpacity": "0.75", "barPanelOpacity": "0.8", "dockOpacity": "0.6",
           "launcherOpacity": "0.75", "assistantOpacity": "0.75", "notificationOpacity": "0.8", "notificationHoverOpacity": "0.8"}
 _GLASS_PARTS = {k: v for k, v in _GLASS.items() if k != "glassOpacity"}
 

@@ -392,7 +392,7 @@ FloatingWindow {
         datetime: ["dateFormat", "weekStart", "temperatureUnit"],
         general: ["clipboardHistory", "nightLightTemperature", "nightLightSchedule", "nightLightFrom", "nightLightTo"],
         appearance: ["themeMode", "lightMode", "appsLightDark", "colourStyle", "accentFromWallpaper", "accentBoldness", "accent", "toneFromWallpaper", "tone", "toneBoldness", "roundedScreenCorners", "roundedElements",
-            "animations", "glassOpacity", "glassBlur", "glassGloss", "fastBlur", "blurPasses", "shadows", "shadowDarkness", "shadowSoftness", "shadowSpread", "shadowDistance", "shadowDirection", "fontFamily", "codeFontFamily", "codeFontInApps", "uiScale",
+            "animations", "glassOpacity", "glassBlur", "glassGloss", "barGloss", "dockGloss", "fastBlur", "blurPasses", "shadows", "shadowDarkness", "shadowSoftness", "shadowSpread", "shadowDistance", "shadowDirection", "fontFamily", "codeFontFamily", "codeFontInApps", "uiScale",
             "barBlur", "barOpacity", "barPanelBlur", "barPanelOpacity", "barItemOpacity", "barItemHoverOpacity", "dockBlur", "dockOpacity", "dockTileOpacity", "dockIconOpacity"],
         wallpaper: ["wallpaperFolder", "wallpaperChange", "wallpaperHideSmall", "wallpaperMinSize", "wallpaperShowSlate"],
         icons: ["iconTheme", "folderColour", "iconShape", "iconFill", "iconTileColour", "tintIcons", "iconTintStrength"],
@@ -593,7 +593,7 @@ FloatingWindow {
     // Slate Default: the same settings the other presets set (and light or dark), at Slate's
     // defaults, read from Config.defaultOf so it never falls out of step with them
     readonly property var presetKeys: ["themeMode", "lightMode", "colourStyle", "accentFromWallpaper", "accentBoldness", "accent",
-        "toneFromWallpaper", "toneBoldness", "glassOpacity", "glassBlur", "glassGloss", "folderColour",
+        "toneFromWallpaper", "toneBoldness", "glassOpacity", "glassBlur", "glassGloss", "barGloss", "dockGloss", "folderColour",
         "barOpacity", "barPanelOpacity", "dockOpacity", "launcherOpacity", "assistantOpacity", "notificationOpacity", "notificationHoverOpacity"]
     readonly property var themePresets: [
         { name: "Slate Default", settings: presetKeys.reduce((o, k) => { const d = Config.defaultOf(k); if (d !== undefined) o[k] = d; return o; }, {}) },

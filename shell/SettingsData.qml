@@ -337,6 +337,8 @@ JsonAdapter {
     property bool glassBySliders: false       // (that migration's done: Config)
     property real glassOpacity: 1             // how much of a surface's colour is kept: 0 … 1 (solid: flat)
     property int glassBlur: 10                // Hyprland's blur size while glass is on; 0 = Hyprland's own
+    property real barGloss: 0                 // the menu bar's own sheen (its containers, tiles, panels' knobs, label): 0 … 2
+    property real dockGloss: 0                // the dock's own (its icons, buttons, previews, tooltip): 0 … 2
     property real glassGloss: 0               // how much glossy sheen (bar containers, hover highlights, tooltips): 0 = none, up to 2. Settings shows it as 0–100%, so this default reads 50%
     // Blur (Settings → Appearance → Blur): Hyprland's blur behind see-through windows and glass
     property bool fastBlur: true              // blur only the wallpaper (Hyprland's xray): much less work

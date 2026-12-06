@@ -18,7 +18,7 @@ Rectangle {
     width: Math.max(height, badgeText.implicitWidth + pad)
     radius: Config.corner(height / 2)
     x: (parent ? parent.width : 0) - width * 0.75; y: -height * 0.25
-    Gloss { radius: parent.radius; visible: badge.glossy && Config.glassGloss }
+    Gloss { amount: Config.dockGlossAmount; radius: parent.radius; visible: badge.glossy && Config.glassAllowed && amount > 0 }
     Text {
         id: badgeText
         anchors.centerIn: parent

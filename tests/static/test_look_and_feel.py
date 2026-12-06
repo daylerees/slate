@@ -298,7 +298,7 @@ class Tooltips(Case):
         self.assertRegex(src, r"(?m)^Rectangle \{", "a tooltip is a box")
         self.assertIn("radius: Config.corner(6)", src)
         self.assertIn('Config.surface(Config.palette.base)', src, "not the bar's and the dock's colour")
-        self.assertIn("Gloss { radius: parent.radius }", src, "no sheen with glass")
+        self.assertIn("Gloss { radius: parent.radius; amount: tip.glossAmount }", src, "no sheen with glass (its host's: the bar's or the dock's)")
         self.assertRegex(src, r"(?m)^    Shadow \{ visible: tip\.shadowed \}", "not raised with Slate's shadow, as other raised surfaces are")
         # ...except in the dock's window with its blur, where Hyprland blurs behind anything at
         # all (dockGlassCut), and the shadow's soft edge showed as a large clear frame

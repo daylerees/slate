@@ -502,7 +502,7 @@ class GlassBySliders(LiveCase):
     each part's own opacity makes just that part see-through (a flat look with a see-through,
     blurred menu bar), Appearance's Opacity never touches the parts that have their own, and the
     sheen is the Gloss slider's alone, solid or see-through."""
-    KEYS = ("glassOpacity", "glassGloss", "barOpacity", "barBlur", "dockOpacity", "barPanelOpacity")
+    KEYS = ("glassOpacity", "glassGloss", "barGloss", "dockGloss", "barOpacity", "barBlur", "dockOpacity", "barPanelOpacity")
 
     def setUp(self):
         super().setUp()
@@ -545,6 +545,16 @@ class GlassBySliders(LiveCase):
         self.look({"glass": True}, "Appearance's glass on too")
         self.s.settle(0.3)
         self.assertEqual(self.s.state()["bar"]["capsule"], before, "the bar's containers changed with Appearance's Opacity")
+
+    def test_the_bar_has_a_gloss_of_its_own(self):
+        """Menu bar gloss is the bar's sheen alone: with it on and Windows' Gloss off, the bar's
+        containers are glossy, and the other way round they aren't."""
+        sheen = lambda: self.ipc("test", "barCapGloss", "clock") == "true"
+        self.config("dockGloss", "0")
+        self.config("glassGloss", "0"); self.config("barGloss", "1")
+        self.wait(lambda st: sheen(), "the bar's sheen from Menu bar gloss")
+        self.config("glassGloss", "1"); self.config("barGloss", "0")
+        self.wait(lambda st: not sheen(), "no sheen on the bar from Windows' Gloss")
 
     def test_gloss_on_its_own(self):
         self.config("glassGloss", "1")

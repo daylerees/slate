@@ -422,7 +422,7 @@ Column {
         SettingRow {
             label: "Gloss"
             settingKey: "glassGloss"
-            detail: "A glossy sheen on the bar's containers, app icons, hover highlights and tooltips, everywhere in Slate. 0% for none"
+            detail: "A glossy sheen on app icons in the launcher and switchers, notifications, tooltips and window borders. The menu bar and dock have their own, below"
             needsMet: Config.glassAllowed
             needs: Config.s.highContrast ? "Needs High contrast to be off" : Config.gameMode ? "Needs Game mode to be off" : "Needs Reduce transparency to be off"
             needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
@@ -486,6 +486,16 @@ Column {
             needs: "Needs Panel opacity below 100%"
             needsPage: "appearance"; needsLabel: "Panel opacity"
         }
+        Separator {}
+        SettingRow {
+            label: "Menu bar gloss"
+            settingKey: "barGloss"
+            detail: "A glossy sheen on the bar's containers and app tiles, and its panels' sliders. 0% for none"
+            needsMet: Config.glassAllowed
+            needs: Config.s.highContrast ? "Needs High contrast to be off" : Config.gameMode ? "Needs Game mode to be off" : "Needs Reduce transparency to be off"
+            needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
+            ValueSlider { per: 50; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.barGlossAmount * 50); onMoved: v => Config.s.barGloss = v / 50 }
+        }
     }
     // The dock's glass (from Settings → Dock): its own, whatever Windows says
     GroupLabel { text: "Dock" }
@@ -524,6 +534,16 @@ Column {
             needsPage: "appearance"; needsLabel: "Dock opacity"
             detail: "The icons, and what's drawn on the dock's own buttons: 100% is solid, at 0% they're gone"
             ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.s.dockIconOpacity * 100); onMoved: v => Config.s.dockIconOpacity = v / 100 }
+        }
+        Separator {}
+        SettingRow {
+            label: "Dock gloss"
+            settingKey: "dockGloss"
+            detail: "A glossy sheen on the dock's icons, its buttons and window previews. 0% for none"
+            needsMet: Config.glassAllowed
+            needs: Config.s.highContrast ? "Needs High contrast to be off" : Config.gameMode ? "Needs Game mode to be off" : "Needs Reduce transparency to be off"
+            needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
+            ValueSlider { per: 50; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.dockGlossAmount * 50); onMoved: v => Config.s.dockGloss = v / 50 }
         }
     }
     GroupLabel { text: "Blur" }
