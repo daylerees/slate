@@ -107,6 +107,7 @@ Singleton {
         ["Opacity", "appearance", "glass glassy liquid frosted translucent transparent see-through blur acrylic windows opacity"],
         ["Blur strength", "appearance", "glass blur strength frosted windows"],
         ["Gloss", "appearance", "glass glossy sheen shiny highlight windows"],
+        ["Shadow on hover", "appearance", "menu bar shadow hover pointer drop shadow"],
         ["Menu bar gloss", "appearance", "menu bar glass glossy sheen shiny highlight containers"],
         ["Dock gloss", "appearance", "dock glass glossy sheen shiny highlight icons tiles"],
         ["Fast blur", "appearance", "blur performance smooth lag xray wallpaper"],

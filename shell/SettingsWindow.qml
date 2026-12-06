@@ -393,7 +393,7 @@ FloatingWindow {
         general: ["clipboardHistory", "nightLightTemperature", "nightLightSchedule", "nightLightFrom", "nightLightTo"],
         appearance: ["themeMode", "lightMode", "appsLightDark", "colourStyle", "accentFromWallpaper", "accentBoldness", "accent", "toneFromWallpaper", "tone", "toneBoldness", "roundedScreenCorners", "roundedElements",
             "animations", "glassOpacity", "glassBlur", "glassGloss", "barGloss", "dockGloss", "fastBlur", "blurPasses", "shadows", "shadowDarkness", "shadowSoftness", "shadowSpread", "shadowDistance", "shadowDirection", "fontFamily", "codeFontFamily", "codeFontInApps", "uiScale",
-            "barBlur", "barOpacity", "barPanelBlur", "barPanelOpacity", "barItemOpacity", "barItemHoverOpacity", "dockBlur", "dockOpacity", "dockTileOpacity", "dockIconOpacity"],
+            "barBlur", "barOpacity", "barHoverShadow", "barPanelBlur", "barPanelOpacity", "barItemOpacity", "barItemHoverOpacity", "dockBlur", "dockOpacity", "dockTileOpacity", "dockIconOpacity"],
         wallpaper: ["wallpaperFolder", "wallpaperChange", "wallpaperHideSmall", "wallpaperMinSize", "wallpaperShowSlate"],
         icons: ["iconTheme", "folderColour", "iconShape", "iconFill", "iconTileColour", "tintIcons", "iconTintStrength"],
         bar: ["barPosition", "barLayout", "barControlIcon", "barOverflow", "barStay", "barAutoHide", "barShowControl", "barShowClock", "barShowApps", "barShowSpaces", "barShowAssistant", "barShowWorkspaces", "barShowWorkspaceName", "barShowWindowMode", "barShowTitle", "barShowTitleIcon",

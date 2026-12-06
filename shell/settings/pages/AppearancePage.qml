@@ -487,6 +487,12 @@ Column {
             needsPage: "appearance"; needsLabel: "Panel opacity"
         }
         Separator {}
+        ToggleSetting {
+            label: "Shadow on hover"
+            detail: "A shadow appears under the bar while you point at it. It shows while one of its panels is open either way"
+            key: "barHoverShadow"
+        }
+        Separator {}
         SettingRow {
             label: "Menu bar gloss"
             settingKey: "barGloss"

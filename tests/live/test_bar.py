@@ -786,3 +786,22 @@ class HoverOpacity(LiveCase):
             self.wait(lambda st: float(self.ipc("test", "barCapOpacity", "clock")) > 0.99, "Hover opacity over the clock")
             p.move(self.s.width // 2, self.s.height // 2)
             self.wait(lambda st: float(self.ipc("test", "barCapOpacity", "clock")) < 0.51, "Contents opacity again, away from it")
+
+
+class HoverShadow(LiveCase):
+    """Settings → Appearance → Menu bar → Shadow on hover: off, pointing at the bar brings no
+    shadow; on (as it starts), it does."""
+
+    def test_off_and_on(self):
+        from pointer import Pointer
+        self.keep_setting("barHoverShadow")
+        clock = self.s.state()["bar"]["line"]["clock"]
+        with Pointer(self.s.env, self.s.width, self.s.height) as p:
+            for on in ("false", "true"):
+                with self.subTest(on=on):
+                    self.config("barHoverShadow", on)
+                    p.move(self.s.width // 2, self.s.height // 2)
+                    self.wait(lambda st: not st["bar"]["shadow"], "no shadow, away from the bar")
+                    p.move(clock["x"] - 40, clock["y"] + clock["h"] // 2)
+                    self.s.settle(0.8)
+                    self.assertEqual(self.s.state()["bar"]["shadow"], on == "true")

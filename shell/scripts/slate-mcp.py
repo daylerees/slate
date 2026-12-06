@@ -1134,7 +1134,7 @@ SWITCHES = {
     "launcherRecent", "launcherFuzzy", "launcherWindows", "launcherActions", "launcherToggles",
     "launcherFiles", "launcherConvert", "launcherEmoji", "launcherWeb", "switcherPreviews",
     "switcherAppIcons", "workspaceSwitchName", "wrapWorkspaces", "overviewAppIcons",
-    "overviewPreviews", "screensaverClock", "fastBlur", "idleRespectInhibitors",
+    "overviewPreviews", "screensaverClock", "fastBlur", "barHoverShadow", "idleRespectInhibitors",
     "touchpadGestures",
     "autoBrightness", "sharpX11Apps",
 }

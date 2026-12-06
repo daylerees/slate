@@ -365,7 +365,8 @@ PanelWindow {
     // come and go rather than snap: in with a gentle ease-out, which answers the pointer at once
     // (an ease-in-out lagged after the settling pause, and a sharp ease-out read as a snap), and
     // out a little slower and evenly
-    readonly property bool shadowWanted: settled || popoutHere
+    // (Settings → Appearance → Menu bar → Shadow on hover: off, only an open panel brings it)
+    readonly property bool shadowWanted: (settled && Config.s.barHoverShadow) || popoutHere
     property real shadow: shadowWanted ? 1 : 0
     Behavior on shadow { NumberAnimation { duration: Config.ms(bar.shadowWanted ? 260 : 360); easing.type: bar.shadowWanted ? Easing.OutQuad : Easing.InOutSine } }
     // Text along a side bar is turned to read top to bottom on the right, bottom to top on the left
