@@ -308,7 +308,10 @@ PanelWindow {
     MenuCard {
         id: main
         list: dm.items
-        Loader { active: !!dm.extra && dm.visible; sourceComponent: dm.extra; width: parent.width }
+        // (hidden when there's nothing above the items: switched off, it kept the height of what
+        // it last held, so an app's menu after the Downloads grid opened with a grid's worth of
+        // empty space at its top)
+        Loader { active: !!dm.extra && dm.visible; visible: active; sourceComponent: dm.extra; width: parent.width }
         // Away from its edge; the other way when there's no room that side
         readonly property string side: {
             const e = dm.edge;

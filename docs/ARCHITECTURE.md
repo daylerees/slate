@@ -607,7 +607,7 @@ opening any of them closes bar panels (wired in `shell.qml`).
 | `launcher` | `toggle`, `open`, `close`, `search <text>`, `launchSelected`, `launchOnNewWorkspace`, `launchLeft`, `launchRight`, `launch <desktop-id>` (an app only; answers `ok` or `unknown`) |
 | `switcher` | `next`, `prev`, `commit`, `cancel` |
 | `overview` | `open`, `close`, `toggle`, `next`, `prev`, `go`, `moveLeft`, `moveRight`, `hold <bool>` |
-| `dock` | `menu <app>`, `closeMenu`, `downloads` (the Downloads stack's grid), `trash` (the Waste Basket's menu, with what's in it), `fileMenu <n>` (a file in the open grid's own menu: Quick Look, Open), `more` (More's grid, when apps don't fit), `preview <app>`, `closePreview` |
+| `dock` | `menu <app>`, `closeMenu`, `launcherMenu` (the launcher button's right-click), `downloads` (the Downloads stack's grid), `trash` (the Waste Basket's menu, with what's in it), `fileMenu <n>` (a file in the open grid's own menu: Quick Look, Open), `more` (More's grid, when apps don't fit), `preview <app>`, `closePreview` |
 | `settings` | `toggle`, `open`, `close`, `page <id>` |
 | `osd` | `volume <up\|down\|mute>`, `mic mute`, `brightness <up\|down>`, `keyboard <up\|down>`, `workspace` (big workspace dots; Super+Left/Right), `volumeGet` (JSON), `volumeSet <0-100>`, `brightnessSet <1-100>` |
 | `brightness` | `list` (JSON: each display Slate can set, and how bright; the first call looks), `set <display> <0-100>` (`ok`, `later` once it's looked, or `no`) |

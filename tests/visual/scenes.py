@@ -115,6 +115,13 @@ SCENES = {
        for m in ("wheel", "tilt", "orbit", "deck", "fan", "grid")},
     "dock-menu": {"do": [("dock", "menu", "foot")], "wait": lambda st: st["dock"]["menu"] == "foot",
                   "undo": [("dock", "closeMenu")]},
+    # The launcher button's right-click: Settings, then some of its pages
+    "dock-menu-launcher": {"do": [("dock", "launcherMenu")], "wait": lambda st: st["dock"]["menu"] != "",
+                           "settle": 0.8, "undo": [("dock", "closeMenu")]},
+    # An app's menu straight after the Downloads grid: the same as on its own (the grid's room
+    # stayed, as an empty band above the items)
+    "dock-menu-after-grid": {"do": [("dock", "downloads"), ("!sleep", "1"), ("dock", "closeMenu"), ("!sleep", "1"), ("dock", "menu", "foot")],
+                             "wait": lambda st: st["dock"]["menu"] == "foot", "undo": [("dock", "closeMenu")]},
     "dock-downloads": {"do": [("dock", "downloads")], "wait": lambda st: st["dock"]["menu"] == "other",
                        "undo": [("dock", "closeMenu")]},
 }

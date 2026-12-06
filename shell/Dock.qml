@@ -727,6 +727,8 @@ PanelWindow {
             appMenu.openFor(sl.item, x);
         }
         function closeMenu(): void { appMenu.closeMenu(); }
+        // The launcher button's menu (Settings and some of its pages), as right-clicking it does
+        function launcherMenu(): void { if (win.launcherIndex >= 0) win.clickItem(win.launcherIndex, true); }
         // An app's window previews, as pausing on it does:  slate ipc call dock preview firefox
         function preview(key: string): void {
             const sl = win.slots.find(o => o.kind === "app" && o.item.key === key);
