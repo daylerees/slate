@@ -569,8 +569,14 @@ PanelWindow {
     onCurrentChanged: {
         if (current === "") fromKeys = false;       // (a panel opened from the keyboard: done)
         if (current === "control") uptimeFile.reload();
-        if (current === "notifications" && notifs) notifs.markRead();
+        if (current === "notifications") readOnceClosed = true;
     }
+    // The notifications are marked read once their panel has gone, not as it opens: the count
+    // beside the bell went at once, the bell narrowed and the panel, placed from it, jumped.
+    // (Gone means every panel: one opened from there is placed from the bar too. And no panel
+    // current: `active` is false for a moment as one opens, between its request and its reveal)
+    property bool readOnceClosed: false
+    onActiveChanged: if (!active && current === "" && readOnceClosed) { readOnceClosed = false; if (notifs) notifs.markRead(); }
 
     // Which speakers and microphones are in use just now: sound playing through one, or
     // something listening to one ({ node's name: true }). PipeWire knows (a node that's

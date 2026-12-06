@@ -704,3 +704,29 @@ class BarWithOverlays(LiveCase):
         self.wait(lambda st: not st["launcher"]["open"], "the launcher to close")
         self.s.settle(1.0)
         self.assertFalse(self.s.state()["launcher"]["open"], "the launcher came back")
+
+
+class NotificationsPanelStaysPut(LiveCase):
+    """Opening the notifications panel with some unread: the count beside the bell stays while
+    it's open and goes once it has closed. It went as the panel opened, so the bell narrowed and
+    the panel, placed from it, jumped sideways as it appeared."""
+
+    def test_the_count_goes_once_the_panel_has_closed(self):
+        self.addCleanup(lambda: (self.ipc("popout", "close"), self.ipc("notifications", "clear")))
+        self.ipc("notifications", "clear")
+        self.wait(lambda st: st["notifications"]["unread"] == 0, "no unread notifications")
+        for i in range(3):
+            self.s.run(["notify-send", "-a", "Tests", "Hello %d" % i, "Unread"])
+        self.wait(lambda st: st["notifications"]["unread"] == 3 and st["bars"][0]["bell"] == "3", "3 beside the bell")
+        self.ipc("bar", "panel", "notifications")
+        self.wait(lambda st: st["popout"] == "notifications", "the notifications panel")
+        self.s.settle(0.5)
+        first = self.s.state()["popoutBox"]["x"]
+        self.s.settle(0.8)
+        st = self.s.state()
+        self.assertEqual((st["notifications"]["unread"], st["bars"][0]["bell"]), (3, "3"),
+                         "the count went while the panel was open")
+        self.assertEqual(st["popoutBox"]["x"], first, "the panel moved while it was open")
+        self.ipc("popout", "close")
+        self.wait(lambda st: st["popout"] == "" and st["notifications"]["unread"] == 0
+                  and st["bars"][0]["bell"] == "", "the count gone once the panel closed")
