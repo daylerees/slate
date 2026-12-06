@@ -243,6 +243,16 @@ class Session:
             self.procs.append(subprocess.Popen(["wtype", "-s", str(24 * 3600 * 1000)], env=self.env,
                                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                                start_new_session=True))
+        # ...and a pointer that stays, as a laptop's touchpad does. Each test's Pointer is a
+        # device of its own that goes when the test's done with it; with nothing else, the seat
+        # lost its pointer then, and Qt dropped a click still on its way: a press and release
+        # sent together, then the device gone, and the release never arrived (the bar's clock
+        # did nothing). This one never moves or clicks
+        from pointer import Pointer
+        try:
+            self.resting_pointer = Pointer(self.env, self.width, self.height)
+        except (OSError, RuntimeError):
+            self.resting_pointer = None
 
     def only_test_output(self):
         """Switch off every output but the test ones (on CI the vkms screen comes up too)."""
@@ -461,6 +471,12 @@ class Session:
 
     def stop(self):
         self.save_logs()
+        if getattr(self, "resting_pointer", None):
+            try:
+                self.resting_pointer.close()
+            except (OSError, RuntimeError):
+                pass
+            self.resting_pointer = None
         for p in self.procs:
             if p.poll() is None:
                 try:

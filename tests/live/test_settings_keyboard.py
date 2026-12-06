@@ -94,11 +94,11 @@ class TrayMenuAndTheBar(LiveCase):
                 if self.s.state()["bar"]["hovered"]:
                     break
                 self.s.settle(0.1)
-            # (held a moment, as a real click is: pressed and let go in the same instant, on a
-            # very busy computer, the let-go now and then never reached the bar, with or without
-            # the menu, so the clock did nothing. That's instant clicks, not the menu)
+            # (pressed and let go in the same instant, as a touchpad's tap does. It failed now and
+            # then on a busy computer: this pointer went as the test ended and the seat lost its
+            # only pointer, so Qt dropped the let-go on its way. The session now keeps one that
+            # stays, as a laptop's touchpad does: tests/lib/session.py)
             p.button(True)
-            self.s.settle(0.08)
             p.button(False)
         try:
             st = self.wait(lambda st: not st["trayMenu"]["open"] and st["popout"] == "calendar",
