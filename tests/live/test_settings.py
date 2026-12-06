@@ -392,10 +392,11 @@ class TabBetweenBoxes(LiveCase):
             moves = self.s.state()["settings"]["focusMoves"]
             self.ipc("test", "settingsTab", "true" if forward else "false")
             return self.wait(lambda st: st["settings"]["focusMoves"] > moves, "the keyboard to move")
-        steps, st = 0, self.s.state()
+        steps, st, path = 0, self.s.state(), []
         while st["settings"]["focusedBox"] != "locationSearch":
-            self.assertLess(steps, 8, "Tab didn't reach the page's own box")
+            self.assertLess(steps, 8, "Tab didn't reach the page's own box: it went %s" % " → ".join(path))
             st = tab(True)
+            path.append("%s %r" % (st["settings"]["focusedBox"], st["settings"].get("focusedText", "")))
             steps += 1
         self.assertGreater(steps, 0)
         for _ in range(steps):

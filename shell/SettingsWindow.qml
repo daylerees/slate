@@ -364,6 +364,8 @@ FloatingWindow {
     // (the tests: how many times the keyboard has moved, so a test waits for each Tab to land
     // rather than for a set time: under load a Tab landed late, the next went past the box)
     readonly property var focusItem: contentPane.Window.activeFocusItem
+    // (and what it says, for a test saying where the keyboard went: its words, else its type)
+    readonly property string focusedText: !Config.testMode || !focusItem ? "" : (Config.textOf(focusItem) || String(focusItem).split("(")[0]).slice(0, 40)
     property int focusMoves: 0
     onFocusItemChanged: if (Config.testMode) focusMoves++
     // ...and Tab or Shift+Tab, as Qt does it: on to the next item in the window's focus chain
