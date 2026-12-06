@@ -589,11 +589,12 @@ end
 
 -- ---- The drop-down terminal (Super+`) ------------------------------------------------------
 -- It floats on a special workspace of its own, across the top of the monitor you're on, under
--- the bar (the room Hyprland keeps for it: the monitor's `reserved`), as tall as DROPDOWN_HEIGHT.
+-- the bar (the room Hyprland keeps for it: the monitor's `reserved`), as tall as DROPDOWN_HEIGHT,
+-- flush with the bar and the screen's sides (a gap all round made it look like any window)
 -- Placed each time it's shown, so a changed height or another monitor is followed
 hl.window_rule({ name = "slate-dropdown", match = { class = DROPDOWN_CLASS_RE }, float = true,
                  workspace = "special:dropdown" })
-local DROPDOWN_GAP = 10
+local DROPDOWN_GAP = 0
 function placeDropdown()
     local m = hl.get_active_monitor()
     if not m then return end

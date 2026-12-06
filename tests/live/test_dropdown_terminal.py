@@ -6,7 +6,7 @@ Asked for, 2026-11-22."""
 from live import LiveCase
 
 CLASS = "org.slate.dropdown"
-GAP = 10                            # (windowrules.lua DROPDOWN_GAP)
+GAP = 0                             # (windowrules.lua DROPDOWN_GAP: flush with the bar and the sides)
 
 
 class DropdownTerminal(LiveCase):
