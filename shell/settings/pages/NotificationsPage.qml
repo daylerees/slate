@@ -158,27 +158,31 @@ Column {
         }
     }
     // (only with glass on: Appearance → Glass)
-    GroupLabel { visible: Config.s.glass; text: "Glass" }
+    GroupLabel { text: "Glass" }
     Group {
-        visible: Config.s.glass
         ToggleSetting {
             label: "Blur"
             detail: "What's behind a notification is blurred, like frosted glass. Off, you see straight through it"
             key: "notificationBlur"
+            needsMet: Config.toastSeeThrough
+            needs: "Needs Opacity below 100%"
+            needsPage: "notifications"; needsLabel: "Opacity"
         }
         Separator {}
         SettingRow {
             label: "Opacity"
             settingKey: "notificationOpacity"
+            defaultText: "Appearance's opacity"
             detail: "How solid a notification's background is: 100% can't be seen through, lower is clearer"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.s.notificationOpacity * 100); onMoved: v => Config.s.notificationOpacity = v / 100 }
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.toastGlassOpacity * 100); onMoved: v => Config.s.notificationOpacity = v / 100 }
         }
         Separator {}
         SettingRow {
             label: "Hover opacity"
             settingKey: "notificationHoverOpacity"
+            defaultText: "a little more solid than Opacity"
             detail: "How solid it is while the pointer's on it, to read it by"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.s.notificationHoverOpacity * 100); onMoved: v => Config.s.notificationHoverOpacity = v / 100 }
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.toastGlassHoverOpacity * 100); onMoved: v => Config.s.notificationHoverOpacity = v / 100 }
         }
     }
     GroupLabel { text: "History" }

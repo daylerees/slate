@@ -500,7 +500,7 @@ PanelWindow {
                             delegate: Rectangle {
                                 id: lookCard
                                 required property var modelData
-                                readonly property bool on: Config.s.glass === modelData.glass
+                                readonly property bool on: (Config.s.glassOpacity < 1) === modelData.glass
                                 width: (parent.width - 16) / 2; height: 290
                                 radius: Config.corner(14)
                                 color: "transparent"

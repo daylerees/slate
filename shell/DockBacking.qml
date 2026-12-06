@@ -23,7 +23,7 @@ Item {
     height: Math.max(0, Math.min(tileHeight, dockTop - tileTop))
     clip: true
     // (with no height, at rest, the clip hides it)
-    visible: Config.glass
+    visible: Config.dockSeeThrough
 
     // A rounded rectangle with the tile's corners (a squircle's sits just inside its curve)
     Rectangle {

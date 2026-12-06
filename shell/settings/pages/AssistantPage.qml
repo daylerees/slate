@@ -494,18 +494,21 @@ Column {
     }
     Footnote { text: "Run the line for your agent in a terminal once. Slate's tools stay off for every agent until the switch at the top is on." }
     // (only with glass on: Appearance → Glass)
-    GroupLabel { visible: Config.s.glass; text: "Glass" }
+    GroupLabel { text: "Glass" }
     Group {
-        visible: Config.s.glass
         ToggleSetting {
             label: "Blur"
             detail: "What's behind Nova's window is blurred, like frosted glass. Off, you see straight through it"
             key: "assistantBlur"
+            needsMet: Config.assistantSeeThrough
+            needs: "Needs Opacity below 100%"
+            needsPage: "assistant"; needsLabel: "Opacity"
         }
         Separator {}
         SettingRow {
             label: "Opacity"
             settingKey: "assistantOpacity"
+            defaultText: "Appearance's opacity"
             detail: "How solid its background is: 100% can't be seen through, lower is clearer"
             ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.assistantGlassOpacity * 100); onMoved: v => Config.s.assistantOpacity = v / 100 }
         }

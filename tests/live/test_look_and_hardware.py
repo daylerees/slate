@@ -495,3 +495,42 @@ class BackgroundTint(LiveCase):
         self.config("tone", "#6b3846")
         self.config("toneFromWallpaper", "true")
         self.wait(lambda st: st["look"]["tone"] != "#6b3846", "the wallpaper's tint (or none), not the chosen one")
+
+
+class GlassBySliders(LiveCase):
+    """Settings → Appearance → Glass has no switch: the sliders decide. At 100% opacity it's flat;
+    each part's own opacity makes just that part see-through (a flat look with a see-through,
+    blurred menu bar), and the sheen is the Gloss slider's alone, solid or see-through."""
+    KEYS = ("glassOpacity", "glassGloss", "barOpacity", "barBlur", "dockOpacity", "barPanelOpacity")
+
+    def setUp(self):
+        super().setUp()
+        for key in self.KEYS:
+            self.keep_setting(key)
+        self.config("glassOpacity", "1")
+        self.config("glassGloss", "0")
+        for key in ("barOpacity", "dockOpacity", "barPanelOpacity"):
+            self.config(key, "-1")
+
+    def look(self, want, what):
+        return self.wait(lambda st: all(st["look"][k] == v for k, v in want.items()), what)["look"]
+
+    def test_flat_to_start_with(self):
+        self.look({"glass": False, "barSeeThrough": False, "dockSeeThrough": False, "panelSeeThrough": False, "gloss": False},
+                  "everything solid, no sheen")
+
+    def test_a_see_through_bar_on_a_flat_look(self):
+        self.config("barOpacity", "0.6")
+        self.config("barBlur", "true")
+        self.look({"barSeeThrough": True, "glass": False, "dockSeeThrough": False, "panelSeeThrough": False},
+                  "the bar alone see-through")
+
+    def test_parts_follow_appearance_until_set(self):
+        self.config("glassOpacity", "0.6")
+        self.look({"glass": True, "barSeeThrough": True, "dockSeeThrough": True, "panelSeeThrough": True}, "all see-through")
+        self.config("dockOpacity", "1")
+        self.look({"glass": True, "dockSeeThrough": False}, "the dock solid on its own")
+
+    def test_gloss_on_its_own(self):
+        self.config("glassGloss", "1")
+        self.look({"gloss": True, "glass": False, "barSeeThrough": False}, "a sheen on solid surfaces")

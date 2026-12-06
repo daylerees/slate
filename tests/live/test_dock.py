@@ -324,7 +324,7 @@ class Dock(LiveCase):
         only the icon's tile and the ring just outside it may hide them."""
         import numpy as np
         from PIL import Image
-        for key in ("dockHoverEffect", "glass", "dockBlur", "iconFill"):
+        for key in ("dockHoverEffect", "glassOpacity", "dockOpacity", "dockBlur", "iconFill"):
             self.keep_setting(key)
         self.close_windows()
         old = self.ipc("wallpaper", "get")
@@ -336,7 +336,8 @@ class Dock(LiveCase):
         self.addCleanup(lambda: self.ipc("wallpaper", "set", old))
         self.addCleanup(lambda: self.ipc("test", "dockHover", "-1"))
         self.s.wait(lambda st: self.ipc("wallpaper", "get") == stripes, what="the striped wallpaper")
-        self.config("glass", "true")
+        self.config("glassOpacity", "0.5")          # (glass: the dock follows it, see-through)
+        self.config("dockOpacity", "-1")
         self.config("dockBlur", "true")
         self.config("iconFill", "false")
         slots = self.s.state()["dock"]["slots"]
@@ -385,7 +386,7 @@ class Dock(LiveCase):
                                      f"(its ring is {ring:.0f} px): the glow is a patch of blurred glass")
 
         # Without glass the glow is drawn as usual, and shows too
-        self.config("glass", "false")
+        self.config("glassOpacity", "1")
         self.ipc("test", "dockHover", "-1")
         self.wait(lambda st: all(g == 0 for g in st["dock"]["glow"]), "no glow")
         self.s.settle(1)

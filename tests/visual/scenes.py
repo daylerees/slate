@@ -37,10 +37,17 @@ def settings_pages():
     return re.findall(r"\{\s*id:\s*\"(\w+)\"", block)
 
 
+# Glass as the Glass switch drew it, before the sliders decided: Appearance's Opacity at 50% with
+# the sheen, and each part's own opacity as it was (Settings → Appearance → Glass, and each
+# part's page). The pictures taken with the switch stay right with these
+_GLASS = {"glassOpacity": "0.5", "glassGloss": "1", "barOpacity": "0.75", "barPanelOpacity": "0.8", "dockOpacity": "0.6",
+          "launcherOpacity": "0.75", "assistantOpacity": "0.75", "notificationOpacity": "0.8", "notificationHoverOpacity": "0.8"}
+_GLASS_PARTS = {k: v for k, v in _GLASS.items() if k != "glassOpacity"}
+
 SCENES = {
     "desktop": {"wait": lambda st: st["popout"] == ""},
     "desktop-light": {"settings": {"themeMode": "light", "lightMode": "true"}, "wait": lambda st: True, "settle": 1.5},
-    "desktop-glass": {"settings": {"glass": "true"}, "wait": lambda st: True, "settle": 1.5},
+    "desktop-glass": {"settings": dict(_GLASS), "wait": lambda st: True, "settle": 1.5},
     "bar-every-button": {"settings": SHOW_ALL, "wait": lambda st: True, "settle": 1.2},
 
     "launcher": {"do": [("launcher", "open")], "wait": lambda st: st["launcher"]["open"],
@@ -210,7 +217,7 @@ _PREVIEWS = {"settings": {"dockPreviews": "true"},
              "mask": [(108, 645, 1128, 133)]}
 SCENES["dock-previews-many"] = dict(_PREVIEWS)
 SCENES["dock-previews-many-light"] = dict(_PREVIEWS, settings={"dockPreviews": "true", "themeMode": "light", "lightMode": "true"}, settle=2)
-SCENES["dock-previews-many-glass"] = dict(_PREVIEWS, settings={"dockPreviews": "true", "glass": "true"}, settle=5)
+SCENES["dock-previews-many-glass"] = dict(_PREVIEWS, settings={"dockPreviews": "true", **_GLASS}, settle=5)
 # Game mode: titles and the app's icon, no live pictures, "+N" as the last row
 SCENES["dock-previews-many-game"] = dict(_PREVIEWS, settings={"dockPreviews": "true", "gameMode": "true"}, settle=2, mask=[],
                                          wait=lambda st: st["dock"]["previews"] and st["dock"]["previews"]["mode"] == "titles"
@@ -319,7 +326,7 @@ SCENES["shadow-distance-menu"] = dict(SCENES["dock-menu"], settings=_FAR)
 # A panel on glass: its shadow lies round it and the curved joins to the bar, never under them
 # (it showed through as darker corners)
 SCENES["panel-calendar-glass"] = {
-    "settings": {"glass": "true"},
+    "settings": dict(_GLASS),
     "do": [("bar", "panel", "calendar")], "wait": lambda st: st["popout"] == "calendar", "settle": 1.0,
     "undo": [("popout", "close")],
 }
@@ -348,7 +355,7 @@ _DRAG = {
     "undo": [("test", "dockDrag", "foot", 1, 0), ("test", "dockDrop")],
 }
 SCENES["dock-drag"] = dict(_DRAG)
-SCENES["dock-drag-glass"] = dict(_DRAG, settings={"glass": "true"}, settle=5)
+SCENES["dock-drag-glass"] = dict(_DRAG, settings=dict(_GLASS), settle=5)
 
 # A changed setting: the dot after its label, saying it isn't the default
 SCENES["settings-changed-dot"] = {
@@ -648,7 +655,7 @@ SCENES["welcome-nova"] = {
     "settle": 1.2, "undo": [("welcome", "close")],
 }
 SCENES["welcome-glass"] = {
-    "settings": {"glass": "true"},
+    "settings": dict(_GLASS),
     "do": [("welcome", "page", "5")], "wait": lambda st: st["welcome"]["open"] and st["welcome"]["page"] == 5,
     "settle": 5, "undo": [("welcome", "close")],       # (glass: its blur is made the first time)
 }
@@ -792,7 +799,7 @@ def _clear_window(title, text):
     return ("&foot", "-o", "colors-dark.alpha=0.55", "--title", title, "sh", "-c", "printf '\\033[?25l%s' \"$0\"; exec sleep infinity", text)
 # The switcher the same way: the blurred wallpaper behind each see-through window's card
 SCENES["switcher-blur"] = {
-    "settings": {"glass": "true"},
+    "settings": dict(_GLASS),
     "do": (_to_workspace(1)
            + [_clear_window(*_STILL[0]), _on(_STILL[0][0], 1)]
            + _to_workspace(2) + [_clear_window(*_STILL[2]), _on(_STILL[2][0], 2)]
@@ -801,7 +808,7 @@ SCENES["switcher-blur"] = {
     "settle": 2, "undo": [("switcher", "cancel"), lambda st: not any(w["title"] in (_STILL[0][0], _STILL[2][0]) for w in st["windows"])],
 }
 SCENES["overview-blur"] = {
-    "settings": {"glass": "true"},
+    "settings": dict(_GLASS),
     "do": (_to_workspace(1)
            + [_clear_window(*_STILL[0]), _on(_STILL[0][0], 1)]
            + _to_workspace(2) + [_clear_window(*_STILL[2]), _on(_STILL[2][0], 2)]
@@ -824,7 +831,7 @@ SCENES["wallpaper-switcher"] = {
 
 # Last: its toast stays up a few seconds. On glass, so the glossy band shows (Gloss.qml)
 SCENES["notification-glass"] = {
-    "settings": {"glass": "true", "notificationSeconds": "30"},
+    "settings": {**_GLASS, "notificationSeconds": "30"},
     "do": [("!notify-send", "-a", "Tests", "Backup finished", "1,204 files copied to the external drive")],
     # (exactly this one: every scene starts with the notifications cleared)
     "wait": lambda st: st["notifications"]["history"] == 1, "settle": 5,     # (glass: its blur is made the first time)
@@ -837,7 +844,7 @@ SCENES["notification-glass"] = {
 # The dock magnified under the pointer, on glass, with whole icons (tiles behind them): Slate's
 # tiles above the dock keep the dock's glass behind their frosting (DockBacking.qml)
 SCENES["dock-magnified-glass"] = {
-    "settings": {"glass": "true", "iconFill": "false"},
+    "settings": {**_GLASS, "iconFill": "false"},
     # (the Apps button: the slot most lifted, with its neighbours part way)
     "do": [("test", "dockHover", 0)],
     "wait": lambda st: True, "settle": 5,       # (glass: its blur is made the first time)
@@ -976,10 +983,11 @@ _SLATE_IPC = 'qs -p "$SLATE_DIR" ipc call '
 _CALL = ('call() { out=$(' + _SLATE_IPC + '"$@" 2>&1); s=$?; [ -n "$out" ] && echo "$* : $out"; '
          'case "$out" in "Target not found."|"Function not found.") return 1 ;; esac; return $s; }; ')
 SCENES["bar-arranging-glass"] = {
-    "do": [("!sh", "-c", _CALL + "call config set glass true & a=$!; call bar edit start & b=$!; "
+    "settings": dict(_GLASS_PARTS),
+    "do": [("!sh", "-c", _CALL + "call config set glassOpacity 0.5 & a=$!; call bar edit start & b=$!; "
             "wait $a || exit 1; wait $b")],
     "wait": lambda st: st["bar"]["arranging"] and st["bar"]["editor"], "settle": 5,     # (glass: its blur is made the first time)
-    "undo": [("bar", "edit", "done"), ("config", "set", "glass", "false")],
+    "undo": [("bar", "edit", "done"), ("config", "set", "glassOpacity", "1")],
 }
 
 # Quick Look (QuickLook.qml): a text file and a picture, each as itself, and a file it can only
@@ -1004,7 +1012,7 @@ SCENES["quicklook-details"] = {"do": [("!sh", "-c", _LOOK_OTHER)], "settle": 1.2
 
 # Accessibility: High contrast (surfaces darker, text brighter, a clear edge on each, no glass) and
 # Largest text (Slate's text 30% bigger, its icons and layout as they are), where most is shown
-_HC = {"highContrast": "true", "glass": "true"}
+_HC = {"highContrast": "true", **_GLASS}
 _BIG = {"textScale": "1.3"}
 SCENES["a11y-contrast-settings"] = dict(SCENES["settings-accessibility"], settings=_HC)
 SCENES["a11y-contrast-control"] = dict(SCENES["panel-control"], settings=dict(SCENES["panel-control"].get("settings", {}), **_HC))

@@ -392,45 +392,48 @@ Column {
         }
     }
     GroupLabel { text: "Glass" }
+    // (no switch: the sliders decide. At 100% Opacity it's flat, solid; lower, the surfaces turn
+    // see-through, blurred behind. The menu bar, its panels, the dock, notifications, the
+    // launcher and Nova each have an opacity of their own on their pages, following this one
+    // until set; Gloss is its own, on any surface)
     Group {
-        ToggleSetting {
-            label: "Glass"
-            detail: "The bar, dock, panels, menus, the launcher and Settings turn see-through, with what's behind them blurred"
-            key: "glass"
-            needsMet: !Config.s.reduceTransparency && !Config.s.highContrast
-            needs: Config.s.highContrast ? "Needs High contrast to be off" : "Needs Reduce transparency to be off"
-            needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
-        }
-        Separator { visible: Config.s.glass }
         SettingRow {
-            visible: Config.s.glass
             label: "Opacity"
             settingKey: "glassOpacity"
-            detail: "How much of their color the surfaces keep: lower is clearer glass"
-            ValueSlider { per: 100; from: 30; to: 95; stepSize: 5; suffix: "%"; value: Math.round(Config.s.glassOpacity * 100); onMoved: v => Config.s.glassOpacity = v / 100 }
+            detail: "How much of their color the bar, dock, panels, menus, the launcher and Settings keep. 100% is solid; lower turns them see-through, with what's behind blurred"
+            needsMet: Config.glassAllowed
+            needs: Config.s.highContrast ? "Needs High contrast to be off" : Config.gameMode ? "Needs Game mode to be off" : "Needs Reduce transparency to be off"
+            needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
+            ValueSlider { per: 100; from: 30; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.glassOpacity * 100); onMoved: v => Config.s.glassOpacity = v / 100 }
         }
-        Separator { visible: Config.s.glass }
+        Separator {}
         SettingRow {
-            visible: Config.s.glass
+            needsMet: Config.anyGlass
+            needs: "Needs an opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Opacity"
             label: "Blur"
             settingKey: "glassBlur"
-            detail: Config.s.glassBlur > 0 ? "How strongly what's behind is blurred (Hyprland's blur, so see-through windows use it too)"
+            detail: Config.s.glassBlur > 0 ? "How strongly what's behind see-through surfaces is blurred (Hyprland's blur, so see-through windows use it too)"
                 : "Hyprland's own blur (size " + Config.hyprBlur.size + "); drag to make it stronger or softer"
             ValueSlider { from: 0; to: 20; stepSize: 1; value: Config.s.glassBlur; onMoved: v => Config.s.glassBlur = v }
         }
-        Separator { visible: Config.s.glass }
+        Separator {}
         SettingRow {
-            visible: Config.s.glass
             label: "Gloss"
             settingKey: "glassGloss"
-            detail: "A glossy sheen on the bar's containers, hover highlights and tooltips. 0% for none"
+            detail: "A glossy sheen on the bar's containers, app icons, hover highlights and tooltips, solid or see-through. 0% for none"
+            needsMet: Config.glassAllowed
+            needs: Config.s.highContrast ? "Needs High contrast to be off" : Config.gameMode ? "Needs Game mode to be off" : "Needs Reduce transparency to be off"
+            needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
             // (the setting runs 0 to 2; the slider shows that as 0–100%, so 50% is the sheen as
             // Slate first had it at full, and 100% twice that)
             ValueSlider { per: 50; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.glossAmount * 50); onMoved: v => Config.s.glassGloss = v / 50 }
         }
-        Separator { visible: Config.s.glass }
+        Separator {}
         SettingRow {
-            visible: Config.s.glass
+            needsMet: Config.glassGloss
+            needs: "Needs Gloss above 0%"
+            needsPage: "appearance"; needsLabel: "Gloss"
             label: "Gloss color"
             settingKey: "glassGlossTint"
             detail: "How much color the sheen takes from what it's on: the wallpaper's color on glass, a selection's own. 0% for plain white"

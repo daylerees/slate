@@ -38,10 +38,10 @@ PanelWindow {
     // than other glass (a quarter of the way from Glass → Opacity to solid), so the bar reads as a steady
     // band whatever the wallpaper does behind it
     // (and clearer still by Settings → Menu Bar → Background opacity: Config.barGlassOpacity)
-    readonly property color barBackground: !Config.glass ? barColor
+    readonly property color barBackground: !Config.barSeeThrough ? Config.palette.base
         : (c => Qt.rgba(c.r, c.g, c.b, Config.barGlassOpacityUsual + (1 - Config.barGlassOpacityUsual) * bar.arrangeLook))(Config.palette.glassBase)
     // In light mode a shade deeper than other fields, to stand out from the tinted bar
-    readonly property color capsuleColor: Config.raised(Config.palette.capsule)
+    readonly property color capsuleColor: Config.raised(Config.palette.capsule, Config.barSeeThrough)
     // On the bar itself, a container with an opacity chosen (Settings → Menu Bar → Glass) is
     // drawn solid, and the whole of it faded to that (Capsule, below; Settings' cards and the arranging panel's chips keep
     // capsuleColor as it is)
@@ -53,7 +53,7 @@ PanelWindow {
     readonly property color errorColor: Config.palette.danger
     // With glass: a translucent line in the dim text colour (light in dark mode, dark in light
     // mode, tinted toward the wallpaper), which stays visible whatever's behind the bar
-    readonly property color separatorColor: Config.glass ? withAlpha(dimColor, 0.35)
+    readonly property color separatorColor: Config.barSeeThrough ? withAlpha(dimColor, 0.35)
                                                            : Config.palette.quiet
     // The bar's own right-click menu, pointing at the bar from just off it where it was
     // clicked (x, y on the screen, in Slate's units). The test hook opens it this way too, so
@@ -302,7 +302,7 @@ PanelWindow {
     // How far in from a container's edge the hover and pressed fills stop: inside the bright line
     // round it with glass (Gloss: 1 px, 2 in light mode, with its darker outer line), which they
     // covered; flush without glass, where there's no line
-    readonly property real fillInset: Config.glass ? (Config.s.lightMode ? 2 : 1) : 0
+    readonly property real fillInset: Config.barSeeThrough ? (Config.s.lightMode ? 2 : 1) : 0
     readonly property real pressStrength: 1
     // With more than one screen, the bars on screens without focus are dimmed
     readonly property bool dimmed: Quickshell.screens.length > 1 && !!screen
@@ -490,7 +490,7 @@ PanelWindow {
             // (ticked while on, as the menus' other switches are)
             { label: "Do Not Disturb", icon: bar.notifs && bar.notifs.quiet ? 0xEA5E : 0, run: () => { if (bar.notifs) bar.notifs.setQuiet(!bar.notifs.quiet); } },
             { label: "Night Light", icon: Config.s.nightLight ? 0xEA5E : 0, run: call(["nightlight", "toggle"]) },
-            { label: "Glass", icon: Config.s.glass ? 0xEA5E : 0, run: () => { Config.s.glass = !Config.s.glass; } },
+            { label: "Glass", icon: Config.glass ? 0xEA5E : 0, run: () => Config.toggleGlass() },
             { separator: true },
             { label: Updates.available ? "Update to " + Updates.latest : "Check for updates", icon: 0xEA96, run: call(["settings", "page", "updates"]) },
             { label: "Restart Slate", icon: 0xEB13, run: () => Config.restartSlate() },
@@ -1964,9 +1964,9 @@ PanelWindow {
         // does the fading. Both for the active window's icon, which goes with its title)
         property bool over: capReach.hovered
         property bool fades: true
-        readonly property bool lifted: over && Config.glass
-        readonly property bool own: !Config.barArranging && (lifted || Config.glass)
-        color: own || (Config.barArranging && Config.glass) ? bar.capsuleSolid : bar.capsuleColor
+        readonly property bool lifted: over && Config.barSeeThrough
+        readonly property bool own: !Config.barArranging && (lifted || Config.barSeeThrough)
+        color: own || (Config.barArranging && Config.barSeeThrough) ? bar.capsuleSolid : bar.capsuleColor
         opacity: !own || !fades ? 1 : lifted ? Config.barItemHoverOpacity : Config.barItemOpacity
         // (each part fades by itself rather than the container as one picture: drawn that way,
         // through a layer, a container showed nothing at all)

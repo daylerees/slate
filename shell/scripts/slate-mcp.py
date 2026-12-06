@@ -165,7 +165,9 @@ def tilde(path):
 
 # Kept for earlier versions of Slate, or Slate's own notes: not settings anyone changes
 HIDDEN = {"lightMode", "welcomeShown", "volumeSound", "notificationSound", "clickSound", "swishSound",
-          "welcomeSound", "goodbyeSound", "soundEffectsVolume"}
+          "welcomeSound", "goodbyeSound", "soundEffectsVolume",
+          # (the old Glass switch and its migration's mark: Config.qml)
+          "glass", "glassBySliders"}
 # Where you are: Slate keeps it to itself
 PRIVATE = {"locationName", "latitude", "longitude"}
 # Folders and files: shown without the home folder's name
@@ -1102,7 +1104,7 @@ RANGES = {
     "overviewCardWidth": (480, 1000), "overviewGridSize": (2, 9),
     "notificationSeconds": (2, 15), "notificationMaxToasts": (1, 8),
     "screensaverSlideSeconds": (10, 300),
-    "glassOpacity": (0.3, 0.95), "glassBlur": (0, 20), "glassGlossTint": (0, 1), "glassGloss": (0, 2),
+    "glassOpacity": (0.3, 1), "glassBlur": (0, 20), "glassGlossTint": (0, 1), "glassGloss": (0, 2),
     "blurPasses": (0, 4), "idleScreenOffMinutes": (0, 240),
     "hotCornerDelay": (0, 1500),
 }
@@ -1132,7 +1134,7 @@ SWITCHES = {
     "launcherRecent", "launcherFuzzy", "launcherWindows", "launcherActions", "launcherToggles",
     "launcherFiles", "launcherConvert", "launcherEmoji", "launcherWeb", "switcherPreviews",
     "switcherAppIcons", "workspaceSwitchName", "wrapWorkspaces", "overviewAppIcons",
-    "overviewPreviews", "screensaverClock", "glass", "fastBlur", "idleRespectInhibitors",
+    "overviewPreviews", "screensaverClock", "fastBlur", "idleRespectInhibitors",
     "touchpadGestures",
     "autoBrightness", "sharpX11Apps",
 }

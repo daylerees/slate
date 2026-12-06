@@ -136,7 +136,7 @@ PanelWindow {
     // How rounded the icons' corners are (Settings → Icons → App icons), for the dock's own corners
     readonly property real iconCorner: Config.iconCornerFor(base)
     readonly property int hideDelay: 700     // ms after the pointer leaves
-    readonly property color bgColor: Config.surface(Config.palette.base)      // same as the top bar
+    readonly property color bgColor: Config.dockSeeThrough ? Config.surface(Config.palette.base) : Config.palette.base      // same as the top bar
     // What's drawn on the dock's own buttons (the Apps bars, the Downloads and bin symbols, the
     // media controls) is laid out once, at the size of a fully magnified tile, and scaled to
     // the tile as it grows and shrinks. Sized afresh at every step instead, a symbol's size
@@ -1056,7 +1056,7 @@ PanelWindow {
             height: removeRow.implicitHeight + 10
             radius: Config.corner(7)
             // The warning red over the dock's own colour (solid without glass)
-            color: Qt.tint(win.bgColor, Qt.rgba(warn.r, warn.g, warn.b, Config.glass ? 0.32 : 0.22))
+            color: Qt.tint(win.bgColor, Qt.rgba(warn.r, warn.g, warn.b, Config.dockSeeThrough ? 0.32 : 0.22))
             border.width: 1
             border.color: Qt.rgba(warn.r, warn.g, warn.b, 0.7)
             Gloss { radius: parent.radius }
@@ -1880,12 +1880,12 @@ PanelWindow {
                 // Without glass: the theme's own shades (Config.tint: light or dark, and the
                 // wallpaper's tint), a slot a shade off the dock with an edge past the tiles'.
                 // With glass: frosted, like the tiles
-                color: Config.glass ? Qt.rgba(win.textColor.r, win.textColor.g, win.textColor.b, 0.07) : Config.palette.plate
+                color: Config.dockSeeThrough ? Qt.rgba(win.textColor.r, win.textColor.g, win.textColor.b, 0.07) : Config.palette.plate
                 // The edge: solid on glass, dashed when flat (edgeColor, drawn below)
-                readonly property color edgeColor: Config.glass ? Qt.rgba(win.textColor.r, win.textColor.g, win.textColor.b, 0.3) : Config.palette.plateEdge
-                border.width: Config.glass ? 1.5 : 0
+                readonly property color edgeColor: Config.dockSeeThrough ? Qt.rgba(win.textColor.r, win.textColor.g, win.textColor.b, 0.3) : Config.palette.plateEdge
+                border.width: Config.dockSeeThrough ? 1.5 : 0
                 border.color: edgeColor
-                Dashes { visible: !Config.glass; colour: dragGap.edgeColor; line: 1.5 }
+                Dashes { visible: !Config.dockSeeThrough; colour: dragGap.edgeColor; line: 1.5 }
                 // A faint "drop here", in the edge's colour
                 Text {
                     id: dropGlyph
@@ -1959,13 +1959,13 @@ PanelWindow {
                     // Along a bottom or top dock: a rectangle, the album art at its start and the
                     // controls beside it (the one under the pointer brighter)
                     DockBacking {
-                        visible: win.mediaWide > 1 && Config.glass
+                        visible: win.mediaWide > 1 && Config.dockSeeThrough
                         tileHeight: win.base * mediaCell.s
                         radius: Config.corner(mediaWideTile.corner)
                         dockTop: bg.y - row.y; color: win.dockColor
                     }
                     DockBacking {
-                        visible: win.mediaWide === 1 && Config.glass
+                        visible: win.mediaWide === 1 && Config.dockSeeThrough
                         dockTop: bg.y - row.y; color: win.dockColor; radius: Config.iconCornerFor(width)
                     }
                     Item {
@@ -2264,7 +2264,7 @@ PanelWindow {
                         }
 
                         DockBacking {
-                            visible: cell.isApp && !Config.s.iconFill && Config.s.iconShape !== "original" && Config.glass
+                            visible: cell.isApp && !Config.s.iconFill && Config.s.iconShape !== "original" && Config.dockSeeThrough
                             tileWidth: cell.width; lift: cell.bounce * win.base * 0.4
                             dockTop: bg.y - row.y; color: win.dockColor; radius: Config.iconCornerFor(width)
                         }
@@ -2412,7 +2412,7 @@ PanelWindow {
             // App name above the icon under the pointer (Tooltip.qml: the look every tooltip shares)
             Tooltip {
                 id: label
-                shadowed: !Config.glass || !Config.s.dockBlur     // (see Tooltip: the dock blurs behind any shadow)
+                shadowed: !Config.dockSeeThrough || !Config.s.dockBlur     // (see Tooltip: the dock blurs behind any shadow)
                 readonly property string says: win.hoveredIndex >= 0 && win.hoveredIndex === win.launcherIndex ? "Apps"
                     : win.downloadsShown && win.hoveredIndex === win.downloadsIndex ? "Downloads"
                     : win.drinkShown && win.hoveredIndex === win.drinkIndex

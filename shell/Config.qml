@@ -127,7 +127,7 @@ Singleton {
         readonly property color mint:       root.tint("#9ed6a6")      // Nova's own green, with Colorful on
         readonly property color glassBase:  root.tint(root.s.lightMode ? "#0f1216" : "#0c0e12")      // behind glass: the bar's and panels' see-through base
         readonly property color capsule:    root.tint(root.s.lightMode ? "#262c35" : "#1d222a")      // the bar's containers
-        readonly property color dockTile:   root.tint(!root.glass && !root.s.lightMode ? "#29303a" : "#1d222a")      // an app's tile in the dock
+        readonly property color dockTile:   root.tint(!root.dockSeeThrough && !root.s.lightMode ? "#29303a" : "#1d222a")      // an app's tile in the dock
     }
     // The muted hover of something destructive (Remove, Clear, Delete, Force Quit…): the same,
     // in the red such things are written in, so pointing at one says what it will do
@@ -624,6 +624,19 @@ Singleton {
             s.dockPreviews = false;
             s.dockPreviewDelay = defaults.dockPreviewDelay;
         }
+        // Glass by its sliders, with no switch: settings from when Glass was a switch, with it
+        // off, look as they did (every opacity solid, no sheen); with it on, keep their sliders
+        // (Migration, kept until 2027-06)
+        if (!s.glassBySliders && !isLoginScreen) {
+            if (saved !== "" && !s.glass) {
+                s.glassOpacity = 1; s.glassGloss = 0;
+                for (const k of ["barOpacity", "barPanelOpacity", "dockOpacity", "launcherOpacity", "assistantOpacity",
+                                 "notificationOpacity", "notificationHoverOpacity"]) s[k] = -1;
+            } else if (saved !== "" && s.glassOpacity >= 1) {
+                s.glassOpacity = 0.95;          // (the most solid the switch allowed)
+            }
+            s.glassBySliders = true;
+        }
         loadColourCache();
         Qt.callLater(separateBarAndDock);
         // (Slate's sounds, below. Not on the login screen, which has no sounds/ and stays silent)
@@ -644,14 +657,23 @@ Singleton {
         "Liquid Glass": {
             themeMode: "dark", colourStyle: "colourful", accentFromWallpaper: true, accentBoldness: 0.5, accent: "#8fb3e8",
             toneFromWallpaper: true, toneBoldness: 0.5,
-            glass: true, glassOpacity: 0.7, glassBlur: 10, glassGloss: 1, glassGlossTint: 1, folderColour: "auto" },
+            glassOpacity: 0.7, glassBlur: 10, glassGloss: 1, glassGlossTint: 1, folderColour: "auto",
+            barOpacity: -1, barPanelOpacity: -1, dockOpacity: -1, launcherOpacity: -1, assistantOpacity: -1, notificationOpacity: -1, notificationHoverOpacity: -1 },
         "Metro Flat": {
             themeMode: "dark", colourStyle: "colourful", accentFromWallpaper: true, accentBoldness: 0.4, accent: "#8fb3e8",
             toneFromWallpaper: true, toneBoldness: 0.5,
-            glass: false, glassOpacity: 0.7, glassBlur: 10, glassGloss: 1, glassGlossTint: 1, folderColour: "auto" }
+            glassOpacity: 1, glassBlur: 10, glassGloss: 0, glassGlossTint: 1, folderColour: "auto",
+            barOpacity: -1, barPanelOpacity: -1, dockOpacity: -1, launcherOpacity: -1, assistantOpacity: -1, notificationOpacity: -1, notificationHoverOpacity: -1 }
     })
     // One of them for its look alone: the theme (dark, light or auto) and the accent stay as
     // they are (the Welcome window, where those are chosen on the page before)
+    // Glass on or off at a click (the control center's tile, the bar's menu): off is Appearance's
+    // Opacity at 100%, solid; on again is the opacity it had before (70% if it never had one)
+    property real glassWas: 0.7
+    function toggleGlass() {
+        if (s.glassOpacity < 1) { glassWas = s.glassOpacity; s.glassOpacity = 1; }
+        else s.glassOpacity = glassWas;
+    }
     function applyLook(name) {
         const p = lookPresets[name];
         if (!p) return;
@@ -865,7 +887,7 @@ Singleton {
             // again when its opacity changes; then switched on or off
             + glassRules
             + `SLATE_GLASS_V = 3`
-            + (glass && s.glassBlur > 0 ? `; hl.config({ decoration = { blur = { size = ${Math.round(s.glassBlur)} } } })` : "")
+            + (anyGlass && s.glassBlur > 0 ? `; hl.config({ decoration = { blur = { size = ${Math.round(s.glassBlur)} } } })` : "")
             // Rounded UI elements off: windows are square too. (Put back to the config's own
             // rounding, 10, only if Slate was what squared them)
             + (s.roundedElements ? `; if SLATE_SQUARED then SLATE_SQUARED = nil; hl.config({ decoration = { rounding = SLATE_ROUNDING or 10 } }) end`
@@ -897,21 +919,21 @@ Singleton {
     // dragged): waiting with the rest left the blur a step behind the surface, gone or wrong
     // for a moment
     readonly property string glassRules: ""
-        + glassRule("SLATE_GLASS", "^slate-(bar-editor|bar-label|dock-previews|picker|switcher|tray-menu|desktop-menu|confirm|polkit|share-picker|osd|welcome|quicklook)$", glassCut)
-        + glassRule("SLATE_GLASS_DOCK", "^slate-dock$", dockGlassCut, s.dockBlur)
-        + glassRule("SLATE_GLASS_BAR", "^slate-bar$", barGlassCut, s.barBlur && !barArranging)
+        + glassRule("SLATE_GLASS", "^slate-(bar-editor|bar-label|dock-previews|picker|switcher|tray-menu|desktop-menu|confirm|polkit|share-picker|osd|welcome|quicklook)$", glassCut, glass)
+        + glassRule("SLATE_GLASS_DOCK", "^slate-dock$", dockGlassCut, dockSeeThrough && s.dockBlur)
+        + glassRule("SLATE_GLASS_BAR", "^slate-bar$", barGlassCut, barSeeThrough && s.barBlur && !barArranging)
         // (the panels that come out of the bar: an opacity and a blur of their own too)
-        + glassRule("SLATE_GLASS_PANEL", "^slate-popout$", panelGlassCut, s.barPanelBlur)
+        + glassRule("SLATE_GLASS_PANEL", "^slate-popout$", panelGlassCut, panelSeeThrough && s.barPanelBlur)
         // (notifications as they pop up: the same again, Settings → Notifications → Glass)
-        + glassRule("SLATE_GLASS_TOAST", "^slate-notifications$", toastGlassCut, s.notificationBlur)
+        + glassRule("SLATE_GLASS_TOAST", "^slate-notifications$", toastGlassCut, toastSeeThrough && s.notificationBlur)
         // (the launcher: Settings → Launcher → Glass)
-        + glassRule("SLATE_GLASS_LAUNCHER", "^slate-launcher$", launcherGlassCut, s.launcherBlur)
+        + glassRule("SLATE_GLASS_LAUNCHER", "^slate-launcher$", launcherGlassCut, launcherSeeThrough && s.launcherBlur)
         // (Nova's window, a real window: blurred behind as every window is, unless Settings →
         // Assistant → Glass's blur is off. Its old layer's rule, named for Nova's old name,
         // Chalk, is let go in a Hyprland that still has it: Migration, kept until 2027-06)
         + `if SLATE_GLASS_CHALK then SLATE_GLASS_CHALK:set_enabled(false); SLATE_GLASS_CHALK = nil end; `
         + `if not SLATE_NOVA_NO_BLUR then SLATE_NOVA_NO_BLUR = hl.window_rule({ name = "slate-nova-no-blur", match = { class = "^(slate-settings)$", title = "^(${novaTitle})$" }, no_blur = true }) end; `
-        + `SLATE_NOVA_NO_BLUR:set_enabled(${glass && s.assistantBlur ? "false" : "true"}); `
+        + `SLATE_NOVA_NO_BLUR:set_enabled(${assistantSeeThrough && s.assistantBlur ? "false" : "true"}); `
     onGlassRulesChanged: if (!glassPush.running) glassPush.start()
     Timer { id: glassPush; interval: 16; onTriggered: Quickshell.execDetached(["hyprctl", "eval", root.glassRules]) }
     Timer {
@@ -934,7 +956,7 @@ Singleton {
     }
     property bool hyprPushHeld: false
     // What hyprSettings sets about the blur, and what it was when the blur was last read
-    readonly property string blurInputs: [glass && s.glassBlur > 0 ? Math.round(s.glassBlur) : 0, s.fastBlur, s.blurPasses > 0 ? Math.round(s.blurPasses) : 0, gameMode].join()
+    readonly property string blurInputs: [anyGlass && s.glassBlur > 0 ? Math.round(s.glassBlur) : 0, s.fastBlur, s.blurPasses > 0 ? Math.round(s.blurPasses) : 0, gameMode].join()
     property string blurReadFor: ""
     property int testBlurReads: 0       // (tests: how many times Hyprland's blur was read)
     // Test mode: Slate's settings on their way to Hyprland (busy: a push or a reading back of
@@ -1846,11 +1868,25 @@ Singleton {
     onReduceTransparencyChanged: if (!reduceTransparency) reloadHyprland()
     function setGameMode(on) { s.gameMode = on; }
 
-    // ---- Glass (Settings → Appearance → Glass; off by default) ---------------------------
-    // Surfaces (bar, dock, panels, Settings, the launcher, menus…) turn see-through, and
-    // Hyprland blurs what's behind them (a layer rule, pushed with the other settings). Off in
-    // game mode: always draw with this, not s.glass
-    readonly property bool glass: s.glass && !gameMode && !s.reduceTransparency && !s.highContrast
+    // ---- Glass, by its sliders (Settings → Appearance → Glass) ----------------------------
+    // No switch: each surface is see-through when its opacity is below 100% (Appearance's
+    // Opacity for most; the menu bar, its panels, the dock, notifications, the launcher and Nova
+    // have their own, which follow Appearance's until set), with Hyprland blurring what's behind
+    // it (a layer rule each, pushed with the other settings) where its Blur is on. The sheen is
+    // the Gloss slider's alone. None of it in game mode, with Reduce transparency or High
+    // contrast. `glass` is the general surfaces' (Settings, menus, pickers…): draw with it, or a
+    // part's own (barSeeThrough…), never with the sliders' values
+    readonly property bool glassAllowed: !gameMode && !s.reduceTransparency && !s.highContrast
+    readonly property bool glass: glassAllowed && glassOpacity < 1
+    readonly property bool barSeeThrough: glassAllowed && barGlassOpacityUsual < 1
+    readonly property bool panelSeeThrough: glassAllowed && panelGlassOpacity < 1
+    readonly property bool dockSeeThrough: glassAllowed && dockGlassOpacity < 1
+    readonly property bool toastSeeThrough: glassAllowed && toastGlassLow < 1
+    readonly property bool launcherSeeThrough: glassAllowed && launcherGlassOpacity < 1
+    readonly property bool assistantSeeThrough: glassAllowed && assistantGlassOpacity < 1
+    // (anything at all see-through: Hyprland's blur size is set for it)
+    readonly property bool anyGlass: glass || barSeeThrough || panelSeeThrough || dockSeeThrough || toastSeeThrough
+        || launcherSeeThrough || assistantSeeThrough
 
     // ---- Shared by the bars and the screensaver ------------------------------------------
     // Tray apps that only have a menu (Ayatana indicators): found once, by the main bar (Bar.qml),
@@ -1878,7 +1914,7 @@ Singleton {
     readonly property real animScale: gameMode || s.reduceMotion || s.animations === "off" ? 0 : s.animations === "fast" ? 0.5 : 1
     readonly property bool animate: animScale > 0
     function ms(t) { return Math.round(Number(t) * animScale); }
-    readonly property real glassOpacity: Math.max(0.3, Math.min(0.95, s.glassOpacity))
+    readonly property real glassOpacity: Math.max(0.3, Math.min(1, s.glassOpacity))
     // A surface's colour: as it is, or see-through with glass
     function surface(c) { return glass ? Qt.rgba(c.r, c.g, c.b, c.a * glassOpacity) : c; }
     // Opacity sliders (Settings → Dock, → Menu Bar) are plain opacity: 0 is clear, 1 is solid.
@@ -1888,11 +1924,11 @@ Singleton {
     // below). And the tiles on it (its icons' and its buttons'): solid unless turned down
     // (with its blur on, never quite clear: Hyprland blurs nothing behind nothing, so 0% is
     // drawn at 1%, enough for the blur to stay. The slider still says 0)
-    readonly property real dockGlassOpacity: s.dockOpacity < 0 ? glassOpacity * 0.8 : Math.max(s.dockBlur ? 0.01 : 0, Math.min(1, s.dockOpacity))
-    function dockSurface(c) { return glass ? Qt.rgba(c.r, c.g, c.b, c.a * dockGlassOpacity) : c; }
+    readonly property real dockGlassOpacity: s.dockOpacity < 0 ? (glassOpacity < 1 ? glassOpacity * 0.8 : 1) : Math.max(s.dockBlur ? 0.01 : 0, Math.min(1, s.dockOpacity))
+    function dockSurface(c) { return dockSeeThrough ? Qt.rgba(c.r, c.g, c.b, c.a * dockGlassOpacity) : c; }
     // ...and what's on them: the icons, and the foreground of the dock's own buttons
-    readonly property real dockIconOpacity: glass ? Math.max(0, Math.min(1, s.dockIconOpacity)) : 1
-    readonly property real dockTileOpacity: glass ? Math.max(0, Math.min(1, s.dockTileOpacity)) : 1
+    readonly property real dockIconOpacity: dockSeeThrough ? Math.max(0, Math.min(1, s.dockIconOpacity)) : 1
+    readonly property real dockTileOpacity: dockSeeThrough ? Math.max(0, Math.min(1, s.dockTileOpacity)) : 1
     // Where Hyprland starts blurring behind the dock: from next to nothing, whatever its
     // opacity. One rule that never changes: nothing fainter than the dock in its window needs
     // keeping clear of the blur, and remaking the rule as a slider moved made the blur blink
@@ -1910,15 +1946,15 @@ Singleton {
     // text, highlight and the lines between things. And to Hover opacity while the pointer's
     // over it. Each its own: neither follows the other. (Below 0, from before they had a
     // number to start at: 1)
-    readonly property real barItemOpacity: !glass || s.barItemOpacity < 0 ? 1 : Math.min(1, s.barItemOpacity)
-    readonly property real barItemHoverOpacity: !glass || s.barItemHoverOpacity < 0 ? 1 : Math.min(1, s.barItemHoverOpacity)
+    readonly property real barItemOpacity: !barSeeThrough || s.barItemOpacity < 0 ? 1 : Math.min(1, s.barItemOpacity)
+    readonly property real barItemHoverOpacity: !barSeeThrough || s.barItemHoverOpacity < 0 ? 1 : Math.min(1, s.barItemHoverOpacity)
     // For a glass surface of opacity o, the two numbers every one of them needs (the bar, its
     // panels, notifications, the launcher): where Hyprland starts blurring behind it (a clear
     // surface, under a quarter, next to none; from there in a few wide steps, as each step remakes
     // Hyprland's rule and blinks the blur), and how much of Slate's shadow it keeps under it
     // without that being blurred too (all of it without glass or blur)
     function ownGlassCut(o) { return o < 0.25 ? 0.005 : Math.min(glassCut, Math.floor(o * 0.85 * 10) / 10); }
-    function ownShadowShare(o, blur) { return !glass || !blur ? 1 : Math.min(1, Math.max(0, o - 0.25) / Math.max(0.01, shadowStrength)); }
+    function ownShadowShare(o, blur) { return !glassAllowed || o >= 1 || !blur ? 1 : Math.min(1, Math.max(0, o - 0.25) / Math.max(0.01, shadowStrength)); }
     // Where Hyprland starts blurring behind the bar. Its window also holds its shadow, which
     // has to stay fainter than this or it's blurred too: so a clear bar (under a quarter) has
     // next to no threshold and no shadow, and from there both rise with it, the threshold in
@@ -1931,6 +1967,8 @@ Singleton {
     // With their blur off the slider covers only the solid end: its 0% is 80% opacity, its 100%
     // solid. Clearer than that with nothing blurred behind, a panel couldn't be read
     readonly property real panelGlassOpacity: {
+        // (not set, below 0: Appearance's Opacity)
+        if (s.barPanelOpacity < 0) return glassOpacity;
         const o = Math.max(0, Math.min(1, s.barPanelOpacity));
         return s.barPanelBlur ? Math.max(0.01, o) : 0.8 + 0.2 * o;
     }
@@ -1942,15 +1980,17 @@ Singleton {
     readonly property real launcherGlassOpacity: ownGlassOpacity(s.launcherOpacity, s.launcherBlur)
     readonly property real launcherGlassCut: ownGlassCut(launcherGlassOpacity)
     readonly property real launcherShadowShare: ownShadowShare(launcherGlassOpacity, s.launcherBlur)
-    function launcherSurface(c) { return glass ? Qt.rgba(c.r, c.g, c.b, c.a * launcherGlassOpacity) : c; }
+    function launcherSurface(c) { return launcherSeeThrough ? Qt.rgba(c.r, c.g, c.b, c.a * launcherGlassOpacity) : c; }
     readonly property real assistantGlassOpacity: ownGlassOpacity(s.assistantOpacity, s.assistantBlur)
-    function assistantSurface(c) { return glass ? Qt.rgba(c.r, c.g, c.b, c.a * assistantGlassOpacity) : c; }
+    function assistantSurface(c) { return assistantSeeThrough ? Qt.rgba(c.r, c.g, c.b, c.a * assistantGlassOpacity) : c; }
     // Notifications as they pop up: a background opacity of their own with glass, another while
     // the pointer's on one (to read it by), a blur rule and a shadow kept under it, as the
     // panels' are (Settings → Notifications → Glass)
-    readonly property real toastGlassOpacity: Math.max(s.notificationBlur ? 0.01 : 0, Math.min(1, s.notificationOpacity))
-    readonly property real toastGlassHoverOpacity: Math.max(s.notificationBlur ? 0.01 : 0, Math.min(1, s.notificationHoverOpacity))
-    function toastSurface(c, hovered) { return glass ? Qt.rgba(c.r, c.g, c.b, hovered ? toastGlassHoverOpacity : toastGlassOpacity) : c; }
+    // (not set, below 0: Appearance's Opacity, and while hovered a little more solid than that)
+    readonly property real toastGlassOpacity: s.notificationOpacity < 0 ? glassOpacity : Math.max(s.notificationBlur ? 0.01 : 0, Math.min(1, s.notificationOpacity))
+    readonly property real toastGlassHoverOpacity: s.notificationHoverOpacity < 0 ? toastGlassOpacity + (1 - toastGlassOpacity) * 0.5
+        : Math.max(s.notificationBlur ? 0.01 : 0, Math.min(1, s.notificationHoverOpacity))
+    function toastSurface(c, hovered) { return toastSeeThrough ? Qt.rgba(c.r, c.g, c.b, hovered ? toastGlassHoverOpacity : toastGlassOpacity) : c; }
     // (blur from under whichever of the two is clearer, so it's there for both)
     readonly property real toastGlassLow: Math.min(toastGlassOpacity, toastGlassHoverOpacity)
     readonly property real toastGlassCut: ownGlassCut(toastGlassLow)
@@ -1960,23 +2000,24 @@ Singleton {
     // always just under where Hyprland starts blurring behind the bar (barGlassCut, which can be
     // lower than the bar's own opacity suggests): over it, Hyprland blurred behind the darkest
     // part of the shadow, a hard-edged band of blurred window under the bar
-    readonly property real barShadowShare: !glass || !s.barBlur || barArranging ? 1
+    readonly property real barShadowShare: !barSeeThrough || !s.barBlur || barArranging ? 1
         : Math.min(1, Math.max(0, Math.min(barGlassOpacity - 0.25, barGlassCut - 0.04)) / Math.max(0.01, shadowStrength))
     // Hyprland's rule that blurs behind the layers named `match`, where they're more solid than
     // `cut` (Lua, for hyprPush): kept in the global `v`, with what it was made for beside it.
     // `wanted` false: made, but off (the dock with its Blur switched off)
-    function glassRule(v, match, cut, wanted) {
+    function glassRule(v, match, cut, on) {
         // (the number after the cut: put up by one whenever a rule here changes what it matches,
         // so a Hyprland that's still running remakes it)
         const c = cut.toFixed(3), made = `"${c} 9"`;
         return `if ${v} and ${v}_ALPHA ~= ${made} then ${v}:set_enabled(false); ${v} = nil end; `
             + `if not ${v} then ${v}_ALPHA = ${made}; ${v} = hl.layer_rule({ name = "${v.toLowerCase().replace(/_/g, "-")}-${Math.round(cut * 1000)}", `
-            + `match = { namespace = "${match}" }, blur = true, ignore_alpha = ${c} }) end; ${v}:set_enabled(${glass && wanted !== false ? "true" : "false"}); `;
+            + `match = { namespace = "${match}" }, blur = true, ignore_alpha = ${c} }) end; ${v}:set_enabled(${on ? "true" : "false"}); `;
     }
     // Cards, capsules and fields on a surface: with glass, a soft frosted layer rather than
     // solid grey (so the glass shows through them too)
-    function raised(c) {
-        if (!glass) return c;
+    // (`on`: whether the surface it's on is see-through; Appearance's glass if not said)
+    function raised(c, on) {
+        if (!(on === undefined ? glass : on)) return c;
         // White, with a hint of the wallpaper's colour (Glass → Gloss colour), like the sheen
         const w = wallpaperAccent ? Qt.color(wallpaperAccent) : null;
         const k = w ? glossTint : 0;
@@ -1992,7 +2033,7 @@ Singleton {
     // setting once, and made too little difference to keep): draw it with `glass`
     // Gloss: a sheen on the bar's containers, hover highlights and tooltips (Gloss.qml)
     readonly property real glossAmount: Math.max(0, Math.min(2, Number(s.glassGloss)))
-    readonly property bool glassGloss: glass && glossAmount > 0
+    readonly property bool glassGloss: glassAllowed && glossAmount > 0
     readonly property real glossTint: Math.max(0, Math.min(1, Number(s.glassGlossTint)))
     // A window border's sheen, as Hyprland draws one with glass and gloss (HyprlandLook): seven
     // colours spread evenly along a 45° gradient from the top left, a bright catch fading within
@@ -2051,9 +2092,9 @@ Singleton {
     // Glass's blur size put back to Hyprland's own (glass off, or "Hyprland's own" picked):
     // reload Hyprland's config so its value comes back
     property bool blurOverridden: false
-    readonly property bool blurOverride: (s.glass && s.glassBlur > 0) || s.blurPasses > 0
+    readonly property bool blurOverride: (anyGlass && s.glassBlur > 0) || s.blurPasses > 0
     // Which: a blur size or passes going back to Hyprland's own needs a reload
-    readonly property string blurOverrideKey: (s.glass && s.glassBlur > 0 ? "size" : "") + (s.blurPasses > 0 ? "passes" : "")
+    readonly property string blurOverrideKey: (anyGlass && s.glassBlur > 0 ? "size" : "") + (s.blurPasses > 0 ? "passes" : "")
     property string blurOverriddenKey: ""
     onBlurOverrideKeyChanged: {
         const was = blurOverriddenKey, now = blurOverrideKey;

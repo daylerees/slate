@@ -392,7 +392,7 @@ FloatingWindow {
         datetime: ["dateFormat", "weekStart", "temperatureUnit"],
         general: ["clipboardHistory", "nightLightTemperature", "nightLightSchedule", "nightLightFrom", "nightLightTo"],
         appearance: ["themeMode", "lightMode", "appsLightDark", "colourStyle", "accentFromWallpaper", "accentBoldness", "accent", "toneFromWallpaper", "tone", "toneBoldness", "roundedScreenCorners", "roundedElements",
-            "animations", "glass", "glassOpacity", "glassBlur", "glassGloss", "glassGlossTint", "fastBlur", "blurPasses", "shadows", "shadowDarkness", "shadowSoftness", "shadowSpread", "shadowDistance", "shadowDirection", "fontFamily", "codeFontFamily", "codeFontInApps", "uiScale"],
+            "animations", "glassOpacity", "glassBlur", "glassGloss", "glassGlossTint", "fastBlur", "blurPasses", "shadows", "shadowDarkness", "shadowSoftness", "shadowSpread", "shadowDistance", "shadowDirection", "fontFamily", "codeFontFamily", "codeFontInApps", "uiScale"],
         wallpaper: ["wallpaperFolder", "wallpaperChange", "wallpaperHideSmall", "wallpaperMinSize", "wallpaperShowSlate"],
         icons: ["iconTheme", "folderColour", "iconShape", "iconFill", "iconTileColour", "tintIcons", "iconTintStrength"],
         bar: ["barPosition", "barLayout", "barControlIcon", "barOverflow", "barStay", "barBlur", "barOpacity", "barPanelBlur", "barPanelOpacity", "barItemOpacity", "barItemHoverOpacity", "barAutoHide", "barShowControl", "barShowClock", "barShowApps", "barShowSpaces", "barShowAssistant", "barShowWorkspaces", "barShowWorkspaceName", "barShowWindowMode", "barShowTitle", "barShowTitleIcon",
@@ -592,7 +592,8 @@ FloatingWindow {
     // Slate Default: the same settings the other presets set (and light or dark), at Slate's
     // defaults, read from Config.defaultOf so it never falls out of step with them
     readonly property var presetKeys: ["themeMode", "lightMode", "colourStyle", "accentFromWallpaper", "accentBoldness", "accent",
-        "toneFromWallpaper", "toneBoldness", "glass", "glassOpacity", "glassBlur", "glassGloss", "glassGlossTint", "folderColour"]
+        "toneFromWallpaper", "toneBoldness", "glassOpacity", "glassBlur", "glassGloss", "glassGlossTint", "folderColour",
+        "barOpacity", "barPanelOpacity", "dockOpacity", "launcherOpacity", "assistantOpacity", "notificationOpacity", "notificationHoverOpacity"]
     readonly property var themePresets: [
         { name: "Slate Default", settings: presetKeys.reduce((o, k) => { const d = Config.defaultOf(k); if (d !== undefined) o[k] = d; return o; }, {}) },
         { name: "Liquid Glass", settings: Config.lookPresets["Liquid Glass"] },

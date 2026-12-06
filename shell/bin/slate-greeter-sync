@@ -165,7 +165,7 @@ write() {  # write <name in DEST>  (contents on stdin; left alone when it's the 
 LOOK="accent accentFromWallpaper accentBoldness lightMode themeMode toneFromWallpaper tone toneBoldness colourStyle uiScale
       roundedScreenCorners roundedElements shadows shadowDarkness shadowSoftness shadowSpread shadowDistance
       shadowDirection animations fontFamily cursorTheme cursorSize lockScreenPowerMenu
-      glass glassOpacity glassBlur glassGlossTint glassGloss fastBlur blurPasses"
+      glass glassBySliders glassOpacity glassBlur glassGlossTint glassGloss fastBlur blurPasses"
 look() {   # look <settings.json>: just those, as JSON
     python3 -c 'import json, sys
 s = json.load(open(sys.argv[1]))

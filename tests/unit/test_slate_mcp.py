@@ -92,7 +92,7 @@ elif a[:2] == ["bar", "arrangement"]:
 print(out)
 """
 
-SETTINGS = {"keyset": "slate", "glass": True, "dockIconSize": 32, "accent": "#8fb3e8", "themeMode": "",
+SETTINGS = {"keyset": "slate", "fastBlur": True, "dockIconSize": 32, "accent": "#8fb3e8", "themeMode": "",
             "lightMode": False, "gameMode": False, "nightLight": True, "windowMode": "tiling",
             "uiScale": 1.25, "latitude": 51.5, "longitude": -0.12, "locationName": "London",
             "wallpaperShowSlate": True, "wallpaperFolder": "", "wallpaper": "", "startupApps": "",
@@ -121,8 +121,8 @@ READS = (["config", "get"], ["assistant", "status"], ["notifications", "dndGet"]
          ["timers", "state"])
 # Arguments each tool accepts, for the tests that call every one
 ARGS = {
-    "settings_search": {"query": "glass"}, "settings_get": {"key": "glass"},
-    "settings_set": {"key": "glass", "value": False}, "settings_show": {"key": "glass"},
+    "settings_search": {"query": "fastBlur"}, "settings_get": {"key": "fastBlur"},
+    "settings_set": {"key": "fastBlur", "value": False}, "settings_show": {"key": "fastBlur"},
     "look_apply": {"name": "Metro Flat"}, "panel_open": {"name": "control"}, "timer": {"action": "start"}, "bar_arrange": {"alwaysStay": ["clock", "power"]}, "app_open": {"id": "com.example.Editor"},
     "window_focus": {"address": "0xa1"}, "window_move": {"address": "0xa1", "workspace": 2},
     "window_state": {"address": "0xa1", "state": "float"}, "workspace_go": {"id": 2},
@@ -320,7 +320,7 @@ class OldProtocol(Base):
     def test_a_session(self):
         out = self.talk(self.init(), {"jsonrpc": "2.0", "method": "notifications/initialized"},
                         request("ping", mid=1, meta=None), request("tools/list", mid=2, meta=None),
-                        call("settings_get", {"key": "glass"}, mid=3, meta=None),
+                        call("settings_get", {"key": "fastBlur"}, mid=3, meta=None),
                         {"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": 3}},
                         request("resources/list", mid=4, meta=None))
         self.assertEqual([m["id"] for m in out], [0, 1, 2, 3, 4], "a notification was answered, or a request wasn't")
@@ -399,10 +399,10 @@ class NewProtocol(Base):
     def test_unknown_method_and_tool(self):
         out = self.talk(request("prompts/list", mid=1), call("shell", {"command": "ls"}, mid=2),
                         call("settings_get", {}, mid=3), call("settings_get", {"key": 3}, mid=4),
-                        call("status", {"extra": 1}, mid=5), call("settings_search", {"query": "glass", "limit": True}, mid=6),
+                        call("status", {"extra": 1}, mid=5), call("settings_search", {"query": "fastBlur", "limit": True}, mid=6),
                         request("tools/call", {"name": "status", "arguments": []}, mid=7),
                         call("workspace_go", {"id": "1)"}, mid=8), call("workspace_go", {"id": 0}, mid=9),
-                        call("panel_open", {"name": "nope"}, mid=10), call("settings_set", {"key": "glass", "value": [1]}, mid=11))
+                        call("panel_open", {"name": "nope"}, mid=10), call("settings_set", {"key": "fastBlur", "value": [1]}, mid=11))
         self.assertEqual([m["error"]["code"] for m in out], [-32601] + [-32602] * 10)
         self.assertEqual(self.dispatched(), [])
 
@@ -663,7 +663,7 @@ class Starting(Base):
         bin/slate (a shell script that works out its own folder first) isn't run at all."""
         self.s.add("dirname")          # what bin/slate runs first: a call to it means that script ran
         self.s.env.pop("SLATE_COMMAND", None)
-        self.tool("settings_get", {"key": "glass"})
+        self.tool("settings_get", {"key": "fastBlur"})
         with open(os.path.join(self.s.dir, "qs.calls")) as f:
             argv = [json.loads(l) for l in f if l.strip()]
         self.assertTrue(argv)
@@ -675,7 +675,7 @@ class Starting(Base):
     def test_slate_command_is_still_used(self):
         """A SLATE_COMMAND (the tests', or an install that wants its own) is run as it is."""
         self.s.add("dirname")
-        self.tool("settings_get", {"key": "glass"}, env=dict(self.s.env, SLATE_COMMAND=SLATE))
+        self.tool("settings_get", {"key": "fastBlur"}, env=dict(self.s.env, SLATE_COMMAND=SLATE))
         self.assertTrue(self.qs_calls("config", "get"))
         self.assertTrue(self.s.calls("dirname"), "bin/slate wasn't the one that ran")
 
@@ -951,18 +951,18 @@ class Gate(Base):
     def test_ask_before_changing_anything(self):
         """With the switch on, a change asks too, and a no leaves the setting alone."""
         self.put_state(askChanges=True)
-        got, err = self.tool("settings_set", {"key": "glass", "value": False})
+        got, err = self.tool("settings_set", {"key": "fastBlur", "value": False})
         self.assertFalse(err)
         q, = self.asked()
-        self.assertEqual(q["title"], "Change Glass to off?")
+        self.assertEqual(q["title"], "Change Fast blur to off?")
         self.assertEqual(q["body"], "Your assistant (TestAgent) is asking to change this setting. You can change it "
                                     "back at any time in Settings → Appearance.")
-        self.assertIs(self.setting("glass"), False)
+        self.assertIs(self.setting("fastBlur"), False)
         self.state["answer"] = "no"
         self.put_state()
-        text, err = self.tool("settings_set", {"key": "glass", "value": True})
+        text, err = self.tool("settings_set", {"key": "fastBlur", "value": True})
         self.assertTrue(err)
-        self.assertIs(self.setting("glass"), False)
+        self.assertIs(self.setting("fastBlur"), False)
         # Looking never asks
         self.tool("windows_list")
         self.assertEqual(len(self.asked()), 2)
@@ -1084,7 +1084,7 @@ class Changes(Base):
                 ("do_not_disturb", {"on": True}, ["notifications", "dnd", "true"]),
                 ("lock_screen", {}, ["lock", "lock"]),
                 ("screensaver_start", {}, ["screensaver", "start"]),
-                ("settings_show", {"key": "glass"}, ["settings", "find", "appearance", "Glass"]),
+                ("settings_show", {"key": "fastBlur"}, ["settings", "find", "appearance", "Fast blur"]),
                 ("settings_show", {"key": "themeMode"}, ["settings", "page", "appearance"]),
                 ("settings_show", {"page": "wifi"}, ["settings", "page", "wifi"])):
             with self.subTest(name + " " + json.dumps(args)[:40]):
@@ -1173,11 +1173,10 @@ class SettingsTools(Base):
         return [s["key"] for s in self.search(query, **kw)["settings"]]
 
     def test_get(self):
-        g, err = self.tool("settings_get", {"key": "glass"})
+        g, err = self.tool("settings_get", {"key": "fastBlur"})
         self.assertFalse(err)
         self.assertEqual((g["key"], g["name"], g["where"], g["type"], g["default"], g["value"]),
-                         ("glass", "Glass", "Settings → Appearance", "on or off", False, True))
-        self.assertIn("see-through", g["about"])
+                         ("fastBlur", "Fast blur", "Settings → Appearance", "on or off", True, True))
         d = self.tool("settings_get", {"key": "dockIconSize"})[0]
         self.assertEqual((d["name"], d["where"], d["default"], d["value"]), ("Icon size", "Settings → Dock", 40, 32.0))
         self.assertEqual(self.tool("settings_get", {"key": "uiScale"})[0]["value"], 1.25)
@@ -1208,7 +1207,7 @@ class SettingsTools(Base):
         self.assertEqual(self.tool("settings_get", {"key": "screenshotFolder"})[0]["value"], "~/Shots")
 
     def test_search(self):
-        self.assertEqual(self.keys("glass")[0], "glass")
+        self.assertEqual(self.keys("fastBlur")[0], "fastBlur")
         self.assertEqual(self.keys("dpi"), ["uiScale"], "found by a curated search word")
         self.assertEqual(self.keys("dock size")[0], "dockIconSize")
         self.assertEqual(self.keys("dark mode")[0], "themeMode")
@@ -1216,7 +1215,7 @@ class SettingsTools(Base):
         self.assertIn("nightLightTemperature", self.keys("kelvin"), "found by its comment in SettingsData.qml")
         self.assertIn("gameMode", self.keys("game mode"))
         self.assertIn("windowMode", self.keys("window mode"))
-        hit = self.search("glass")["settings"][0]
+        hit = self.search("fastBlur")["settings"][0]
         self.assertEqual(hit["value"], True)
         self.assertEqual(self.search("zzzz"), {"settings": [], "note": "Slate has no setting that matches. Try another word for it."})
 
@@ -1232,7 +1231,7 @@ class SettingsTools(Base):
     def test_set(self):
         """Each kind of value is checked, converted and set with exactly one `config set`."""
         for key, value, sent, before, now in (
-                ("glass", False, "false", True, False), ("barClockSeconds", "on", "true", False, True),
+                ("fastBlur", False, "false", True, False), ("barClockSeconds", "on", "true", False, True),
                 ("launcherColumns", 8, "8", 6, 8), ("launcherColumns", "4", "4", 8, 4), ("launcherColumns", 5.0, "5", 4, 5),
                 ("glassOpacity", 0.8, "0.8", 0.5, 0.8), ("dockIconSize", 48, "48", 32, 48),
                 ("iconShape", "circle", "circle", "tile", "circle"), ("accent", "#AA33cc", "#AA33cc", "#8fb3e8", "#AA33cc"),
@@ -1255,10 +1254,10 @@ class SettingsTools(Base):
         self.assertEqual(self.asked(), [], "a change asked although nobody wanted that")
         log = self.activity()
         self.assertEqual((log[0]["tool"], log[0]["tier"], log[0]["outcome"], log[0]["before"], log[0]["args"]),
-                         ("settings_set", "change", "done", True, {"key": "glass", "value": False}))
+                         ("settings_set", "change", "done", True, {"key": "fastBlur", "value": False}))
 
     def test_set_the_same(self):
-        got, err = self.tool("settings_set", {"key": "glass", "value": True})
+        got, err = self.tool("settings_set", {"key": "fastBlur", "value": True})
         self.assertFalse(err)
         self.assertIn("already", got["note"])
         self.assertEqual(self.qs_calls("config", "set"), [])
@@ -1274,10 +1273,10 @@ class SettingsTools(Base):
 
     def test_set_wrong_values(self):
         for key, value, says in (
-                ("glass", "maybe", "on or off"), ("glass", 3, "on or off"),
+                ("fastBlur", "maybe", "on or off"), ("fastBlur", 3, "on or off"),
                 ("launcherColumns", "lots", "takes a number"), ("launcherColumns", 4.5, "whole number"),
                 ("launcherColumns", 99, "takes 3 to 10"), ("launcherColumns", True, "takes a number"),
-                ("dockIconSize", 5000, "takes 28 to 64"), ("glassOpacity", 0, "takes 0.3 to 0.95"),
+                ("dockIconSize", 5000, "takes 28 to 64"), ("glassOpacity", 0, "takes 0.3 to 1"),
                 ("iconShape", "star", "tile, squircle, circle, square, original"), ("iconShape", 3, "takes text"),
                 ("accent", "red; rm", "a color like #8fb3e8"), ("accent", "#12345", "a color like"),
                 ("themeMode", "", "dark, light, auto"), ("nope", 1, "settings_search"), ("lightMode", True, "settings_search")):
@@ -1338,7 +1337,7 @@ class SettingsTools(Base):
         """An on/off setting the server hasn't been told about (not in SWITCHES) can't be
         changed, as a number without a range can't."""
         mcp = self.module()
-        self.assertTrue(mcp.settable({"key": "glass", "type": "bool"}))
+        self.assertTrue(mcp.settable({"key": "fastBlur", "type": "bool"}))
         self.assertFalse(mcp.settable({"key": "aSwitchFromLater", "type": "bool"}))
         self.assertFalse(mcp.settable({"key": "aNumberFromLater", "type": "int"}))
         self.assertFalse(mcp.settable({"key": "someTextFromLater", "type": "string"}))
@@ -1624,16 +1623,16 @@ class WhatItDid(Base):
         return [json.loads(c[2]) for c in self.qs_calls("assistant", "did")]
 
     def test_changes_and_questions(self):
-        self.talk(call("settings_search", mid=1), call("settings_set", {"key": "glass", "value": False}, mid=2),
+        self.talk(call("settings_search", mid=1), call("settings_set", {"key": "fastBlur", "value": False}, mid=2),
                   call("window_close", {"address": "0xa1"}, mid=3), call("lock_screen", mid=4), env=self.RUN)
         self.assertEqual([(d["run"], d["id"], d["text"], d["state"]) for d in self.did()],
-                         [("r1", 2, "Turn Glass off", "done"), ("r1", 3, "Close Editor", "asking"), ("r1", 3, "Close Editor", "done"),
+                         [("r1", 2, "Turn Fast blur off", "done"), ("r1", 3, "Close Editor", "asking"), ("r1", 3, "Close Editor", "done"),
                           ("r1", 4, "Lock the screen", "done")], "looking isn't listed; everything else is, by Slate's name for it")
 
     def test_a_setting_says_what_it_was(self):
         """A setting changed carries its key, the value before and the value it was given, for
         the window's Undo; nothing else does, and nor does a change that wasn't made."""
-        self.talk(call("settings_set", {"key": "glass", "value": False}, mid=1),
+        self.talk(call("settings_set", {"key": "fastBlur", "value": False}, mid=1),
                   call("settings_set", {"key": "dockIconSize", "value": 48}, mid=2),
                   call("settings_set", {"key": "iconShape", "value": "tile"}, mid=3),
                   call("settings_set", {"key": "assistantEnabled", "value": False}, mid=4),
@@ -1641,7 +1640,7 @@ class WhatItDid(Base):
                   call("window_close", {"address": "0xa1"}, mid=6), env=self.RUN)
         rows = {d["id"]: d for d in self.did() if d["state"] != "asking"}
         self.assertEqual({k: rows[1][k] for k in ("key", "before", "after", "state")},
-                         {"key": "glass", "before": True, "after": False, "state": "done"})
+                         {"key": "fastBlur", "before": True, "after": False, "state": "done"})
         self.assertEqual((rows[2]["key"], rows[2]["before"], rows[2]["after"]), ("dockIconSize", 32, 48))
         for i in (3, 4, 5, 6):          # already so, Slate's own, refused, not a setting
             with self.subTest(i):
@@ -1661,7 +1660,7 @@ class WhatItDid(Base):
         self.assertEqual([(d["text"], d["state"]) for d in self.did()], [("Shut down", "asking"), ("Shut down", "declined")])
 
     def test_only_in_a_run(self):
-        self.tool("settings_set", {"key": "glass", "value": False})
+        self.tool("settings_set", {"key": "fastBlur", "value": False})
         self.assertEqual(self.did(), [])
 
     def test_hostile_names_are_cleaned(self):

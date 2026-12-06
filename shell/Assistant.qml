@@ -34,7 +34,7 @@ Scope {
     // ---- Look: the launcher's ------------------------------------------------
     // (at its own opacity with glass: Settings → Assistant → Glass)
     readonly property color barColor: Config.assistantSurface(Config.palette.base)
-    readonly property color fieldColor: Config.raised(Config.palette.card)
+    readonly property color fieldColor: Config.raised(Config.palette.card, Config.assistantSeeThrough)
     // Nova's side of the conversation: a touch of its own colour over the field's
     readonly property color replyColor: Qt.tint(fieldColor, Qt.rgba(Config.pageColour("assistant").r, Config.pageColour("assistant").g, Config.pageColour("assistant").b, 0.10))
     readonly property color textColor: Config.palette.text
@@ -1287,7 +1287,7 @@ Scope {
         property bool primary: false
         property int icon: 0
         signal pressed()
-        readonly property color control: Config.raised(Config.palette.control)
+        readonly property color control: Config.raised(Config.palette.control, Config.assistantSeeThrough)
         readonly property color fg: primary ? root.accentText : root.textColor
         width: pillRow.implicitWidth + 28; height: 32; radius: Config.corner(8)
         color: primary ? Config.accentFor(pillHover.hovered) : "transparent"

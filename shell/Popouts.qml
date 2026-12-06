@@ -347,7 +347,7 @@ PanelWindow {
     // ---- Look --------------------------------------------------------------
     // The bar's own colour, so a panel is of a piece with the bar it comes out of, at an opacity
     // and with a blur of its own (Settings → Menu Bar → Glass → Panel opacity, Panel blur)
-    readonly property color bg: !Config.glass ? bar.barColor
+    readonly property color bg: !Config.panelSeeThrough ? Config.palette.base
         : (c => Qt.rgba(c.r, c.g, c.b, Config.panelGlassOpacity))(Config.palette.glassBase)
     readonly property color card: bar.capsuleColor
     readonly property color text: bar.textColor
@@ -521,7 +521,7 @@ PanelWindow {
         }
     }
     // (how far that shadow reaches, and how dark it is against the bar)
-    readonly property bool barShadeOn: Config.glass && !Config.gameMode
+    readonly property bool barShadeOn: Config.panelSeeThrough
     readonly property real barShade: 9
     readonly property color barShadeColour: Config.shade(Math.min(0.42, Config.shadowStrength * 0.8))
 

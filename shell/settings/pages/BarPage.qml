@@ -55,19 +55,22 @@ Column {
             key: "barTrayMono"
         }
     }
-    // (only with glass on: Appearance → Glass)
-    GroupLabel { visible: Config.s.glass; text: "Glass" }
+    // (see-through by these, whatever Appearance → Glass → Opacity is: each follows it until set)
+    GroupLabel { text: "Glass" }
     Group {
-        visible: Config.s.glass
         ToggleSetting {
             label: "Blur"
             detail: "What's behind the bar is blurred, like frosted glass. Off, you see straight through it"
             key: "barBlur"
+            needsMet: Config.barSeeThrough
+            needs: "Needs Background opacity below 100%"
+            needsPage: "bar"; needsLabel: "Background opacity"
         }
         Separator {}
         SettingRow {
             label: "Background opacity"
             settingKey: "barOpacity"
+            defaultText: "Appearance's opacity"
             detail: "How solid the bar's background is: 100% can't be seen through, lower is clearer"
             ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.barOpacity < 0 ? Config.barGlassOpacity : Config.s.barOpacity) * 100); onMoved: v => Config.s.barOpacity = v / 100 }
         }
@@ -75,6 +78,9 @@ Column {
         SettingRow {
             label: "Contents opacity"
             settingKey: "barItemOpacity"
+            needsMet: Config.barSeeThrough
+            needs: "Needs Background opacity below 100%"
+            needsPage: "bar"; needsLabel: "Background opacity"
             detail: "How solid the containers on the bar are, with everything in them: their icons, text and dividers. At 0% they're gone"
             ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.barItemOpacity * 100); onMoved: v => Config.s.barItemOpacity = v / 100 }
         }
@@ -82,6 +88,9 @@ Column {
         SettingRow {
             label: "Hover opacity"
             settingKey: "barItemHoverOpacity"
+            needsMet: Config.barSeeThrough
+            needs: "Needs Background opacity below 100%"
+            needsPage: "bar"; needsLabel: "Background opacity"
             detail: "How solid a container is while the pointer's over it, with everything in it: its icons, text, highlight and dividers"
             ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.barItemHoverOpacity * 100); onMoved: v => Config.s.barItemHoverOpacity = v / 100 }
         }
@@ -90,14 +99,18 @@ Column {
             label: "Panel blur"
             detail: "What's behind the panels that open from the bar is blurred. Off, you see straight through them"
             key: "barPanelBlur"
+            needsMet: Config.panelSeeThrough
+            needs: "Needs Panel opacity below 100%"
+            needsPage: "bar"; needsLabel: "Panel opacity"
         }
         Separator {}
         SettingRow {
             label: "Panel opacity"
             settingKey: "barPanelOpacity"
+            defaultText: "Appearance's opacity"
             detail: Config.s.barPanelBlur ? "How solid the panels that open from the bar are: 100% can't be seen through, lower is clearer"
                 : "How solid the panels that open from the bar are. With their blur off they stay mostly solid, so they can be read: 0% is as clear as they go"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.s.barPanelOpacity * 100); onMoved: v => Config.s.barPanelOpacity = v / 100 }
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.barPanelOpacity < 0 ? Config.glassOpacity : Config.s.barPanelOpacity) * 100); onMoved: v => Config.s.barPanelOpacity = v / 100 }
         }
     }
 }

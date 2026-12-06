@@ -170,9 +170,9 @@ JsonAdapter {
     // older shapes: "title", a container's "tuck" item)
     property var barLayout: []
     property bool barBlur: true               // with glass: what's behind the bar is blurred (off: seen straight through it)
-    property real barOpacity: 0.75            // with glass: the bar's background, 0 clear … 1 solid
+    property real barOpacity: -1              // the bar's background, 0 clear … 1 solid; below 0: Appearance's Opacity
     property bool barPanelBlur: true          // with glass: what's behind the bar's panels is blurred
-    property real barPanelOpacity: 0.8        // with glass: the panels' background, 0 clear … 1 solid (the bar's own colour)
+    property real barPanelOpacity: -1         // the panels' background, 0 clear … 1 solid (the bar's own colour); below 0: Appearance's
     property var barOverflow: []              // the order things leave a bar that's short of room, first to go first ([] = Slate's own)
     property var barStay: ["power", "clock", "control"]   // …and the ones that never leave it
     property real barItemOpacity: 0.8         // with glass: the containers on the bar, what's in them too, 0 gone … 1 solid
@@ -263,14 +263,14 @@ JsonAdapter {
     // The launcher's and Nova's windows with glass: a blur and a background opacity of their
     // own, 0 clear … 1 solid (below 0: as Appearance's glass opacity has it)
     property bool launcherBlur: true
-    property real launcherOpacity: 0.75
+    property real launcherOpacity: -1         // below 0: Appearance's Opacity
     property bool assistantBlur: true
-    property real assistantOpacity: 0.75
+    property real assistantOpacity: -1        // below 0: Appearance's Opacity
     property bool notificationBlur: true      // with glass: what's behind a notification is blurred (off: seen straight through it)
-    property real notificationOpacity: 0.8    // with glass: a notification's background, 0 clear … 1 solid
-    property real notificationHoverOpacity: 0.8   // ...and while the pointer's on it
+    property real notificationOpacity: -1     // a notification's background, 0 clear … 1 solid; below 0: Appearance's
+    property real notificationHoverOpacity: -1    // ...and while the pointer's on it (below 0: a little more solid than that)
     property bool dockBlur: true              // with glass: what's behind the dock is blurred (off: seen straight through it)
-    property real dockOpacity: 0.6            // with glass: the dock's background, 0 clear … 1 solid
+    property real dockOpacity: -1             // the dock's background, 0 clear … 1 solid; below 0: a little clearer than Appearance's
     property real dockIconOpacity: 1.0        // with glass: its icons, and what's drawn on its buttons, 0 gone … 1 solid
     property real dockTileOpacity: 1.0        // with glass: the tiles behind its icons and its buttons, 0 gone … 1 solid
     property bool dockAutoHide: true          // hide when the workspace has windows
@@ -333,11 +333,12 @@ JsonAdapter {
     property int screensaverSlideSeconds: 20     // slideshow: each picture's time
     property bool screensaverLock: false         // waking it locks the screen
     // Glass (Settings → Appearance → Glass): see-through surfaces with Hyprland's blur behind
-    property bool glass: false
-    property real glassOpacity: 0.5           // how much of a surface's colour is kept (0.3–0.95)
+    property bool glass: false                // (old: the Glass switch, before the sliders decided. Only read by Config's migration, kept until 2027-06)
+    property bool glassBySliders: false       // (that migration's done: Config)
+    property real glassOpacity: 1             // how much of a surface's colour is kept: 0.3 … 1 (solid: flat)
     property int glassBlur: 10                // Hyprland's blur size while glass is on; 0 = Hyprland's own
     property real glassGlossTint: 1           // how much colour the sheen takes from what it's on (0 = white)
-    property real glassGloss: 1.0             // how much glossy sheen (bar containers, hover highlights, tooltips): 0 = none, up to 2. Settings shows it as 0–100%, so this default reads 50%
+    property real glassGloss: 0               // how much glossy sheen (bar containers, hover highlights, tooltips): 0 = none, up to 2. Settings shows it as 0–100%, so this default reads 50%
     // Blur (Settings → Appearance → Blur): Hyprland's blur behind see-through windows and glass
     property bool fastBlur: true              // blur only the wallpaper (Hyprland's xray): much less work
     property int blurPasses: 2                // 1–4 (2 = Medium); 0 = Hyprland's own

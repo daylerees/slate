@@ -42,7 +42,7 @@ PanelWindow {
     readonly property real dropDistance: 18   // how far the panel drops as it fades in
     // (the bar's colour, at the launcher's own opacity with glass: Settings → Launcher → Glass)
     readonly property color barColor: Config.launcherSurface(Config.palette.base)
-    readonly property color fieldColor: Config.raised(Config.palette.card)    // bar capsules
+    readonly property color fieldColor: Config.raised(Config.palette.card, Config.launcherSeeThrough)    // bar capsules
     readonly property color selectColor: Config.palette.divider
     readonly property color textColor: Config.palette.text
     readonly property color dimTextColor: Config.palette.dim
@@ -1235,7 +1235,7 @@ PanelWindow {
                     // see-through, and the accent behind would show through it
                     IconPlate {
                         anchors.fill: parent; z: -1
-                        color: row.selected && Config.glass ? Config.iconTileFor(app, Config.palette.control) : Config.iconTileFor(app, Config.iconPlateColor)
+                        color: row.selected && Config.launcherSeeThrough ? Config.iconTileFor(app, Config.palette.control) : Config.iconTileFor(app, Config.iconPlateColor)
                         Behavior on color { ColorAnimation { duration: Config.ms(row.fadeMs) } }
                     }
                     IconGloss {}                // glass: a sheen on the tile, as on the dock's icons
@@ -1276,7 +1276,7 @@ PanelWindow {
                     radius: Config.corner(9)
                     // Solid on the highlight: with glass it's see-through, and its icon would
                     // vanish into the accent behind it
-                    color: row.selected && Config.glass ? Config.palette.card : root.fieldColor
+                    color: row.selected && Config.launcherSeeThrough ? Config.palette.card : root.fieldColor
                     Behavior on color { ColorAnimation { duration: Config.ms(row.fadeMs) } }
                     border.width: 1; border.color: root.selectColor
                     Text {
@@ -1296,7 +1296,7 @@ PanelWindow {
                     visible: row.emojiTile
                     anchors.fill: tile
                     radius: Config.corner(9)
-                    color: row.selected && Config.glass ? Config.palette.card : root.fieldColor
+                    color: row.selected && Config.launcherSeeThrough ? Config.palette.card : root.fieldColor
                     border.width: 1; border.color: root.selectColor
                     Text {
                         anchors.centerIn: parent

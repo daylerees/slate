@@ -254,9 +254,10 @@ class HoverTracksThePointer(Case):
 
 class DockBackings(Case):
     def test_dock_backings_follow_glass(self):
-        """A dock tile's backing (DockBacking: the dock's glass behind a lifted tile) shows with
-        glass only: DockBacking decides that itself, and a tile that narrows it further keeps
-        `&& Config.glass`. More's once set its own `visible`, and showed a backing with glass off."""
+        """A dock tile's backing (DockBacking: the dock's glass behind a lifted tile) shows only
+        while the dock is see-through: DockBacking decides that itself, and a tile that narrows it
+        further keeps `&& Config.dockSeeThrough`. More's once set its own `visible`, and showed a
+        backing with glass off."""
         import glob, os
         for path in sorted(glob.glob(os.path.join(slate.ROOT, "shell", "*.qml"))):
             src = open(path, encoding="utf-8").read()
@@ -264,8 +265,8 @@ class DockBackings(Case):
                 with self.subTest(os.path.basename(path)):
                     vis = re.search(r"\bvisible:([^\n]*)", m.group(1))
                     if vis:
-                        self.assertRegex(vis.group(1), r"&& Config\.glass\s*$", "a DockBacking that shows without glass")
-        self.assertIn("visible: Config.glass", slate.read("shell", "DockBacking.qml"))
+                        self.assertRegex(vis.group(1), r"&& Config\.dockSeeThrough\s*$", "a DockBacking that shows without glass")
+        self.assertIn("visible: Config.dockSeeThrough", slate.read("shell", "DockBacking.qml"))
 
 
 class Tooltips(Case):
@@ -297,7 +298,7 @@ class Tooltips(Case):
         # ...except in the dock's window with its blur, where Hyprland blurs behind anything at
         # all (dockGlassCut), and the shadow's soft edge showed as a large clear frame
         dock = slate.read("shell", "Dock.qml")
-        self.assertRegex(dock, r"Tooltip \{[^}]*?shadowed: !Config\.glass \|\| !Config\.s\.dockBlur", "the dock's tooltip keeps a shadow Hyprland blurs behind")
+        self.assertRegex(dock, r"Tooltip \{[^}]*?shadowed: !Config\.dockSeeThrough \|\| !Config\.s\.dockBlur", "the dock's tooltip keeps a shadow Hyprland blurs behind")
         self.assertNotRegex(src, r"DropShadow|MultiEffect|shadowEnabled", "a shadow of its own instead of Shadow.qml")
         self.assertIn("textFormat: Text.PlainText", src, "a tooltip often shows a name another program chose")
         self.assertIn("font.family: Config.s.fontFamily", src)
