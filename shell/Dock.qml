@@ -1126,7 +1126,7 @@ PanelWindow {
         readonly property real gridCorner: 12 - 8
         // and, on the menu's dark (the shade's own colour), go deeper and taller than a
         // list's, fading the cells into the menu so they show (light mode: the usual shade)
-        readonly property real gridShadeDepth: Config.s.lightMode ? 1 : 2.4
+        readonly property real gridShadeDepth: Config.s.lightMode ? 1 : 2.1
         extra: fileGrid ? filesGrid : app && app.moreGrid ? moreGrid : null
         property var app: null
         property real alongX: 0     // where it was opened from along the dock (strip coordinates)

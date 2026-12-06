@@ -28,9 +28,9 @@ Flickable {
     Component.onDestruction: if (menu.gridFlick === grid) menu.gridFlick = null
     // (over the cells only, the scrollbar beside them left clear)
     ScrollShade { id: shadeTop; z: 3; y: grid.contentY; width: cellsGrid.width; cornerRadius: grid.menu.gridCorner
-                  height: 28; depth: grid.menu.gridShadeDepth; distance: grid.contentY }
+                  height: 40; soft: true; depth: grid.menu.gridShadeDepth; distance: grid.contentY }
     ScrollShade { id: shadeBottom; z: 3; atBottom: true; y: grid.contentY + grid.height - height; width: cellsGrid.width
-                  height: 28; depth: grid.menu.gridShadeDepth; cornerRadius: grid.menu.gridCorner
+                  height: 40; soft: true; depth: grid.menu.gridShadeDepth; cornerRadius: grid.menu.gridCorner
                   distance: grid.contentHeight - grid.height - grid.contentY }
     ThinScrollbar { id: scrollBar; z: 3; flick: grid; color: grid.dock.textColor; x: grid.width - width; y: grid.contentY; height: grid.height }
     Grid {

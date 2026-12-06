@@ -122,6 +122,14 @@ SCENES = {
     # stayed, as an empty band above the items)
     "dock-menu-after-grid": {"do": [("dock", "downloads"), ("!sleep", "1"), ("dock", "closeMenu"), ("!sleep", "1"), ("dock", "menu", "foot")],
                              "wait": lambda st: st["dock"]["menu"] == "foot", "undo": [("dock", "closeMenu")]},
+    # Downloads with more than its three rows, scrolled partway: the shades at the top and the
+    # bottom, saying there's more either way
+    "dock-downloads-scrolled": {
+        "do": [("!sh", "-c", 'mkdir -p "$HOME/Downloads" && for i in $(seq -w 1 20); do head -c 1024 /dev/zero > "$HOME/Downloads/file-$i.bin"; '
+                               'touch -d "2026-01-0${i#0} 09:00" "$HOME/Downloads/file-$i.bin" 2>/dev/null || touch -d "2026-01-05 09:${i}" "$HOME/Downloads/file-$i.bin"; done'),
+               ("!sleep", "1.5"), ("dock", "downloads"), ("!sleep", "1"), ("test", "dockGridScroll", "60")],
+        "wait": lambda st: st["dock"]["menu"] == "other", "settle": 1.2,
+        "undo": [("dock", "closeMenu"), ("!sh", "-c", 'rm -f "$HOME"/Downloads/file-*.bin')]},
     "dock-downloads": {"do": [("dock", "downloads")], "wait": lambda st: st["dock"]["menu"] == "other",
                        "undo": [("dock", "closeMenu")]},
 }
