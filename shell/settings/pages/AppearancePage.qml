@@ -247,7 +247,7 @@ Column {
         SettingRow {
             label: "Background tint from wallpaper"
             settingKey: "toneFromWallpaper"
-            detail: "The bar, panels and window backgrounds keep their brightness but take on the wallpaper's overall hue. Off: neutral slate"
+            detail: "The bar, panels and window backgrounds keep their brightness but take on the wallpaper's overall hue. Off: the tint chosen below, or neutral slate"
             Row {
                 spacing: 12
                 Rectangle {
@@ -260,13 +260,129 @@ Column {
             }
         }
         Separator {}
+        // A tint of your own, when it's not the wallpaper's: as the accent's rows above
         SettingRow {
-            needsMet: Config.s.toneFromWallpaper
-            needs: "Needs Background tint from wallpaper to be on"
+            needsMet: !Config.s.toneFromWallpaper
+            needs: "Needs Background tint from wallpaper to be off"
+            needsPage: "appearance"; needsLabel: "Background tint from wallpaper"
+            label: "Background tint"
+            settingKey: "tone"
+            detail: "The color the backgrounds lean toward. None keeps them neutral slate"
+            Row {
+                spacing: 8
+                Repeater {
+                    // ("" first: none, neutral)
+                    model: ["", "#2f4a73", "#2d625f", "#3a6243", "#6b5530", "#6b3846", "#4d3d70"]
+                    delegate: Rectangle {
+                        required property string modelData
+                        readonly property bool isTone: (Config.s.tone || "").toLowerCase() === modelData
+                        width: 24; height: 24; radius: Config.corner(12)
+                        // (as the backgrounds will look: dark and soft)
+                        color: modelData === "" ? Qt.hsla(0.6, 0.08, 0.2, 1) : Qt.hsla(Qt.lighter(modelData, 1).hslHue, 0.32, 0.22, 1)
+                        border.width: isTone ? 2 : 1
+                        border.color: isTone ? win.text : win.ring
+                        scale: toneHover.hovered ? 1.12 : 1
+                        Behavior on scale { NumberAnimation { duration: Config.ms(100) } }
+                        HoverHandler { id: toneHover }
+                        ClickTap { onTapped: Config.s.tone = parent.modelData }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: modelData === "" ? "No tint" : "Tint " + modelData
+                        activeFocusOnTab: visible && enabled
+                        Keys.onPressed: e => { if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) { Config.s.tone = modelData; e.accepted = true; } }
+                        FocusRing { round: 12 }
+                    }
+                }
+            }
+        }
+        Separator {}
+        SettingRow {
+            id: toneRow
+            needsMet: !Config.s.toneFromWallpaper
+            needs: "Needs Background tint from wallpaper to be off"
+            needsPage: "appearance"; needsLabel: "Background tint from wallpaper"
+            label: "Custom tint"
+            settingKey: "tone"
+            detail: "Slide to pick a hue, or type a hex code"
+            readonly property color current: Config.s.tone || "#2f4a73"
+            Row {
+                spacing: 12
+                Item {
+                    id: toneHue
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 200; height: 24
+                    // (a deep, soft color of that hue: only its hue and how colorful it is count)
+                    function setHue(h) {
+                        const c = Qt.hsla(Math.max(0, Math.min(0.999, h)), 0.42, 0.32, 1);
+                        const hex = v => ("0" + Math.round(v * 255).toString(16)).slice(-2);
+                        Config.s.tone = "#" + hex(c.r) + hex(c.g) + hex(c.b);
+                    }
+                    activeFocusOnTab: visible
+                    Accessible.role: Accessible.Slider
+                    Accessible.name: "Tint hue"
+                    Keys.onPressed: e => {
+                        const h = Math.max(0, toneRow.current.hslHue);
+                        if (e.key === Qt.Key_Right || e.key === Qt.Key_Up) { toneHue.setHue(h + 1 / 36); e.accepted = true; }
+                        else if (e.key === Qt.Key_Left || e.key === Qt.Key_Down) { toneHue.setHue(h - 1 / 36); e.accepted = true; }
+                    }
+                    FocusRing { round: 12 }
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width; height: 10; radius: Config.corner(5)
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0/6; color: Qt.hsla(0/6, 0.42, 0.32, 1) }
+                            GradientStop { position: 1/6; color: Qt.hsla(1/6, 0.42, 0.32, 1) }
+                            GradientStop { position: 2/6; color: Qt.hsla(2/6, 0.42, 0.32, 1) }
+                            GradientStop { position: 3/6; color: Qt.hsla(3/6, 0.42, 0.32, 1) }
+                            GradientStop { position: 4/6; color: Qt.hsla(4/6, 0.42, 0.32, 1) }
+                            GradientStop { position: 5/6; color: Qt.hsla(5/6, 0.42, 0.32, 1) }
+                            GradientStop { position: 6/6; color: Qt.hsla(0.999, 0.42, 0.32, 1) }
+                        }
+                    }
+                    Rectangle {
+                        width: 16; height: 16; radius: Config.corner(8)
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: Math.max(0, toneRow.current.hslHue) * (parent.width - width)
+                        color: toneRow.current
+                        border.width: 2; border.color: win.text
+                    }
+                    MouseArea {
+                        preventStealing: true
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        function set(mx) { toneHue.setHue(mx / width); }
+                        onPressed: m => set(m.x)
+                        onPositionChanged: m => { if (pressed) set(m.x); }
+                    }
+                }
+                TextField {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 92
+                    text: Config.s.tone
+                    hint: "None"
+                    input.maximumLength: 7
+                    input.validator: RegularExpressionValidator { regularExpression: /#?[0-9A-Fa-f]{0,6}/ }
+                    function apply() {
+                        let t = text.trim();
+                        if (t === "") { Config.s.tone = ""; return; }
+                        if (!t.startsWith("#")) t = "#" + t;
+                        if (/^#[0-9A-Fa-f]{6}$/.test(t)) Config.s.tone = t.toLowerCase();
+                        else text = Config.s.tone;
+                    }
+                    onAccepted: { apply(); input.focus = false; }
+                    onFinished: apply()
+                }
+            }
+        }
+        Separator {}
+        SettingRow {
+            // (the wallpaper's tint, or one chosen above)
+            needsMet: Config.s.toneFromWallpaper || Config.activeTone !== ""
+            needs: "Needs a background tint to be chosen"
             needsPage: "appearance"; needsLabel: "Background tint from wallpaper"
             label: "Tint boldness"
             settingKey: "toneBoldness"
-            detail: "How much of the wallpaper's color the backgrounds take, in light and dark mode. 50% is the standard amount"
+            detail: "How much of the tint's color the backgrounds take, in light and dark mode. 50% is the standard amount"
             ValueSlider {
                 per: 100
                 from: 0; to: 100; stepSize: 5; suffix: "%"

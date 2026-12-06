@@ -162,7 +162,7 @@ write() {  # write <name in DEST>  (contents on stdin; left alone when it's the 
 # Only how your desktop looks goes in, never the rest of your settings (where you are, your
 # own commands…): the login screen's folder can be read by everyone on the computer. The settings
 # it uses, by name; anything new stays out until it's added here
-LOOK="accent accentFromWallpaper accentBoldness lightMode themeMode toneFromWallpaper toneBoldness colourStyle uiScale
+LOOK="accent accentFromWallpaper accentBoldness lightMode themeMode toneFromWallpaper tone toneBoldness colourStyle uiScale
       roundedScreenCorners roundedElements shadows shadowDarkness shadowSoftness shadowSpread shadowDistance
       shadowDirection animations fontFamily cursorTheme cursorSize lockScreenPowerMenu
       glass glassOpacity glassBlur glassGlossTint glassGloss fastBlur blurPasses"

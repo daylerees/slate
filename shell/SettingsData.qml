@@ -13,6 +13,7 @@ JsonAdapter {
     property bool lightMode: false           // light variant in use (set by themeMode)
     property string themeMode: ""            // dark, light or auto (light by day); "" = from lightMode
     property bool toneFromWallpaper: true    // tint the dark UI colours from the wallpaper (on to start with)
+    property string tone: ""                 // Settings → Appearance → Background tint, when it's not the wallpaper's: a color ("" = none, neutral slate)
     property real toneBoldness: 0.8          // Settings → Appearance → Tint boldness: how much colour backgrounds take (0.5 = 1×, 1 = 2×)
     property string wallpaper: ""            // image shown on the desktop, lock screen and login screen
     property string wallpaperFolder: ""      // empty = ~/Pictures

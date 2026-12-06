@@ -154,16 +154,20 @@ Singleton {
     // Settings → Appearance → Tint boldness, as a multiplier on how much of the wallpaper's colour
     // backgrounds take: 50% is 1×, 100% is 2× (80% to start with)
     readonly property real toneBold: 2 * Math.max(0, Math.min(1, Number(s.toneBoldness ?? 0.8)))
+    // The color backgrounds are tinted toward: the wallpaper's (Background tint from wallpaper),
+    // else the one chosen in Settings → Appearance → Background tint, else none ("")
+    readonly property string activeTone: s.toneFromWallpaper ? wallpaperTone
+        : /^#[0-9a-fA-F]{6}$/.test(String(s.tone || "")) ? s.tone : ""
 
     // Every theme colour goes through tint():
     //  - Light mode flips the greys (dark backgrounds become light, light text
     //    becomes dark) and deepens coloured ones so they read on a light background.
-    //  - Background tint shifts the greys toward the wallpaper's hue, keeping
-    //    their lightness.
+    //  - Background tint shifts the greys toward the wallpaper's hue (or the one chosen:
+    //    activeTone), keeping their lightness.
     // With both off the colour comes back unchanged (the default dark slate).
     function tint(hex) {
         const light = s.lightMode;
-        const toned = s.toneFromWallpaper && wallpaperTone !== "";
+        const toned = activeTone !== "";
         // (a colour, not the text: surface() and others read its channels; from the text, glass
         // made dark-theme surfaces fully transparent unless the wallpaper tinted them)
         const c = Qt.lighter(hex, 1.0);
@@ -175,7 +179,7 @@ Singleton {
         // left no room for the wallpaper's tint to show
         if (light) l = neutral ? 1 - l - (surface ? 0.1 : 0) : Math.min(l, 0.45);
         if (toned && neutral) {
-            const t = Qt.lighter(wallpaperTone, 1.0);
+            const t = Qt.lighter(activeTone, 1.0);
             if (t.hslHue >= 0) h = t.hslHue;
             if (light && surface) {
                 // Light backgrounds: a set amount of visible colour (chroma), from how colourful
@@ -303,8 +307,8 @@ Singleton {
     // wallpaper's when Tint from wallpaper is on, Slate's own blue-grey otherwise; never
     // flipped in light mode (a shadow is dark on any background)
     readonly property color shadowColour: {
-        const toned = s.toneFromWallpaper && wallpaperTone !== "";
-        const t = Qt.lighter(toned ? wallpaperTone : "#0f1216", 1.0);
+        const toned = activeTone !== "";
+        const t = Qt.lighter(toned ? activeTone : "#0f1216", 1.0);
         const hue = t.hslHue >= 0 ? t.hslHue : 0.6;
         const sat = toned ? Math.min(0.5, Math.max(0.2, t.hslSaturation * 0.6)) : 0.25;
         return Qt.hsla(hue, sat, 0.06, 1);

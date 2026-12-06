@@ -460,3 +460,38 @@ class Accessibility(LiveCase):
         self.wait(lambda st: st["onScreenKeyboard"]["shown"], "back")
         self.config("onScreenKeyboard", "false")
         self.wait(lambda st: not st["onScreenKeyboard"]["shown"], "off")
+
+
+class BackgroundTint(LiveCase):
+    """Settings → Appearance → Background tint: with the wallpaper's tint off, a color of your own
+    tints the backgrounds (it was neutral slate or nothing), None keeps them neutral, and the
+    wallpaper's tint, while it's on, still wins."""
+
+    def hue(self, hex_):
+        import colorsys
+        r, g, b = (int(hex_[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        h, l, s = colorsys.rgb_to_hls(r, g, b)
+        return h, s
+
+    def test_a_tint_of_your_own(self):
+        for key in ("toneFromWallpaper", "tone"):
+            self.keep_setting(key)
+        self.config("toneFromWallpaper", "false")
+        self.config("tone", "")
+        neutral = self.wait(lambda st: st["look"]["tone"] == "", "no tint")["look"]["base"]
+        _, sat = self.hue(neutral)
+        self.assertLess(sat, 0.2, f"no tint, but the background {neutral} is colorful")
+        self.config("tone", "#6b3846")                    # (a rose)
+        st = self.wait(lambda st: st["look"]["tone"] == "#6b3846" and st["look"]["base"] != neutral, "the rose tint")
+        h, sat = self.hue(st["look"]["base"])
+        self.assertTrue(h > 0.85 or h < 0.05, f"the background {st['look']['base']} isn't rose (hue {h:.2f})")
+        self.assertGreater(sat, 0.05)
+        self.config("tone", "")
+        self.wait(lambda st: st["look"]["tone"] == "" and st["look"]["base"] == neutral, "None: neutral again")
+
+    def test_the_wallpapers_tint_wins_while_its_on(self):
+        for key in ("toneFromWallpaper", "tone"):
+            self.keep_setting(key)
+        self.config("tone", "#6b3846")
+        self.config("toneFromWallpaper", "true")
+        self.wait(lambda st: st["look"]["tone"] != "#6b3846", "the wallpaper's tint (or none), not the chosen one")

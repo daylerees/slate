@@ -1034,6 +1034,7 @@ VALUES = {
     "reopenApps": ["ask", "always", "never"],
     "zoomFollow": ["smooth", "center"],
     "accent": (r"#[0-9a-fA-F]{6}", "a color like #8fb3e8"),
+    "tone": (r"(#[0-9a-fA-F]{6})?", "a color like #3d5a80, or empty for none (neutral)"),
     "wallpaperMinSize": (r"\d{3,5}x\d{3,5}", "a size like 1280x720"),
     "wallpaperChange": (r"off|login|[1-9]\d{0,3}", "off, login, or a number of minutes"),
     "nightLightSchedule": ["manual", "sun", "custom"],

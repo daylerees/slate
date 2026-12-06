@@ -268,6 +268,12 @@ for _p in settings_pages():
         "settle": 1.2, "undo": [("settings", "close")],
     }
 
+# Settings → Appearance at its Background tint rows, with a tint of your own (the wallpaper's off):
+# the swatches, the custom hue, and Settings itself tinted by it
+SCENES["settings-appearance-tint"] = dict(SCENES["settings-appearance"],
+                                          settings={"toneFromWallpaper": "false", "tone": "#6b3846"},
+                                          do=[("settings", "find", "appearance", "Background tint")], settle=1.6)
+
 # Users, with pretend accounts (the tests' computer has only its own, and maybe no AccountsService)
 _PEOPLE = json.dumps({"service": "on", "me": 1000, "admin": True, "users": [
     {"uid": 1000, "username": "alex", "home": "/home/alex", "name": "Alex Morgan", "admin": True, "picture": "", "me": True, "loggedIn": True, "locked": False},
