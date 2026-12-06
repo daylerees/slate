@@ -657,12 +657,12 @@ Singleton {
         "Liquid Glass": {
             themeMode: "dark", colourStyle: "colourful", accentFromWallpaper: true, accentBoldness: 0.5, accent: "#8fb3e8",
             toneFromWallpaper: true, toneBoldness: 0.5,
-            glassOpacity: 0.7, glassBlur: 10, glassGloss: 1, glassGlossTint: 1, folderColour: "auto",
+            glassOpacity: 0.7, glassBlur: 10, glassGloss: 1, folderColour: "auto",
             barOpacity: -1, barPanelOpacity: -1, dockOpacity: -1, launcherOpacity: -1, assistantOpacity: -1, notificationOpacity: -1, notificationHoverOpacity: -1 },
         "Metro Flat": {
             themeMode: "dark", colourStyle: "colourful", accentFromWallpaper: true, accentBoldness: 0.4, accent: "#8fb3e8",
             toneFromWallpaper: true, toneBoldness: 0.5,
-            glassOpacity: 1, glassBlur: 10, glassGloss: 0, glassGlossTint: 1, folderColour: "auto",
+            glassOpacity: 1, glassBlur: 10, glassGloss: 0, folderColour: "auto",
             barOpacity: -1, barPanelOpacity: -1, dockOpacity: -1, launcherOpacity: -1, assistantOpacity: -1, notificationOpacity: -1, notificationHoverOpacity: -1 }
     })
     // One of them for its look alone: the theme (dark, light or auto) and the accent stay as
@@ -2038,7 +2038,9 @@ Singleton {
     // Gloss: a sheen on the bar's containers, hover highlights and tooltips (Gloss.qml)
     readonly property real glossAmount: Math.max(0, Math.min(2, Number(s.glassGloss)))
     readonly property bool glassGloss: glassAllowed && glossAmount > 0
-    readonly property real glossTint: Math.max(0, Math.min(1, Number(s.glassGlossTint)))
+    // How much colour the sheen takes from what it's on: all of it (Gloss colour was a slider
+    // once, at 100% to start with; a saved glassGlossTint is no longer read)
+    readonly property real glossTint: 1
     // A window border's sheen, as Hyprland draws one with glass and gloss (HyprlandLook): seven
     // colours spread evenly along a 45° gradient from the top left, a bright catch fading within
     // the first sixth or so into the colour itself, a touch deeper at the far corner (how strong

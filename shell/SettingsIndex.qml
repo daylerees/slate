@@ -107,7 +107,6 @@ Singleton {
         ["Glass", "appearance", "glass glassy liquid frosted translucent transparent see-through blur acrylic"],
         ["Blur", "appearance", "glass blur strength frosted"],
         ["Gloss", "appearance", "glass glossy sheen shiny highlight"],
-        ["Gloss color", "appearance", "glass gloss tint hue color wallpaper sheen colour"],
         ["Fast blur", "appearance", "blur performance smooth lag xray wallpaper"],
         ["Blur quality", "appearance", "blur passes smooth performance"],
         ["Assistant", "assistant", "assistant ai agent agents claude chatgpt codex gemini copilot mcp server tools nova opencode goose antigravity ollama local model offline"],

@@ -429,16 +429,6 @@ Column {
             // Slate first had it at full, and 100% twice that)
             ValueSlider { per: 50; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.glossAmount * 50); onMoved: v => Config.s.glassGloss = v / 50 }
         }
-        Separator {}
-        SettingRow {
-            needsMet: Config.glassGloss
-            needs: "Needs Gloss above 0%"
-            needsPage: "appearance"; needsLabel: "Gloss"
-            label: "Gloss color"
-            settingKey: "glassGlossTint"
-            detail: "How much color the sheen takes from what it's on: the wallpaper's color on glass, a selection's own. 0% for plain white"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.glossTint * 100); onMoved: v => Config.s.glassGlossTint = v / 100 }
-        }
     }
     GroupLabel { text: "Blur" }
     Group {
