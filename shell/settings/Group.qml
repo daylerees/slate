@@ -9,7 +9,7 @@ Rectangle {
     height: groupCol.implicitHeight + 8
     radius: Config.corner(12)
     color: win.card
-    Gloss { radius: parent.radius }   // glass: a sheen, as on the bar's containers
+    // (no sheen: Settings' cards stay plain with any Gloss, the author's call, 2026-12-06)
     ContrastEdge { radius: parent.radius }   // high contrast: a clear edge
     Column { id: groupCol; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 4 } }
 }

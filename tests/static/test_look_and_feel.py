@@ -253,6 +253,11 @@ class HoverTracksThePointer(Case):
 
 
 class DockBackings(Case):
+    def test_settings_cards_have_no_sheen(self):
+        """Settings' group cards stay plain with any Gloss (the author's call, 2026-12-06): no
+        Gloss in settings/Group.qml, whatever the sliders say."""
+        self.assertNotRegex(slate.read("shell", "settings", "Group.qml"), r"(?m)^\s*(Icon)?Gloss\s*\{", "a sheen on Settings' cards")
+
     def test_dock_backings_follow_glass(self):
         """A dock tile's backing (DockBacking: the dock's glass behind a lifted tile) shows only
         while the dock is see-through: DockBacking decides that itself, and a tile that narrows it
