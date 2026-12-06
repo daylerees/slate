@@ -631,9 +631,17 @@ Singleton {
             if (saved !== "" && !s.glass) {
                 s.glassOpacity = 1; s.glassGloss = 0;
                 for (const k of ["barOpacity", "barPanelOpacity", "dockOpacity", "launcherOpacity", "assistantOpacity",
-                                 "notificationOpacity", "notificationHoverOpacity"]) s[k] = -1;
-            } else if (saved !== "" && s.glassOpacity >= 1) {
-                s.glassOpacity = 0.95;          // (the most solid the switch allowed)
+                                 "notificationOpacity"]) s[k] = 1;
+                s.notificationHoverOpacity = -1;
+            } else if (saved !== "") {
+                // (with it on: an opacity that followed Appearance's, below 0, becomes the number
+                // it showed, as the parts no longer follow it)
+                const g = Math.max(0.3, Math.min(0.95, s.glassOpacity));
+                if (s.barOpacity < 0) s.barOpacity = s.lightMode ? g : g + (1 - g) * 0.25;
+                if (s.dockOpacity < 0) s.dockOpacity = g * 0.8;
+                if (s.launcherOpacity < 0) s.launcherOpacity = g;
+                if (s.assistantOpacity < 0) s.assistantOpacity = g;
+                s.glassOpacity = g;
             }
             s.glassBySliders = true;
         }
@@ -658,12 +666,12 @@ Singleton {
             themeMode: "dark", colourStyle: "colourful", accentFromWallpaper: true, accentBoldness: 0.5, accent: "#8fb3e8",
             toneFromWallpaper: true, toneBoldness: 0.8,
             glassOpacity: 0.7, glassBlur: 10, glassGloss: 1, folderColour: "auto",
-            barOpacity: -1, barPanelOpacity: -1, dockOpacity: -1, launcherOpacity: -1, assistantOpacity: -1, notificationOpacity: -1, notificationHoverOpacity: -1 },
+            barOpacity: 0.75, barPanelOpacity: 0.8, dockOpacity: 0.6, launcherOpacity: 0.75, assistantOpacity: 0.75, notificationOpacity: 0.8, notificationHoverOpacity: 0.8 },
         "Metro Flat": {
             themeMode: "dark", colourStyle: "colourful", accentFromWallpaper: true, accentBoldness: 0.4, accent: "#8fb3e8",
             toneFromWallpaper: true, toneBoldness: 0.8,
             glassOpacity: 1, glassBlur: 10, glassGloss: 0, folderColour: "auto",
-            barOpacity: -1, barPanelOpacity: -1, dockOpacity: -1, launcherOpacity: -1, assistantOpacity: -1, notificationOpacity: -1, notificationHoverOpacity: -1 }
+            barOpacity: 1, barPanelOpacity: 1, dockOpacity: 1, launcherOpacity: 1, assistantOpacity: 1, notificationOpacity: 1, notificationHoverOpacity: -1 }
     })
     // One of them for its look alone: the theme (dark, light or auto) and the accent stay as
     // they are (the Welcome window, where those are chosen on the page before)
@@ -1875,7 +1883,7 @@ Singleton {
     // ---- Glass, by its sliders (Settings → Appearance → Glass) ----------------------------
     // No switch: each surface is see-through when its opacity is below 100% (Appearance's
     // Opacity for most; the menu bar, its panels, the dock, notifications, the launcher and Nova
-    // have their own, which follow Appearance's until set), with Hyprland blurring what's behind
+    // have their own, on their own pages, and Appearance's never touches them), with Hyprland blurring what's behind
     // it (a layer rule each, pushed with the other settings) where its Blur is on. The sheen is
     // the Gloss slider's alone. None of it in game mode, with Reduce transparency or High
     // contrast. `glass` is the general surfaces' (Settings, menus, pickers…): draw with it, or a
@@ -1928,7 +1936,7 @@ Singleton {
     // below). And the tiles on it (its icons' and its buttons'): solid unless turned down
     // (with its blur on, never quite clear: Hyprland blurs nothing behind nothing, so 0% is
     // drawn at 1%, enough for the blur to stay. The slider still says 0)
-    readonly property real dockGlassOpacity: s.dockOpacity < 0 ? (glassOpacity < 1 ? glassOpacity * 0.8 : 1) : Math.max(s.dockBlur ? 0.01 : 0, Math.min(1, s.dockOpacity))
+    readonly property real dockGlassOpacity: s.dockOpacity < 0 ? 1 : Math.max(s.dockBlur ? 0.01 : 0, Math.min(1, s.dockOpacity))
     function dockSurface(c) { return dockSeeThrough ? Qt.rgba(c.r, c.g, c.b, c.a * dockGlassOpacity) : c; }
     // ...and what's on them: the icons, and the foreground of the dock's own buttons
     readonly property real dockIconOpacity: dockSeeThrough ? Math.max(0, Math.min(1, s.dockIconOpacity)) : 1
@@ -1943,8 +1951,7 @@ Singleton {
     // to see and pick up, whatever the sliders say)
     readonly property real barGlassOpacity: barArranging ? 1 : barGlassOpacityUsual
     // (...as it is when it isn't being arranged: the bar eases between the two, Bar.qml's arrangeLook)
-    readonly property real barGlassOpacityUsual: s.barOpacity < 0 ? (s.lightMode ? glassOpacity : glassOpacity + (1 - glassOpacity) * 0.25)
-        : Math.max(s.barBlur ? 0.01 : 0, Math.min(1, s.barOpacity))
+    readonly property real barGlassOpacityUsual: s.barOpacity < 0 ? 1 : Math.max(s.barBlur ? 0.01 : 0, Math.min(1, s.barOpacity))
     // The containers on the bar (Bar.qml's Capsule), with glass: drawn solid, and the whole of
     // each faded to Settings → Menu Bar → Glass → Contents opacity as one: its fill, icons,
     // text, highlight and the lines between things. And to Hover opacity while the pointer's
@@ -1971,8 +1978,7 @@ Singleton {
     // With their blur off the slider covers only the solid end: its 0% is 80% opacity, its 100%
     // solid. Clearer than that with nothing blurred behind, a panel couldn't be read
     readonly property real panelGlassOpacity: {
-        // (not set, below 0: Appearance's Opacity)
-        if (s.barPanelOpacity < 0) return glassOpacity;
+        if (s.barPanelOpacity < 0) return 1;
         const o = Math.max(0, Math.min(1, s.barPanelOpacity));
         return s.barPanelBlur ? Math.max(0.01, o) : 0.8 + 0.2 * o;
     }
@@ -1980,7 +1986,7 @@ Singleton {
     // The launcher and Nova's window: a background opacity of their own with glass, and a blur
     // rule (the launcher's with a shadow kept under it, as the panels' are; Nova's shadow is
     // Hyprland's, as every window's). An opacity not set (below 0) is Appearance's
-    function ownGlassOpacity(v, blur) { return v < 0 ? glassOpacity : Math.max(blur ? 0.01 : 0, Math.min(1, v)); }
+    function ownGlassOpacity(v, blur) { return v < 0 ? 1 : Math.max(blur ? 0.01 : 0, Math.min(1, v)); }
     readonly property real launcherGlassOpacity: ownGlassOpacity(s.launcherOpacity, s.launcherBlur)
     readonly property real launcherGlassCut: ownGlassCut(launcherGlassOpacity)
     readonly property real launcherShadowShare: ownShadowShare(launcherGlassOpacity, s.launcherBlur)
@@ -1990,8 +1996,8 @@ Singleton {
     // Notifications as they pop up: a background opacity of their own with glass, another while
     // the pointer's on one (to read it by), a blur rule and a shadow kept under it, as the
     // panels' are (Settings → Notifications → Glass)
-    // (not set, below 0: Appearance's Opacity, and while hovered a little more solid than that)
-    readonly property real toastGlassOpacity: s.notificationOpacity < 0 ? glassOpacity : Math.max(s.notificationBlur ? 0.01 : 0, Math.min(1, s.notificationOpacity))
+    // (while hovered, not set: a little more solid than its own)
+    readonly property real toastGlassOpacity: s.notificationOpacity < 0 ? 1 : Math.max(s.notificationBlur ? 0.01 : 0, Math.min(1, s.notificationOpacity))
     readonly property real toastGlassHoverOpacity: s.notificationHoverOpacity < 0 ? toastGlassOpacity + (1 - toastGlassOpacity) * 0.5
         : Math.max(s.notificationBlur ? 0.01 : 0, Math.min(1, s.notificationHoverOpacity))
     function toastSurface(c, hovered) { return toastSeeThrough ? Qt.rgba(c.r, c.g, c.b, hovered ? toastGlassHoverOpacity : toastGlassOpacity) : c; }

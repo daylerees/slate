@@ -143,7 +143,6 @@ Column {
         SettingRow {
             label: "Background opacity"
             settingKey: "dockOpacity"
-            defaultText: "Appearance's opacity"
             detail: "How solid the dock's background is: 100% can't be seen through, lower is clearer"
             ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.dockOpacity < 0 ? Config.dockGlassOpacity : Config.s.dockOpacity) * 100); onMoved: v => Config.s.dockOpacity = v / 100 }
         }

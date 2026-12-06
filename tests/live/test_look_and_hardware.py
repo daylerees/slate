@@ -500,7 +500,8 @@ class BackgroundTint(LiveCase):
 class GlassBySliders(LiveCase):
     """Settings → Appearance → Glass has no switch: the sliders decide. At 100% opacity it's flat;
     each part's own opacity makes just that part see-through (a flat look with a see-through,
-    blurred menu bar), and the sheen is the Gloss slider's alone, solid or see-through."""
+    blurred menu bar), Appearance's Opacity never touches the parts that have their own, and the
+    sheen is the Gloss slider's alone, solid or see-through."""
     KEYS = ("glassOpacity", "glassGloss", "barOpacity", "barBlur", "dockOpacity", "barPanelOpacity")
 
     def setUp(self):
@@ -510,7 +511,7 @@ class GlassBySliders(LiveCase):
         self.config("glassOpacity", "1")
         self.config("glassGloss", "0")
         for key in ("barOpacity", "dockOpacity", "barPanelOpacity"):
-            self.config(key, "-1")
+            self.config(key, "1")
 
     def look(self, want, what):
         return self.wait(lambda st: all(st["look"][k] == v for k, v in want.items()), what)["look"]
@@ -525,11 +526,14 @@ class GlassBySliders(LiveCase):
         self.look({"barSeeThrough": True, "glass": False, "dockSeeThrough": False, "panelSeeThrough": False},
                   "the bar alone see-through")
 
-    def test_parts_follow_appearance_until_set(self):
+    def test_appearance_leaves_the_parts_alone(self):
+        """The menu bar, its panels and the dock have their own opacity on their pages:
+        Appearance's Opacity moving them as well changed their containers' colour at 100%."""
         self.config("glassOpacity", "0.6")
-        self.look({"glass": True, "barSeeThrough": True, "dockSeeThrough": True, "panelSeeThrough": True}, "all see-through")
-        self.config("dockOpacity", "1")
-        self.look({"glass": True, "dockSeeThrough": False}, "the dock solid on its own")
+        self.look({"glass": True, "barSeeThrough": False, "dockSeeThrough": False, "panelSeeThrough": False},
+                  "Settings and menus see-through, the bar, panels and dock solid")
+        self.config("dockOpacity", "0.6")
+        self.look({"glass": True, "dockSeeThrough": True, "barSeeThrough": False}, "the dock see-through by its own")
 
     def test_appearances_opacity_leaves_a_bar_of_its_own_alone(self):
         """The bar's containers are frosted by the bar's own see-through, not Appearance's: with

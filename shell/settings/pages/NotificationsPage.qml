@@ -172,7 +172,6 @@ Column {
         SettingRow {
             label: "Opacity"
             settingKey: "notificationOpacity"
-            defaultText: "Appearance's opacity"
             detail: "How solid a notification's background is: 100% can't be seen through, lower is clearer"
             ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.toastGlassOpacity * 100); onMoved: v => Config.s.notificationOpacity = v / 100 }
         }

@@ -170,9 +170,9 @@ JsonAdapter {
     // older shapes: "title", a container's "tuck" item)
     property var barLayout: []
     property bool barBlur: true               // with glass: what's behind the bar is blurred (off: seen straight through it)
-    property real barOpacity: -1              // the bar's background, 0 clear … 1 solid; below 0: Appearance's Opacity
+    property real barOpacity: 1               // the bar's background, 0 clear … 1 solid (its own: Appearance's Opacity doesn't touch it)
     property bool barPanelBlur: true          // with glass: what's behind the bar's panels is blurred
-    property real barPanelOpacity: -1         // the panels' background, 0 clear … 1 solid (the bar's own colour); below 0: Appearance's
+    property real barPanelOpacity: 1          // the panels' background, 0 clear … 1 solid (the bar's own colour)
     property var barOverflow: []              // the order things leave a bar that's short of room, first to go first ([] = Slate's own)
     property var barStay: ["power", "clock", "control"]   // …and the ones that never leave it
     property real barItemOpacity: 0.8         // with glass: the containers on the bar, what's in them too, 0 gone … 1 solid
@@ -263,14 +263,14 @@ JsonAdapter {
     // The launcher's and Nova's windows with glass: a blur and a background opacity of their
     // own, 0 clear … 1 solid (below 0: as Appearance's glass opacity has it)
     property bool launcherBlur: true
-    property real launcherOpacity: -1         // below 0: Appearance's Opacity
+    property real launcherOpacity: 1
     property bool assistantBlur: true
-    property real assistantOpacity: -1        // below 0: Appearance's Opacity
+    property real assistantOpacity: 1
     property bool notificationBlur: true      // with glass: what's behind a notification is blurred (off: seen straight through it)
-    property real notificationOpacity: -1     // a notification's background, 0 clear … 1 solid; below 0: Appearance's
+    property real notificationOpacity: 1      // a notification's background, 0 clear … 1 solid
     property real notificationHoverOpacity: -1    // ...and while the pointer's on it (below 0: a little more solid than that)
     property bool dockBlur: true              // with glass: what's behind the dock is blurred (off: seen straight through it)
-    property real dockOpacity: -1             // the dock's background, 0 clear … 1 solid; below 0: a little clearer than Appearance's
+    property real dockOpacity: 1              // the dock's background, 0 clear … 1 solid (its own: Appearance's Opacity doesn't touch it)
     property real dockIconOpacity: 1.0        // with glass: its icons, and what's drawn on its buttons, 0 gone … 1 solid
     property real dockTileOpacity: 1.0        // with glass: the tiles behind its icons and its buttons, 0 gone … 1 solid
     property bool dockAutoHide: true          // hide when the workspace has windows

@@ -55,7 +55,7 @@ Column {
             key: "barTrayMono"
         }
     }
-    // (see-through by these, whatever Appearance → Glass → Opacity is: each follows it until set)
+    // (see-through by these alone: Appearance → Glass → Opacity doesn't touch the bar)
     GroupLabel { text: "Glass" }
     Group {
         ToggleSetting {
@@ -70,7 +70,6 @@ Column {
         SettingRow {
             label: "Background opacity"
             settingKey: "barOpacity"
-            defaultText: "Appearance's opacity"
             detail: "How solid the bar's background is: 100% can't be seen through, lower is clearer"
             ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.barOpacity < 0 ? Config.barGlassOpacity : Config.s.barOpacity) * 100); onMoved: v => Config.s.barOpacity = v / 100 }
         }
@@ -107,7 +106,6 @@ Column {
         SettingRow {
             label: "Panel opacity"
             settingKey: "barPanelOpacity"
-            defaultText: "Appearance's opacity"
             detail: Config.s.barPanelBlur ? "How solid the panels that open from the bar are: 100% can't be seen through, lower is clearer"
                 : "How solid the panels that open from the bar are. With their blur off they stay mostly solid, so they can be read: 0% is as clear as they go"
             ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.barPanelOpacity < 0 ? Config.glassOpacity : Config.s.barPanelOpacity) * 100); onMoved: v => Config.s.barPanelOpacity = v / 100 }

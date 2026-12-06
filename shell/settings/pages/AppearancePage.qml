@@ -392,15 +392,15 @@ Column {
         }
     }
     GroupLabel { text: "Glass" }
-    // (no switch: the sliders decide. At 100% Opacity it's flat, solid; lower, the surfaces turn
-    // see-through, blurred behind. The menu bar, its panels, the dock, notifications, the
-    // launcher and Nova each have an opacity of their own on their pages, following this one
-    // until set; Gloss is its own, on any surface)
+    // (no switch: the sliders decide. At 100% Opacity it's flat, solid; lower, Settings, menus and
+    // Slate's other windows turn see-through, blurred behind. The menu bar, its panels, the dock,
+    // notifications, the launcher and Nova have an opacity and blur of their own on their pages,
+    // which this never touches; Gloss is its own, on any surface)
     Group {
         SettingRow {
             label: "Opacity"
             settingKey: "glassOpacity"
-            detail: "How much of their color the bar, dock, panels, menus, the launcher and Settings keep. 100% is solid; lower turns them see-through, with what's behind blurred"
+            detail: "How solid Settings, menus and Slate's other windows are; lower is see-through. The menu bar, dock and others have their own"
             needsMet: Config.glassAllowed
             needs: Config.s.highContrast ? "Needs High contrast to be off" : Config.gameMode ? "Needs Game mode to be off" : "Needs Reduce transparency to be off"
             needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
