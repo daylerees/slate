@@ -38,8 +38,13 @@ class DialogFit(LiveCase):
     def test_clear_of_a_dock_that_always_shows(self):
         self.keep_setting("dockAutoHide")
         self.config("dockAutoHide", "false")
-        room = self.wait(lambda st: st.get("dockRoom", 0) > 0, "the dock's room handed to Hyprland")["dockRoom"]
+        # (sent to Hyprland, not only worked out: it goes a moment later, and a dialog opened
+        # before then was fitted as if there were no dock)
+        room = self.wait(lambda st: st.get("dockRoom", 0) > 0 and st.get("dockRoomSent") == st["dockRoom"],
+                         "the dock's room handed to Hyprland")["dockRoom"]
+        self.s.settle(0.3)          # (hyprctl eval, started then, to have run)
         top, bottom = self.open_chooser()
         reserved_top, height = self.monitor()
         self.assertGreaterEqual(top, reserved_top)
-        self.assertLessEqual(bottom, height - room, "the dialog's bottom is under the dock")
+        self.assertLessEqual(bottom, height - room, "the dialog's bottom is under the dock (top %s, bottom %s; "
+                             "the screen %s high, the bar's %s, the dock's room %s)" % (top, bottom, height, reserved_top, room))

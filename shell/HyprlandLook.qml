@@ -108,7 +108,16 @@ Scope {
                 `function() WINDOW_MODE = "${Config.windowMode}"; WORKSPACE_MODES = ${Config.workspaceModesLua}; if setWindowMode then setWindowMode(${Config.windowMode === "floating"}, true) end end`]);
         }
     }
-    Timer { id: borderPush; interval: 300; running: true; onTriggered: if (!root.hold.heldBack(borderPush)) Quickshell.execDetached(["hyprctl", "eval", root.borderCmd]) }
+    Timer {
+        id: borderPush; interval: 300; running: true
+        onTriggered: if (!root.hold.heldBack(borderPush)) {
+            Quickshell.execDetached(["hyprctl", "eval", root.borderCmd]);
+            root.dockRoomSent = Math.round(Config.dockRoom * Config.uiScale);
+        }
+    }
+    // (the tests: the dock's room as last sent to Hyprland, -1 before; Config.dockRoom is ahead
+    // of it by up to the push's wait)
+    property int dockRoomSent: -1
     Connections {
         target: Config
         // Hyprland reloaded: borders go back (and see whether Hyprbars is loaded now: it may

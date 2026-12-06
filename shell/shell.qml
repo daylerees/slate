@@ -541,7 +541,7 @@ ShellRoot {
                 bars: Config.bars.map(b => ({ screen: b.screen ? b.screen.name : "", primary: b.primary, dimmed: b.dimmed,
                                               popoutHere: b.popoutHere, width: Math.round(b.width), height: Math.round(b.height),
                                               dots: b.dotsState(), bell: b.bellText, shot: b.shotState(), clock: b.clockText, controlIcon: b.controlIcon() })),
-                wakes: Config.wakes, dockRoom: Math.round(Config.dockRoom * Config.uiScale),
+                wakes: Config.wakes, dockRoom: Math.round(Config.dockRoom * Config.uiScale), dockRoomSent: hyprLook.dockRoomSent,
                 storage: { checks: storageWatch.checks, said: storageWatch.said, warned: Object.keys(storageWatch.warned) },
                 popout: popouts.current, popoutOpen: popouts.testOpen, popoutKeyFocus: popouts.keyFocusText, popoutKeyPath: popouts.keyFocusPath, popoutActive: popouts.windowActive,
                 popoutScreen: popouts.screen ? popouts.screen.name : "", popoutAnchor: Math.round(popouts.anchorX),
@@ -1036,7 +1036,7 @@ ShellRoot {
     // Held back while the wallpaper switcher looks (see UpdateHold.qml), then the parts that use it
     UpdateHold { id: updateHold }
     GreeterSync { hold: updateHold }
-    HyprlandLook { hold: updateHold; userFiles: userFiles }
+    HyprlandLook { id: hyprLook; hold: updateHold; userFiles: userFiles }
     AppTheming { id: appTheming; hold: updateHold }
     ReloadNotices {}
     // The welcome: the first time Slate starts, and from Settings → About
