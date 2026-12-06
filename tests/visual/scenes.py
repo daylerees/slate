@@ -281,6 +281,10 @@ SCENES["settings-appearance-tint"] = dict(SCENES["settings-appearance"],
                                           settings={"toneFromWallpaper": "false", "tone": "#6b3846"},
                                           do=[("settings", "find", "appearance", "Background tint")], settle=1.6)
 
+# Settings → Appearance at its glass groups: Windows, then the menu bar's and the dock's own
+SCENES["settings-appearance-glass"] = dict(SCENES["settings-appearance"],
+                                           do=[("settings", "find", "appearance", "Blur strength")], settle=1.6)
+
 # Users, with pretend accounts (the tests' computer has only its own, and maybe no AccountsService)
 _PEOPLE = json.dumps({"service": "on", "me": 1000, "admin": True, "users": [
     {"uid": 1000, "username": "alex", "home": "/home/alex", "name": "Alex Morgan", "admin": True, "picture": "", "me": True, "loggedIn": True, "locked": False},

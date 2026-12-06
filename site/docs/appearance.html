@@ -100,23 +100,42 @@
         any <a href="app-theming.html">themed apps</a>.</p>
 
       <h2>Glass</h2>
-      <p>Glass is set by its sliders rather than a switch. At 100% <strong>Opacity</strong> everything's solid and flat,
-        as Slate starts. Turn it down and Settings, menus, Slate's other windows and the lock and login screens turn
-        see-through, with the desktop blurred behind them. <strong>Gloss</strong> adds a sheen on
-        its own, solid or see-through: app icons sit on glossy tiles, and window borders get a sheen across their
-        top-left corner.</p>
+      <p>Glass is set by sliders rather than a switch, in three groups: <strong>Windows</strong>, <strong>Menu bar</strong>
+        and <strong>Dock</strong>. At 100% everything's solid and flat, as Slate starts. Turn an opacity down and that
+        part turns see-through, with the desktop blurred behind it, so a flat look can still have a see-through menu bar.
+        <strong>Gloss</strong> adds a sheen on its own, solid or see-through: app icons sit on glossy tiles, and window
+        borders get a sheen across their top-left corner.</p>
+      <h3>Windows</h3>
       <table>
         <tr><th>Setting</th><th>What it does</th></tr>
-        <tr><td>Opacity</td><td>How much of their color the surfaces keep: 100% is solid; lower is clearer glass, down to fully clear at 0%.</td></tr>
-        <tr><td>Blur</td><td>How strongly what's behind is blurred. It's Hyprland's blur, so see-through windows use it too;
-          0% leaves Hyprland's own.</td></tr>
-        <tr><td>Gloss</td><td>A glossy sheen on the bar's containers, hover highlights and tooltips. 0% for none.</td></tr>
+        <tr><td>Opacity</td><td>How solid Settings, menus, Slate's other windows and the lock and login screens are: 100% is
+          solid; lower is clearer glass, down to fully clear at 0%.</td></tr>
+        <tr><td>Blur strength</td><td>How strongly what's behind anything see-through is blurred, the menu bar and dock too.
+          It's Hyprland's blur, so see-through apps use it as well; 0% leaves Hyprland's own.</td></tr>
+        <tr><td>Gloss</td><td>A glossy sheen on the bar's containers, app icons, hover highlights and tooltips, everywhere
+          in Slate. 0% for none.</td></tr>
       </table>
-      <p>Some parts of Slate have an opacity and blur of their own, on their own pages in Settings, and Opacity here
-        never changes them. So a flat look can still have a see-through, blurred menu bar. They are the
-        <a href="menu-bar.html#how-it-looks">menu bar</a> and its panels, the <a href="dock.html">dock</a>,
-        <a href="notifications.html">notifications</a>, the <a href="launcher.html">launcher</a> and
-        <a href="nova.html">Nova</a>'s window.</p>
+      <h3>Menu bar</h3>
+      <table>
+        <tr><th>Setting</th><th>What it does</th></tr>
+        <tr><td>Menu bar blur</td><td>What's behind the bar is blurred, like frosted glass. Off, you see straight through it.</td></tr>
+        <tr><td>Menu bar opacity</td><td>How solid the bar's background is: 100% can't be seen through, lower is clearer.</td></tr>
+        <tr><td>Contents opacity</td><td>How solid the containers on the bar are, with everything in them.</td></tr>
+        <tr><td>Contents hover opacity</td><td>How solid a container is while the pointer's over it.</td></tr>
+        <tr><td>Panel blur</td><td>What's behind the panels that open from the bar is blurred.</td></tr>
+        <tr><td>Panel opacity</td><td>How solid those panels are.</td></tr>
+      </table>
+      <h3>Dock</h3>
+      <table>
+        <tr><th>Setting</th><th>What it does</th></tr>
+        <tr><td>Dock blur</td><td>What's behind the dock is blurred. Off, you see straight through it.</td></tr>
+        <tr><td>Dock opacity</td><td>How solid the dock's background is: 100% can't be seen through, lower is clearer.</td></tr>
+        <tr><td>Tile opacity</td><td>The tiles behind the dock's icons and its buttons.</td></tr>
+        <tr><td>Icon opacity</td><td>The icons, and what's drawn on the dock's own buttons.</td></tr>
+      </table>
+      <p>Each part's blur and the contents, tiles and icons apply while that part is see-through. Notifications, the
+        <a href="launcher.html">launcher</a> and <a href="nova.html">Nova</a>'s window have an opacity and blur of their
+        own, on their pages: <a href="notifications.html">notifications</a>, the launcher and Nova.</p>
 
       <h2>Blur</h2>
       <ul>

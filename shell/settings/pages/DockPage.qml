@@ -129,42 +129,4 @@ Column {
         }
     }
     // (only with glass on: Appearance → Glass)
-    GroupLabel { text: "Glass" }
-    Group {
-        ToggleSetting {
-            label: "Blur"
-            detail: "What's behind the dock is blurred, like frosted glass. Off, you see straight through it"
-            key: "dockBlur"
-            needsMet: Config.dockSeeThrough
-            needs: "Needs Background opacity below 100%"
-            needsPage: "dock"; needsLabel: "Background opacity"
-        }
-        Separator {}
-        SettingRow {
-            label: "Background opacity"
-            settingKey: "dockOpacity"
-            detail: "How solid the dock's background is: 100% can't be seen through, lower is clearer"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.dockOpacity < 0 ? Config.dockGlassOpacity : Config.s.dockOpacity) * 100); onMoved: v => Config.s.dockOpacity = v / 100 }
-        }
-        Separator {}
-        SettingRow {
-            label: "Tile opacity"
-            settingKey: "dockTileOpacity"
-            needsMet: Config.dockSeeThrough
-            needs: "Needs Background opacity below 100%"
-            needsPage: "dock"; needsLabel: "Background opacity"
-            detail: "The tiles behind the dock's icons and its buttons: 100% is solid, lower lets the dock show through them"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.s.dockTileOpacity * 100); onMoved: v => Config.s.dockTileOpacity = v / 100 }
-        }
-        Separator {}
-        SettingRow {
-            label: "Icon opacity"
-            settingKey: "dockIconOpacity"
-            needsMet: Config.dockSeeThrough
-            needs: "Needs Background opacity below 100%"
-            needsPage: "dock"; needsLabel: "Background opacity"
-            detail: "The icons, and what's drawn on the dock's own buttons: 100% is solid, at 0% they're gone"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.s.dockIconOpacity * 100); onMoved: v => Config.s.dockIconOpacity = v / 100 }
-        }
-    }
 }

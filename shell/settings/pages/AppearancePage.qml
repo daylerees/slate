@@ -391,7 +391,7 @@ Column {
             }
         }
     }
-    GroupLabel { text: "Glass" }
+    GroupLabel { text: "Windows" }
     // (no switch: the sliders decide. At 100% Opacity it's flat, solid; lower, Settings, menus and
     // Slate's other windows turn see-through, blurred behind. The menu bar, its panels, the dock,
     // notifications, the launcher and Nova have an opacity and blur of their own on their pages,
@@ -400,7 +400,7 @@ Column {
         SettingRow {
             label: "Opacity"
             settingKey: "glassOpacity"
-            detail: "How solid Settings, menus and Slate's other windows are; lower is see-through. The menu bar, dock and others have their own"
+            detail: "How solid Settings, menus and Slate's other windows are; lower is see-through. The menu bar and dock have their own, below"
             needsMet: Config.glassAllowed
             needs: Config.s.highContrast ? "Needs High contrast to be off" : Config.gameMode ? "Needs Game mode to be off" : "Needs Reduce transparency to be off"
             needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
@@ -411,9 +411,9 @@ Column {
             needsMet: Config.anyGlass
             needs: "Needs an opacity below 100%"
             needsPage: "appearance"; needsLabel: "Opacity"
-            label: "Blur"
+            label: "Blur strength"
             settingKey: "glassBlur"
-            detail: Config.s.glassBlur > 0 ? "How strongly what's behind see-through surfaces is blurred (Hyprland's blur, so see-through windows use it too)"
+            detail: Config.s.glassBlur > 0 ? "How strongly what's behind anything see-through is blurred, the menu bar and dock too (Hyprland's blur, so see-through apps use it as well)"
                 : "Hyprland's own blur; drag to make it stronger or softer"
             // (the setting is Hyprland's blur size, 0 to 20; shown as 0–100%, 5% a step. 0 is Hyprland's own)
             ValueSlider { per: 5; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Config.s.glassBlur * 5; onMoved: v => Config.s.glassBlur = Math.round(v / 5) }
@@ -422,13 +422,108 @@ Column {
         SettingRow {
             label: "Gloss"
             settingKey: "glassGloss"
-            detail: "A glossy sheen on the bar's containers, app icons, hover highlights and tooltips, solid or see-through. 0% for none"
+            detail: "A glossy sheen on the bar's containers, app icons, hover highlights and tooltips, everywhere in Slate. 0% for none"
             needsMet: Config.glassAllowed
             needs: Config.s.highContrast ? "Needs High contrast to be off" : Config.gameMode ? "Needs Game mode to be off" : "Needs Reduce transparency to be off"
             needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
             // (the setting runs 0 to 2; the slider shows that as 0–100%, so 50% is the sheen as
             // Slate first had it at full, and 100% twice that)
             ValueSlider { per: 50; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.glossAmount * 50); onMoved: v => Config.s.glassGloss = v / 50 }
+        }
+    }
+    // The menu bar's glass (from Settings → Menu Bar): its own, whatever Windows says
+    GroupLabel { text: "Menu bar" }
+    Group {
+        SettingRow {
+            label: "Menu bar opacity"
+            settingKey: "barOpacity"
+            detail: "How solid the bar's background is: 100% can't be seen through, lower is clearer"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.barOpacity < 0 ? Config.barGlassOpacity : Config.s.barOpacity) * 100); onMoved: v => Config.s.barOpacity = v / 100 }
+        }
+        Separator {}
+        ToggleSetting {
+            label: "Menu bar blur"
+            detail: "What's behind the bar is blurred, like frosted glass. Off, you see straight through it"
+            key: "barBlur"
+            needsMet: Config.barSeeThrough
+            needs: "Needs Menu bar opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Menu bar opacity"
+        }
+        Separator {}
+        SettingRow {
+            label: "Contents opacity"
+            settingKey: "barItemOpacity"
+            needsMet: Config.barSeeThrough
+            needs: "Needs Menu bar opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Menu bar opacity"
+            detail: "How solid the containers on the bar are, with everything in them: their icons, text and dividers. At 0% they're gone"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.barItemOpacity * 100); onMoved: v => Config.s.barItemOpacity = v / 100 }
+        }
+        Separator {}
+        SettingRow {
+            label: "Contents hover opacity"
+            settingKey: "barItemHoverOpacity"
+            needsMet: Config.barSeeThrough
+            needs: "Needs Menu bar opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Menu bar opacity"
+            detail: "How solid a container is while the pointer's over it, with everything in it: its icons, text, highlight and dividers"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.barItemHoverOpacity * 100); onMoved: v => Config.s.barItemHoverOpacity = v / 100 }
+        }
+        Separator {}
+        SettingRow {
+            label: "Panel opacity"
+            settingKey: "barPanelOpacity"
+            detail: Config.s.barPanelBlur ? "How solid the panels that open from the bar are: 100% can't be seen through, lower is clearer"
+                : "How solid the panels that open from the bar are. With their blur off they stay mostly solid, so they can be read: 0% is as clear as they go"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.barPanelOpacity < 0 ? Config.glassOpacity : Config.s.barPanelOpacity) * 100); onMoved: v => Config.s.barPanelOpacity = v / 100 }
+        }
+        Separator {}
+        ToggleSetting {
+            label: "Panel blur"
+            detail: "What's behind the panels that open from the bar is blurred. Off, you see straight through them"
+            key: "barPanelBlur"
+            needsMet: Config.panelSeeThrough
+            needs: "Needs Panel opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Panel opacity"
+        }
+    }
+    // The dock's glass (from Settings → Dock): its own, whatever Windows says
+    GroupLabel { text: "Dock" }
+    Group {
+        SettingRow {
+            label: "Dock opacity"
+            settingKey: "dockOpacity"
+            detail: "How solid the dock's background is: 100% can't be seen through, lower is clearer"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.dockOpacity < 0 ? Config.dockGlassOpacity : Config.s.dockOpacity) * 100); onMoved: v => Config.s.dockOpacity = v / 100 }
+        }
+        Separator {}
+        ToggleSetting {
+            label: "Dock blur"
+            detail: "What's behind the dock is blurred, like frosted glass. Off, you see straight through it"
+            key: "dockBlur"
+            needsMet: Config.dockSeeThrough
+            needs: "Needs Dock opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Dock opacity"
+        }
+        Separator {}
+        SettingRow {
+            label: "Tile opacity"
+            settingKey: "dockTileOpacity"
+            needsMet: Config.dockSeeThrough
+            needs: "Needs Dock opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Dock opacity"
+            detail: "The tiles behind the dock's icons and its buttons: 100% is solid, lower lets the dock show through them"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.s.dockTileOpacity * 100); onMoved: v => Config.s.dockTileOpacity = v / 100 }
+        }
+        Separator {}
+        SettingRow {
+            label: "Icon opacity"
+            settingKey: "dockIconOpacity"
+            needsMet: Config.dockSeeThrough
+            needs: "Needs Dock opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Dock opacity"
+            detail: "The icons, and what's drawn on the dock's own buttons: 100% is solid, at 0% they're gone"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.s.dockIconOpacity * 100); onMoved: v => Config.s.dockIconOpacity = v / 100 }
         }
     }
     GroupLabel { text: "Blur" }
