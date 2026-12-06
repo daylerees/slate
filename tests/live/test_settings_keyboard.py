@@ -3,7 +3,6 @@
 a click but is left out of Tab (SettingsWindow.testUnreachable lists any that are, by what they
 say and where). Settings' controls were reachable by the pointer alone (a bug)."""
 import json
-import unittest
 import re
 
 import slate
@@ -82,10 +81,6 @@ class TrayMenuAndTheBar(LiveCase):
         self.addCleanup(lambda: self.ipc("popout", "close"))
         self.s.settle(0.4)
 
-    # (skipped: now and then the click only closes the menu and opens nothing, a second click
-    # needed; about one in four under load, never seen before 2026-12-05's release run. Not
-    # explained yet: un-skip once it is, and it passes --repeat 8 --busy 3)
-    @unittest.skip("now and then the click only closes the menu: being fixed")
     def test_a_click_on_the_bar_does_what_it_does(self):
         self.open_menu(TrayMenuByKeyboard.ROWS)
         clock = self.s.state()["bar"]["line"]["clock"]
@@ -99,7 +94,11 @@ class TrayMenuAndTheBar(LiveCase):
                 if self.s.state()["bar"]["hovered"]:
                     break
                 self.s.settle(0.1)
+            # (held a moment, as a real click is: pressed and let go in the same instant, on a
+            # very busy computer, the let-go now and then never reached the bar, with or without
+            # the menu, so the clock did nothing. That's instant clicks, not the menu)
             p.button(True)
+            self.s.settle(0.08)
             p.button(False)
         try:
             st = self.wait(lambda st: not st["trayMenu"]["open"] and st["popout"] == "calendar",
