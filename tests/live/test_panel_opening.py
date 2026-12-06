@@ -14,9 +14,9 @@ class PanelOpening(LiveCase):
                 self.ipc("popout", "toggle", name, "700")
                 st = self.wait(lambda st: st["popout"] == name and st["popoutOpen"]["ms"] >= 0, f"{name} open")
                 o = st["popoutOpen"]
-                report.append((name, o["ms"], o["fallbacks"]))
+                report.append((name, o["ms"], o["fallbacks"], o.get("steps", [])))
                 self.ipc("popout", "close")
                 self.wait(lambda st: st["popout"] == "", "closed")
                 self.s.settle(0.4)
-        slow = [(n, ms, fb) for n, ms, fb in report if fb]
-        self.assertEqual(slow, [], "panels that waited for a fallback timer")
+        slow = [(n, ms, fb, steps) for n, ms, fb, steps in report if fb]
+        self.assertEqual(slow, [], "panels that waited for a fallback timer (with each step's ms)")

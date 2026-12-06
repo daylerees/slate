@@ -104,8 +104,12 @@ PanelWindow {
         pending = name;
         pendingFrames = 0;
         openFallback.restart();
-        if (Config.testMode) { testOpenAt = Date.now(); testOpenBy = []; testOpen = { ms: -1, fallbacks: [] }; }
+        if (Config.testMode) { testOpenAt = Date.now(); testOpenBy = []; testSteps = []; testOpen = { ms: -1, fallbacks: [], steps: [] }; }
     }
+    // (the tests: each step of an opening, "<ms since the press> <what>", so a fallback says
+    // whether its frame came late or never)
+    property var testSteps: []
+    function testStep(what) { if (Config.testMode && testOpenAt > 0) testSteps = testSteps.concat([(Date.now() - testOpenAt) + " " + what]); }
     // (the tests: how the last opening from closed went: ms from the press to the slide
     // starting, and which steps a fallback timer had to start rather than a drawn frame)
     property real testOpenAt: 0
@@ -206,13 +210,15 @@ PanelWindow {
         pending = "";
         current = name;
         revealWaiting = true;
+        testStep("opening");
         revealFallback.restart();
     }
     function reveal() {
         if (!revealWaiting) return;
         revealWaiting = false;
         if (current !== "") revealed = true;
-        if (Config.testMode && testOpenAt > 0) { testOpen = { ms: Date.now() - testOpenAt, fallbacks: testOpenBy }; testOpenAt = 0; }
+        testStep("revealed");
+        if (Config.testMode && testOpenAt > 0) { testOpen = { ms: Date.now() - testOpenAt, fallbacks: testOpenBy, steps: testSteps }; testOpenAt = 0; }
         if (current !== "" && fromKeys && keyStops().indexOf(panelKeys.Window.activeFocusItem) < 0) Qt.callLater(() => focusFirst(true));
     }
     function close() { current = ""; pending = ""; revealed = false; revealWaiting = false; }
@@ -240,12 +246,12 @@ PanelWindow {
     Connections {
         target: panelArea.Window.window
         function onFrameSwapped() {
-            if (pop.pending !== "") { if (++pop.pendingFrames >= 2) Qt.callLater(pop.startOpening); }
-            else if (pop.revealWaiting) Qt.callLater(pop.reveal);
+            if (pop.pending !== "") { pop.testStep("frame " + (pop.pendingFrames + 1)); if (++pop.pendingFrames >= 2) Qt.callLater(pop.startOpening); }
+            else if (pop.revealWaiting) { pop.testStep("frame (reveal)"); Qt.callLater(pop.reveal); }
         }
     }
-    Timer { id: openFallback; interval: 200; onTriggered: { if (Config.testMode && pop.pending !== "") pop.testOpenBy = pop.testOpenBy.concat(["open"]); pop.startOpening(); } }
-    Timer { id: revealFallback; interval: 120; onTriggered: { if (Config.testMode && pop.revealWaiting) pop.testOpenBy = pop.testOpenBy.concat(["reveal"]); pop.reveal(); } }
+    Timer { id: openFallback; interval: 200; onTriggered: { if (Config.testMode && pop.pending !== "") { pop.testOpenBy = pop.testOpenBy.concat(["open"]); pop.testStep("open fallback"); } pop.startOpening(); } }
+    Timer { id: revealFallback; interval: 120; onTriggered: { if (Config.testMode && pop.revealWaiting) { pop.testOpenBy = pop.testOpenBy.concat(["reveal"]); pop.testStep("reveal fallback"); } pop.reveal(); } }
 
     // e.g.  slate ipc call popout toggle volume 1250
     IpcHandler {
