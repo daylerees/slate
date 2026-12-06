@@ -335,7 +335,7 @@ JsonAdapter {
     // Glass (Settings → Appearance → Glass): see-through surfaces with Hyprland's blur behind
     property bool glass: false                // (old: the Glass switch, before the sliders decided. Only read by Config's migration, kept until 2027-06)
     property bool glassBySliders: false       // (that migration's done: Config)
-    property real glassOpacity: 1             // how much of a surface's colour is kept: 0.3 … 1 (solid: flat)
+    property real glassOpacity: 1             // how much of a surface's colour is kept: 0 … 1 (solid: flat)
     property int glassBlur: 10                // Hyprland's blur size while glass is on; 0 = Hyprland's own
     property real glassGloss: 0               // how much glossy sheen (bar containers, hover highlights, tooltips): 0 = none, up to 2. Settings shows it as 0–100%, so this default reads 50%
     // Blur (Settings → Appearance → Blur): Hyprland's blur behind see-through windows and glass

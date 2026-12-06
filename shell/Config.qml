@@ -656,12 +656,12 @@ Singleton {
     readonly property var lookPresets: ({
         "Liquid Glass": {
             themeMode: "dark", colourStyle: "colourful", accentFromWallpaper: true, accentBoldness: 0.5, accent: "#8fb3e8",
-            toneFromWallpaper: true, toneBoldness: 0.5,
+            toneFromWallpaper: true, toneBoldness: 0.8,
             glassOpacity: 0.7, glassBlur: 10, glassGloss: 1, folderColour: "auto",
             barOpacity: -1, barPanelOpacity: -1, dockOpacity: -1, launcherOpacity: -1, assistantOpacity: -1, notificationOpacity: -1, notificationHoverOpacity: -1 },
         "Metro Flat": {
             themeMode: "dark", colourStyle: "colourful", accentFromWallpaper: true, accentBoldness: 0.4, accent: "#8fb3e8",
-            toneFromWallpaper: true, toneBoldness: 0.5,
+            toneFromWallpaper: true, toneBoldness: 0.8,
             glassOpacity: 1, glassBlur: 10, glassGloss: 0, folderColour: "auto",
             barOpacity: -1, barPanelOpacity: -1, dockOpacity: -1, launcherOpacity: -1, assistantOpacity: -1, notificationOpacity: -1, notificationHoverOpacity: -1 }
     })
@@ -1918,7 +1918,7 @@ Singleton {
     readonly property real animScale: gameMode || s.reduceMotion || s.animations === "off" ? 0 : s.animations === "fast" ? 0.5 : 1
     readonly property bool animate: animScale > 0
     function ms(t) { return Math.round(Number(t) * animScale); }
-    readonly property real glassOpacity: Math.max(0.3, Math.min(1, s.glassOpacity))
+    readonly property real glassOpacity: Math.max(0, Math.min(1, s.glassOpacity))
     // A surface's colour: as it is, or see-through with glass
     function surface(c) { return glass ? Qt.rgba(c.r, c.g, c.b, c.a * glassOpacity) : c; }
     // Opacity sliders (Settings → Dock, → Menu Bar) are plain opacity: 0 is clear, 1 is solid.

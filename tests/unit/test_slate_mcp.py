@@ -1276,7 +1276,7 @@ class SettingsTools(Base):
                 ("fastBlur", "maybe", "on or off"), ("fastBlur", 3, "on or off"),
                 ("launcherColumns", "lots", "takes a number"), ("launcherColumns", 4.5, "whole number"),
                 ("launcherColumns", 99, "takes 3 to 10"), ("launcherColumns", True, "takes a number"),
-                ("dockIconSize", 5000, "takes 28 to 64"), ("glassOpacity", 0, "takes 0.3 to 1"),
+                ("dockIconSize", 5000, "takes 28 to 64"), ("glassOpacity", 1.5, "takes 0 to 1"),
                 ("iconShape", "star", "tile, squircle, circle, square, original"), ("iconShape", 3, "takes text"),
                 ("accent", "red; rm", "a color like #8fb3e8"), ("accent", "#12345", "a color like"),
                 ("themeMode", "", "dark, light, auto"), ("nope", 1, "settings_search"), ("lightMode", True, "settings_search")):

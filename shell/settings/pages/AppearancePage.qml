@@ -404,7 +404,7 @@ Column {
             needsMet: Config.glassAllowed
             needs: Config.s.highContrast ? "Needs High contrast to be off" : Config.gameMode ? "Needs Game mode to be off" : "Needs Reduce transparency to be off"
             needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
-            ValueSlider { per: 100; from: 30; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.glassOpacity * 100); onMoved: v => Config.s.glassOpacity = v / 100 }
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.glassOpacity * 100); onMoved: v => Config.s.glassOpacity = v / 100 }
         }
         Separator {}
         SettingRow {
@@ -414,8 +414,9 @@ Column {
             label: "Blur"
             settingKey: "glassBlur"
             detail: Config.s.glassBlur > 0 ? "How strongly what's behind see-through surfaces is blurred (Hyprland's blur, so see-through windows use it too)"
-                : "Hyprland's own blur (size " + Config.hyprBlur.size + "); drag to make it stronger or softer"
-            ValueSlider { from: 0; to: 20; stepSize: 1; value: Config.s.glassBlur; onMoved: v => Config.s.glassBlur = v }
+                : "Hyprland's own blur; drag to make it stronger or softer"
+            // (the setting is Hyprland's blur size, 0 to 20; shown as 0–100%, 5% a step. 0 is Hyprland's own)
+            ValueSlider { per: 5; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Config.s.glassBlur * 5; onMoved: v => Config.s.glassBlur = Math.round(v / 5) }
         }
         Separator {}
         SettingRow {
