@@ -177,7 +177,7 @@ SHOTS = {
     "control-centre": dict(_CONTROL, crop=(0, 0, 516, 430)),
     "panel-calendar": _panel("calendar", do=[("test", "weather", "true"), ("bar", "panel", "calendar")],
                              undo=[("popout", "close"), ("test", "weather", "false")], crop=(960, 0, 480, 520)),
-    "panel-screenshot": _panel("screenshot", crop=(820, 0, 620, 330)),
+    "panel-screenshot": _panel("screenshot", crop=(820, 0, 620, 360)),
     "panel-windowmode": _panel("windowmode", crop=(0, 0, 400, 480)),
     "panel-gamemode": _panel("gamemode", crop=(840, 0, 600, 520)),
     "panel-spaces": _panel("spaces", crop=(0, 0, 540, 340)),

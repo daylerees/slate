@@ -44,8 +44,10 @@ shell.qml               root: creates everything below, plus the dock itself
 │                       panels/Icon.qml, panels/Divider.qml, panels/Heading.qml,
 │                       panels/Slider.qml, panels/Switch.qml, panels/RowButton.qml,
 │                       panels/LinkRow.qml, panels/PanelTitle.qml, panels/PanelField.qml,
-│                       panels/ForecastDay.qml, panels/RowLabel.qml and panels/RowIcon.qml (a
-│                       row's words and icon, fading to the dark color on the accent),
+│                       panels/ForecastDay.qml, panels/Choice.qml (two or three choices
+│                       side by side: Screenshot | Record), panels/RowLabel.qml and
+│                       panels/RowIcon.qml (a row's words and icon, fading to the dark color
+│                       on the accent),
 │                       panels/Press.js (Enter, Return or Space presses a control)
 │                       and one file for each panel, loaded when it opens: panels/VolumePanel.qml,
 │                       panels/WifiPanel.qml, panels/KeyboardPanel.qml, panels/ClipboardPanel.qml,

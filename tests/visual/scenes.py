@@ -221,13 +221,20 @@ SCENES["dock-timers"] = {"settings": _TIMERS, "do": _TIMERS_DO,
                          "wait": lambda st: {"drink", "focus"} <= {s["kind"] for s in st["dock"]["slots"]}, "settle": 1.2,
                          "undo": [("timers", "focus", "reset")]}
 
+# The screen capture panel opens on whichever of Screenshot or Record was chosen last: Screenshot
+# for its own picture, and Record with its sound switches
+SCENES["panel-screenshot"]["do"] = [("test", "captureKind", "screenshot"), ("bar", "panel", "screenshot")]
+SCENES["panel-screenshot-record"] = dict(SCENES["panel-screenshot"],
+                                         do=[("test", "captureKind", "record"), ("bar", "panel", "screenshot")],
+                                         undo=[("popout", "close"), ("test", "captureKind", "screenshot")])
 # While recording the screen (the mark scripts/record.sh leaves, written here; started in the
 # future so the clock stays at 0:00): the bar's red indicator, and the panel's Stop
 _REC_MARK = 'printf "%s\\n/tmp/a video.mp4\\n%s\\n" "$$" "$(( $(date +%s) + 100000 ))" > "$XDG_RUNTIME_DIR/slate-recording"'
 SCENES["panel-screenshot-recording"] = {
     "do": [("!sh", "-c", _REC_MARK), ("record", "changed"), ("bar", "panel", "screenshot")],
     "wait": lambda st: st["popout"] == "screenshot" and st["recording"]["on"], "settle": 1.0,
-    "undo": [("popout", "close"), ("!sh", "-c", 'rm -f "$XDG_RUNTIME_DIR/slate-recording"'), ("record", "changed")],
+    "undo": [("popout", "close"), ("!sh", "-c", 'rm -f "$XDG_RUNTIME_DIR/slate-recording"'), ("record", "changed"),
+             ("test", "captureKind", "screenshot")],
 }
 # The control centre's "Up 1 h 29 min · Hyprland 0.57.1": the host's uptime
 SCENES["panel-control"]["mask"] = [(90, 105, 220, 20)]

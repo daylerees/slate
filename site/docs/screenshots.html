@@ -55,12 +55,13 @@
       <h3>From the menu bar</h3>
       <p>For a single window, or if you'd rather click than press keys, add the screenshot button to your menu bar:
         choose <strong>Edit layout</strong> from the bar's right-click menu and drag it on
-        (<a href="menu-bar.html#arranging-it-your-way">Arranging it your way</a>). Its panel takes
-        <strong>an area</strong>, <strong>a window</strong> (the screen holds still and you click the window you want)
-        or <strong>the screen</strong>, and opens your screenshots folder.</p>
+        (<a href="menu-bar.html#arranging-it-your-way">Arranging it your way</a>). In its panel, with
+        <strong>Screenshot</strong> chosen at the top, take <strong>an area</strong>, <strong>a window</strong> (the
+        screen holds still and you click the window you want) or <strong>the screen</strong>. It also opens your
+        screenshots folder.</p>
       <figure class="shot">
-        <img src="img/panel-screenshot.webp" width="620" height="330" loading="lazy"
-          alt="The screenshot panel: Area, Window and Screen buttons, a note that screenshots are saved to ~/Pictures/Screenshots and copied, and links to the folder and Screenshot settings">
+        <img src="img/panel-screenshot.webp" width="620" height="360" loading="lazy"
+          alt="The screen capture panel: a Screenshot or Record choice, Area, Window and Screen buttons, a note that screenshots are saved to ~/Pictures/Screenshots and copied, and links to the folder and Screenshot settings">
       </figure>
 
       <h2>Where they go</h2>
@@ -89,7 +90,7 @@
           reminder instead, and they work again as soon as you turn it off.</p></div>
 
       <h2>Recording the screen</h2>
-      <p>Under <strong>Record the screen</strong> in the menu bar's Screenshot panel, choose <strong>Area</strong>,
+      <p>Choose <strong>Record</strong> at the top of the menu bar's screen capture panel, then <strong>Area</strong>,
         <strong>Window</strong> or <strong>Screen</strong>, or press <kbd>Super</kbd> + <kbd>Shift</kbd> +
         <kbd>Print Screen</kbd> to record an area. While it records, the menu bar's Screenshot button turns red and
         counts the time (it shows even if you've hidden it); click it, or press the same keys again, to stop. The
@@ -100,8 +101,8 @@
         <tr><td>Microphone</td><td>What your microphone hears goes in too (off to start with). With both on, they're
           mixed together.</td></tr>
       </table>
-      <p>Both switches are also right under the three choices in the Screenshot panel, so you can set them as you start
-        one. Recording needs wf-recorder (the <code>wf-recorder</code> package), and both sounds together need
+      <p>Both switches are also in the screen capture panel, under the three choices while <strong>Record</strong> is
+        chosen, so you can set them as you start one. The panel remembers which you chose until you log out. Recording needs wf-recorder (the <code>wf-recorder</code> package), and both sounds together need
         <code>pactl</code> (in <code>libpulse</code> or <code>pulseaudio-utils</code>); without them, Slate says what to
         install. Turning on
         Private Mode stops a recording (it's saved as it is), and none start while it's on.</p>

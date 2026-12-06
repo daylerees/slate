@@ -169,7 +169,7 @@ A panel is a file of its own in `shell/panels/` (`WifiPanel.qml`, `BatteryPanel.
 item with `required property var pop` (the Popouts window), and one line in `Popouts.qml` for
 its `Loader` (`Component { id: wifiPanel; WifiPanel { pop: PanelHost.pop } }`). The pieces the
 panels share are files in the same folder (`Label`, `Icon`, `Heading`, `Divider`, `RowButton`,
-`LinkRow`, `Switch`, `Slider`, `PanelTitle`, `PanelField`, `ForecastDay`) and `shell/Meter.qml`
+`LinkRow`, `Switch`, `Slider`, `PanelTitle`, `PanelField`, `Choice`, `ForecastDay`) and `shell/Meter.qml`
 is the thin level bar (the OSD uses it too). They read their colors from the open panel
 (`PanelHost.pop`, set by Popouts), so a panel never draws them again. New panels look like the
 existing ones (Wi-Fi, Bluetooth, Screenshot, Keyboard, Battery). Read one or two first:

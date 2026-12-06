@@ -206,6 +206,11 @@ Singleton {
     property string recordingFile: ""
     property int recordingSince: 0
     property int recordingSeconds: 0
+    // The screen capture panel's Screenshot or Record ("screenshot", "record"): the last one
+    // chosen, for this session (not a setting); a recording starting turns it to Record, so
+    // the panel opens on its Stop
+    property string captureKind: "screenshot"
+    onRecordingChanged: if (recording) captureKind = "record"
     function recordingTime() { const s = recordingSeconds; return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
     // Accessibility → Screen reader: the words a control shows, gathered from the Text inside it
     // (a few levels down), for its Accessible.name when it has no label of its own: a panel's

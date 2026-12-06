@@ -206,3 +206,75 @@ class EveryPanelControl(LiveCase):
             return self.wait(check, timeout=timeout)
         except AssertionError:
             return None
+
+
+class ScreenCapturePanel(LiveCase):
+    """The screen capture panel: Screenshot or Record at the top (one stop, Left and Right
+    choose), then one row of Area / Window / Screen that does whichever is chosen, and the sound
+    switches only for Record. It showed the same three tiles twice, under a heading each."""
+    type_keys = KeyboardNavigation.type_keys
+    until = KeyboardNavigation.until
+
+    def setUp(self):
+        super().setUp()
+        if not shutil.which("wtype"):
+            self.skipTest("wtype isn't installed")
+        self.addCleanup(lambda: (self.ipc("popout", "close"), self.ipc("test", "captureKind", "screenshot")))
+
+    def walk(self, kind, *keys):
+        """The panel opened on `kind` from the bar by keyboard, as a person would (the bar's
+        keyboard, Right to its button, Enter), so its first control, the Screenshot / Record
+        choice, has the keyboard as it opens; then the keys: the state after, and where the
+        keyboard went from the choice on."""
+        self.keep_setting("barShowScreenshot")
+        self.config("barShowScreenshot", "true")
+        self.ipc("test", "captureKind", kind)
+        self.ipc("popout", "close")
+        self.until(lambda st: st["popout"] == "", "the panel closed")
+        self.ipc("keys", "bar")
+        self.until(lambda st: st["keys"]["barFocus"] != "", "the bar's keyboard")
+        for _ in range(30):
+            if self.s.state()["keys"]["barFocus"] == "screenshot":
+                break
+            self.type_keys("Right", gap=200).wait(timeout=10)
+            self.s.settle(0.3)          # (for Slate to have moved it)
+        else:
+            self.fail("Right didn't reach the screenshot button: %s" % self.s.state()["keys"]["barPath"])
+        self.type_keys("Return", gap=200).wait(timeout=10)
+        self.until(lambda st: st["popout"] == "screenshot" and st["popoutKeyPath"][-1:] == ["0:Screenshot, Record"],
+                   "the panel open with its choice chosen")
+        self.type_keys(*keys, gap=400).wait(timeout=30)
+        self.s.settle(0.4)
+        st = self.s.state()
+        # (the path keeps the last twelve)
+        path = st["popoutKeyPath"]
+        at = max(i for i, p in enumerate(path) if p == "0:Screenshot, Record")
+        return st, path[at + 1:]
+
+    def test_right_chooses_record_and_its_sound_switches(self):
+        st, path = self.walk("screenshot", "Right", *(["Down"] * 7))
+        self.assertEqual(st["captureKind"], "record", "Right didn't choose Record")
+        self.assertTrue(any("Area" in p for p in path), f"the tiles weren't reached: {path}")
+        self.assertGreaterEqual(len([p for p in path if not p.startswith("-1")]), 6,
+                                f"no sound switches after the tiles with Record chosen: {path}")
+        st, path = self.walk("record", "Left", *(["Down"] * 7))
+        self.assertEqual(st["captureKind"], "screenshot", "Left didn't choose Screenshot")
+
+    def test_enter_moves_on_to_the_next(self):
+        st, _ = self.walk("screenshot", "Return")
+        self.assertEqual(st["captureKind"], "record")
+        st, _ = self.walk("record", "space")
+        self.assertEqual(st["captureKind"], "screenshot")
+
+
+class ScreenCaptureWhileRecording(LiveCase):
+    """A recording starting turns the screen capture panel to Record, so it opens on Stop."""
+
+    def test_a_recording_turns_it_to_record(self):
+        mark = 'printf "%s\\n/tmp/a video.mp4\\n%s\\n" "$$" "$(( $(date +%s) + 100000 ))" > "$XDG_RUNTIME_DIR/slate-recording"'
+        self.addCleanup(lambda: (self.s.run(["sh", "-c", 'rm -f "$XDG_RUNTIME_DIR/slate-recording"']),
+                                 self.ipc("record", "changed"), self.ipc("test", "captureKind", "screenshot")))
+        self.ipc("test", "captureKind", "screenshot")
+        self.s.run(["sh", "-c", mark])
+        self.ipc("record", "changed")
+        self.wait(lambda st: st["recording"]["on"] and st["captureKind"] == "record", "Record chosen as it records")

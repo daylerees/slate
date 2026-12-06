@@ -263,6 +263,9 @@ ShellRoot {
             fv.setText(text);
             fv.destroy(1000);
         }
+        // The screen capture panel's Screenshot or Record (it lasts the session: a scene that
+        // started a recording left it on Record for the next)
+        function captureKind(kind: string): void { Config.captureKind = kind; }
         function trayMenuPretend(json: string): void { topBar.trayMenu.testOpen(JSON.parse(json), topBar.width / 2, topBar.height); }
         function settingsUnreachable(): string { return JSON.stringify(settingsLoader.item ? settingsLoader.item.testUnreachable() : null); }
         function settingsToggle(label: string): string { return settingsLoader.item && settingsLoader.item.testToggle(label) ? "pressed" : "none"; }
@@ -551,6 +554,7 @@ ShellRoot {
                                 x: pointerTrail.dots.length ? Math.round(pointerTrail.dots[pointerTrail.dots.length - 1].x) : -1,
                                 y: pointerTrail.dots.length ? Math.round(pointerTrail.dots[pointerTrail.dots.length - 1].y) : -1 },
                 recording: { on: Config.recording, file: Config.recordingFile, seconds: Config.recordingSeconds, started: screenRecorder.started },
+                captureKind: Config.captureKind,
                 keys: { bar: Config.bars.some(b => b.keyNav), dock: win.keyNav, dockIndex: win.keyIndex,
                         barFocus: (Config.bars.find(b => b.keyNav) || { keyAt: "" }).keyAt, barPath: topBar.keyPath, dockPath: win.keyPath },
                 locatePointer: { shows: locatePointer.shows, showing: locatePointer.showing, screen: locatePointer.target ? locatePointer.target.name : "",

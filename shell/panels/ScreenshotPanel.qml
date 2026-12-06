@@ -3,9 +3,11 @@ import Quickshell
 import qs
 import "Press.js" as Press
 
-// ---- Screenshots ------------------------------------------------------
-// Take one of an area, a window or the screen (scripts/screenshot.sh), or record one
-// (scripts/record.sh); the panel closes first so it isn't in the picture
+// ---- Screen capture ---------------------------------------------------
+// Screenshot or Record at the top, then one row of Area / Window / Screen that does whichever is
+// chosen: take a picture (scripts/screenshot.sh) or record (scripts/record.sh). The panel closes
+// first so it isn't in the picture. (It showed the same three tiles twice, under a heading
+// each, which read as a puzzle at first)
 Column {
     required property var pop
     id: shotView
@@ -22,6 +24,7 @@ Column {
         pop.close();
         Quickshell.execDetached(["sh", "-c", "sleep 0.35; exec \"$0\" ipc call record start \"$1\"", Quickshell.shellPath("bin/slate"), mode]);
     }
+    readonly property bool recordKind: Config.captureKind === "record"
     readonly property var modes: [{ mode: "region", label: "Area", code: 0xEEAE },
                                   { mode: "window", label: "Window", code: 0xEFE6 },
                                   { mode: "screen", label: "Screen", code: 0xEA89 }]
@@ -75,35 +78,33 @@ Column {
         HoverHandler { id: tileHover }
         ClickTap { onTapped: tile.picked() }
     }
-    PanelTitle { text: "Screenshot"; height: textHeight }
+    PanelTitle { text: "Screen capture"; height: textHeight }
+    Choice {
+        width: parent.width
+        name: "Screenshot or record"
+        options: [{ value: "screenshot", label: "Screenshot", code: 0xEA54 },
+                  { value: "record", label: "Record", code: 0xED22 }]
+        value: Config.captureKind
+        onPicked: v => Config.captureKind = v
+    }
+    // Area / Window / Screen: a picture, or a recording (ScreenRecorder.qml), or Stop while
+    // one's going
     Row {
+        visible: !(shotView.recordKind && Config.recording)
         width: parent.width
         spacing: 8
         Repeater {
             model: shotView.modes
-            delegate: Tile { required property var modelData; code: modelData.code; text: modelData.label; about: "Take a screenshot"; onPicked: shotView.take(modelData.mode) }
-        }
-    }
-    Label {
-        width: parent.width
-        text: "Saved to " + shotView.folder.replace(Quickshell.env("HOME"), "~") + " and copied"
-        color: pop.dim; font.weight: Font.Normal; font.pixelSize: Config.text(12); elide: Text.ElideMiddle
-    }
-    // Recording the screen (ScreenRecorder.qml, scripts/record.sh): the same three, or Stop
-    // while one's going
-    Divider {}
-    Heading { text: "Record the screen" }
-    Row {
-        visible: !Config.recording
-        width: parent.width
-        spacing: 8
-        Repeater {
-            model: shotView.modes
-            delegate: Tile { required property var modelData; code: modelData.code; text: modelData.label; about: "Record the screen"; onPicked: shotView.record(modelData.mode) }
+            delegate: Tile {
+                required property var modelData
+                code: modelData.code; text: modelData.label
+                about: shotView.recordKind ? "Record the screen" : "Take a screenshot"
+                onPicked: shotView.recordKind ? shotView.record(modelData.mode) : shotView.take(modelData.mode)
+            }
         }
     }
     RowButton {
-        visible: Config.recording
+        visible: shotView.recordKind && Config.recording
         width: parent.width
         danger: true
         onClicked: { pop.close(); Quickshell.execDetached([Quickshell.shellPath("scripts/record.sh"), "stop"]); }
@@ -116,9 +117,14 @@ Column {
             text: "Stop recording · " + Config.recordingTime(); font.weight: Font.Normal; color: Config.palette.danger
         }
     }
+    Label {
+        width: parent.width
+        text: "Saved to " + shotView.folder.replace(Quickshell.env("HOME"), "~") + (shotView.recordKind ? "" : " and copied")
+        color: pop.dim; font.weight: Font.Normal; font.pixelSize: Config.text(12); elide: Text.ElideMiddle
+    }
     // What's recorded with it: either, both (mixed) or neither
-    SoundSwitch { visible: !Config.recording; code: 0xEB51; text: "Computer sound"; key: "recordComputerSound" }
-    SoundSwitch { visible: !Config.recording; code: 0xEAF0; text: "Microphone"; key: "recordMicrophone" }
+    SoundSwitch { visible: shotView.recordKind && !Config.recording; code: 0xEB51; text: "Computer sound"; key: "recordComputerSound" }
+    SoundSwitch { visible: shotView.recordKind && !Config.recording; code: 0xEAF0; text: "Microphone"; key: "recordMicrophone" }
     Divider {}
     LinkRow {
         code: 0xEAAD; text: "Open screenshots folder"
