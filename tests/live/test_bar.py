@@ -764,3 +764,25 @@ class CornersShowTheWallpaper(LiveCase):
         over, _ = self.corner()
         self.assertTrue(all(abs(a - b) <= 6 for a, b in zip(alone, over)),
                         f"the corner at {at} showed the window under it: {alone} alone, {over} over a window")
+
+
+class HoverOpacity(LiveCase):
+    """Settings → Appearance → Menu bar → Contents hover opacity: on while the pointer's anywhere
+    in a container, on what's in it too. It came on only over the dividers, where the
+    container's own room shows between its things."""
+
+    def test_on_while_the_pointer_is_on_a_thing_in_it(self):
+        from pointer import Pointer
+        for key in ("barOpacity", "barItemOpacity", "barItemHoverOpacity"):
+            self.keep_setting(key)
+        self.config("barOpacity", "0.6")
+        self.config("barItemOpacity", "0.5")
+        self.config("barItemHoverOpacity", "1")
+        self.s.settle(0.5)
+        self.assertAlmostEqual(float(self.ipc("test", "barCapOpacity", "clock")), 0.5, places=2)
+        clock = self.s.state()["bar"]["line"]["clock"]
+        with Pointer(self.s.env, self.s.width, self.s.height) as p:
+            p.move(clock["x"] + clock["w"] // 2, clock["y"] + clock["h"] // 2)
+            self.wait(lambda st: float(self.ipc("test", "barCapOpacity", "clock")) > 0.99, "Hover opacity over the clock")
+            p.move(self.s.width // 2, self.s.height // 2)
+            self.wait(lambda st: float(self.ipc("test", "barCapOpacity", "clock")) < 0.51, "Contents opacity again, away from it")

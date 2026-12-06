@@ -371,6 +371,7 @@ ShellRoot {
         // A pretend pointer on the menu bar at x, y (in the bar window's own coordinates; the bar's
         // band is state's bar.band): "hover" there, "leave", or "click" there. What it's over, as
         // JSON: {thing, dot, lit}
+        function barCapOpacity(name: string): real { return topBar.testCapOpacity(name); }
         function barPoint(x: real, y: real, what: string): string { return JSON.stringify(topBar.testPoint(x, y, what)); }
         // ...at the middle of one of the bar's things, by its name in the arrangement ("": away)
         function barHover(name: string): string {

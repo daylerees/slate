@@ -201,6 +201,11 @@ PanelWindow {
         panelAtPress = "";
         if (was !== "") Qt.callLater(() => { if (popouts && popouts.current === was) popouts.close(); });
     }
+    // (the tests: the opacity of the container a thing on the bar is in, by the thing's name)
+    function testCapOpacity(name) {
+        for (let p = left.things[name]; p; p = p.parent) if (p.fades !== undefined && p.over !== undefined) return p.opacity;
+        return -1;
+    }
     function testPoint(x, y, what) {
         testPointer = what === "leave" ? Qt.point(-1, -1) : Qt.point(x, y);
         let name = "";
@@ -1981,7 +1986,13 @@ PanelWindow {
         // one. While the bar's being arranged: solid and at full strength, there to be picked up
         // (`over`: the pointer's on it, or on what it goes with; `fades` false: what it's part of
         // does the fading. Both for the active window's icon, which goes with its title)
-        property bool over: capReach.hovered
+        // (anywhere in it: on its own room, a divider say, or on anything in it, whose own Reach
+        // takes the hover from this one. Only the dividers let it through, so Hover opacity came
+        // on only there: bar.overReaches has every Reach the pointer's in)
+        property bool over: capReach.hovered || bar.overReaches.some(r => {
+            for (let p = r ? r.parent : null; p; p = p.parent) if (p === cap) return true;
+            return false;
+        })
         property bool fades: true
         readonly property bool lifted: over && Config.barSeeThrough
         readonly property bool own: !Config.barArranging && (lifted || Config.barSeeThrough)
@@ -2005,13 +2016,6 @@ PanelWindow {
         Reach { id: capReach }
     }
 
-    // One thing on the bar: a button, an icon with a value, the tray, the dots… It sits in a
-    // container (its `shell`, a Container below) alone or with others, and draws the same
-    // either way: the container is the rounded shape, and this is its hover fill (rounded where
-    // it's at the container's end, fading out where it meets a separator), its icon and value,
-    // or whatever is put inside it instead. `wanted`: whether it has anything to show (its
-    // switch in Settings, and whether this computer has the thing at all); `length`: its size
-    // along the bar, when that isn't just its icon and value.
     // One flared corner's shape: drawn for the top bar's left end, mirrored for the others
     // (a Shape, as TitleBar's are: drawn by the GPU, recoloured without being painted
     // again in software on every frame of a colour change)
@@ -2034,6 +2038,13 @@ PanelWindow {
         }
     }
 
+    // One thing on the bar: a button, an icon with a value, the tray, the dots… It sits in a
+    // container (its `shell`, a Container below) alone or with others, and draws the same
+    // either way: the container is the rounded shape, and this is its hover fill (rounded where
+    // it's at the container's end, fading out where it meets a separator), its icon and value,
+    // or whatever is put inside it instead. `wanted`: whether it has anything to show (its
+    // switch in Settings, and whether this computer has the thing at all); `length`: its size
+    // along the bar, when that isn't just its icon and value.
     component Segment: Item {
         id: seg
         // (its panel follows it: bar.followOpened)
