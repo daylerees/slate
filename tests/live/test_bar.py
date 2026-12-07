@@ -824,6 +824,10 @@ class FloatingBar(LiveCase):
         self.assertEqual((band["x"], band["w"]), (8, self.s.width - 16), "not in from both ends")
         self.wait(lambda st: self.s.hyprctl("monitors", json_out=True)[0]["reserved"][1] >= 56,
                   "windows kept clear of the bar and a gap above and below it")
+        # (and their own spacing nothing on the bar's side, the bar's gap being that space;
+        # the other sides as before)
+        gaps = lambda: self.s.run(["hyprctl", "getoption", "general:gaps_out"])[1].split("css gap data:")[-1].split()[:4]
+        self.wait(lambda st: gaps()[0] == "0" and gaps()[1] != "0", "no window spacing on the bar's side, the rest kept")
         self.ipc("bar", "panel", "calendar")
         self.wait(lambda st: st["popout"] == "calendar", "the calendar")
         box = self.steady(lambda: self.s.state()["popoutBox"], floor=0.6)      # (once it's slid out)
@@ -831,4 +835,5 @@ class FloatingBar(LiveCase):
         self.ipc("popout", "close")
         self.config("barStyle", "attached")
         band = self.wait(lambda st: st["bar"]["band"]["x"] == 0, "the bar back edge to edge")["bar"]["band"]
+        self.wait(lambda st: gaps()[0] != "0", "window spacing back on the bar's side")
         self.assertEqual(band["w"], self.s.width)
