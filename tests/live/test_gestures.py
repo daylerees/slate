@@ -3,6 +3,7 @@ Slate makes them in Hyprland with the fingers chosen, leaves free the directions
 nothing, takes them away when they're off, and what each one does works in a real session. (The container has no touchpad to swipe on, so the
 gestures' own functions are called, as Hyprland calls them when one ends.)"""
 from live import LiveCase
+from test_look_and_hardware import settings_in_hyprland
 
 DIRECTIONS = ("horizontal", "up", "down", "pinchin", "pinchout")
 # Made to start with, in Hyprland's names (pinching out does nothing until chosen; Slate's pinch
@@ -11,6 +12,14 @@ DEFAULT = ("horizontal", "up", "down", "pinchout")
 
 
 class Gestures(LiveCase):
+    def config(self, key, value):
+        """A setting changed, and its push run in Hyprland before anything looks: has() asks by
+        making a gesture and taking it away, and one taken away while Slate's push made its own
+        took Slate's with it (which Slate, having made them, didn't make again). It failed now
+        and then in a full run, waiting for the gestures to come back."""
+        super().config(key, value)
+        settings_in_hyprland(self)
+
     def lua(self, expr):
         """Whether expr is true in Hyprland's Lua config."""
         code, _ = self.s.run(["hyprctl", "eval", f"assert({expr})"])
