@@ -1034,6 +1034,21 @@ class DockClock(LiveCase):
         self.wait(lambda st: all(sl["kind"] != "clock" for sl in st["dock"]["slots"]), "gone again")
 
 
+class ReserveSpace(LiveCase):
+    """Settings → Dock → Reserve space: windows keep clear of the dock (Hyprland keeps its room
+    for it), and floating ones don't keep clear of it twice over. Off, they go under it."""
+
+    def test_on_and_off(self):
+        for key in ("dockReserve", "dockAutoHide"):
+            self.keep_setting(key)
+        self.config("dockAutoHide", "false")
+        bottom = lambda: self.s.hyprctl("monitors", json_out=True)[0]["reserved"][3]
+        self.config("dockReserve", "true")
+        self.wait(lambda st: bottom() >= 50 and st["dockRoom"] == 0, "the dock's room reserved, and not counted twice")
+        self.config("dockReserve", "false")
+        self.wait(lambda st: bottom() == 0 and st["dockRoom"] > 0, "windows under it again, floating ones clear of it")
+
+
 class FloatingDock(LiveCase):
     """Settings → Dock → Style → Floating: the dock lifts off its edge by a small gap (and dialogs
     keep clear of that too); Attached puts it back against the edge."""

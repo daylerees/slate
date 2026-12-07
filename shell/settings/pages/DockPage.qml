@@ -34,6 +34,15 @@ Column {
         }
         Separator {}
         ToggleSetting {
+            label: "Reserve space"
+            detail: "Windows keep clear of the dock, tiling up to it rather than under it, as they do with the menu bar"
+            key: "dockReserve"
+            needsMet: !Config.s.dockAutoHide
+            needs: "Needs Auto-hide to be off"
+            needsPage: "dock"; needsLabel: "Auto-hide"
+        }
+        Separator {}
+        ToggleSetting {
             label: "Window previews"
             detail: "Rest the pointer on an app with windows open to see them; click one to go to it (titles only, in game mode)"
             key: "dockPreviews"

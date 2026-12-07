@@ -337,6 +337,7 @@ JsonAdapter {
     property bool glassBySliders: false       // (that migration's done: Config)
     property real glassOpacity: 1             // how much of a surface's colour is kept: 0 … 1 (solid: flat)
     property int glassBlur: 10                // Hyprland's blur size while glass is on; 0 = Hyprland's own
+    property bool dockReserve: false          // Settings → Dock → Reserve space: windows tile clear of it (with Auto-hide off)
     property string dockStyle: "attached"     // Settings → Dock → Style: "attached" (against its edge) or "floating" (off it, rounded all round)
     property bool dockShowClock: false        // Settings → Dock → Clock and weather: a widget after the Apps button
     property string barStyle: "attached"      // Settings → Menu Bar → Style: "attached" (edge to edge) or "floating" (in from the edges, rounded all round)

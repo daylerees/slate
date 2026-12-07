@@ -224,7 +224,12 @@ PanelWindow {
         return Qt.matrix4x4();
     }
     color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
+    // Settings → Dock → Reserve space (with Auto-hide off): the dock keeps its room for itself, as
+    // the menu bar does, so windows tile up to it rather than under it. Otherwise it keeps none,
+    // and floating windows keep clear of it by Config.dockRoom alone
+    readonly property bool reserves: Config.s.dockReserve && !Config.s.dockAutoHide
+    exclusionMode: reserves ? ExclusionMode.Normal : ExclusionMode.Ignore
+    exclusiveZone: reserves ? Math.ceil(dockHeight + floatGap) : 0
     WlrLayershell.namespace: "slate-dock"
     // (back on the screen after it has been away, as a monitor in standby does: ScreenKeeper.qml)
     visible: dockKeeper.ready
@@ -729,7 +734,9 @@ PanelWindow {
     readonly property real dockHeight: base + padding * 2
     // (the room a dock that always shows keeps at its edge, for floating windows to open clear
     // of: its height and the gap to the screen's edge, and a little air)
-    Binding { target: Config; property: "dockRoom"; value: Config.s.dockAutoHide ? 0 : Math.ceil(win.dockHeight + 12 + win.floatGap) }
+    // (none while it reserves its room: Hyprland keeps that clear already, and counted twice the
+    // windows kept clear of it by both)
+    Binding { target: Config; property: "dockRoom"; value: Config.s.dockAutoHide || win.reserves ? 0 : Math.ceil(win.dockHeight + 12 + win.floatGap) }
     property real offset: shown ? 0 : dockHeight + 4 + floatGap
     Behavior on offset { NumberAnimation { duration: Config.ms(260); easing.type: Easing.OutCubic } }
 
