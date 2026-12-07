@@ -2835,11 +2835,25 @@ Singleton {
     readonly property string clipIndex: root.stateHome + "/slate/clipboard/index.json"
     property int clipCount: 0
     FileView {
+        id: clipIndexFile
         path: root.clipIndex
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
         onLoaded: { try { root.clipCount = (JSON.parse(text()).entries || []).length; } catch (e) { root.clipCount = 0; } }
-        onLoadFailed: root.clipCount = 0
+        // No history yet (nothing copied since it was made): an empty one, made as the history
+        // makes it (yours alone), so there's a file to watch. Without it, the first things copied
+        // went unnoticed until Slate restarted, Clear grayed out. (Once: a history that can't be
+        // made says nothing more)
+        onLoadFailed: {
+            root.clipCount = 0;
+            if (!clipReady.tried && !root.isLoginScreen) { clipReady.tried = true; clipReady.running = true; }
+        }
+    }
+    Process {
+        id: clipReady
+        property bool tried: false
+        command: ["python3", Quickshell.shellPath("scripts/clipstore.py"), "ready"]
+        onExited: clipIndexFile.reload()
     }
 }

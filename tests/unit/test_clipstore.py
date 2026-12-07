@@ -324,6 +324,20 @@ class Clipstore(Case):
         with open(self.index) as f:
             self.assertEqual(json.load(f), {"entries": []})
 
+    # ---- ready: an empty history for Slate to watch, made only when there's none ----
+
+    def test_ready_makes_an_empty_private_one(self):
+        self.clip("ready")
+        with open(self.index) as f:
+            self.assertEqual(json.load(f), {"entries": []})
+        self.assertEqual(os.stat(self.dir).st_mode & 0o777, 0o700)
+        self.assertEqual(os.stat(self.index).st_mode & 0o777, 0o600)
+
+    def test_ready_keeps_what_is_there(self):
+        self.seed([{"id": "a", "kind": "text", "text": "x"}])
+        self.clip("ready")
+        self.assertEqual(self.entries(), [{"id": "a", "kind": "text", "text": "x"}])
+
     def test_usage(self):
         for args in ([], ["copy"], ["delete"], ["frobnicate"]):
             with self.subTest(args=args):

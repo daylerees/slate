@@ -8,6 +8,7 @@ Other commands (used by Picker.qml):
     clipstore.py copy <id>     put an entry back on the clipboard
     clipstore.py delete <id>   forget one entry
     clipstore.py clear         forget everything
+    clipstore.py ready         an empty history if there's none yet, so Slate has a file to watch
 
 History lives in ~/.local/state/slate/clipboard/: index.json (newest first) and
 one file per image, all readable only by you. Text and images are kept; a repeat moves to the top. Entries a
@@ -193,6 +194,9 @@ def main():
             delete(sys.argv[2])
         elif cmd == "clear":
             clear()
+        elif cmd == "ready":
+            if not os.path.exists(INDEX):
+                save([])
         else:
             print(__doc__)
             return 2

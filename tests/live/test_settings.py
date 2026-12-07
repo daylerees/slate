@@ -1,6 +1,7 @@
 """Every Settings page loads, search lands on its settings, and every setting can be
 changed and changed back from the command line (as Settings does) without errors."""
 import json
+import os
 import re
 
 import slate
@@ -141,6 +142,30 @@ class Settings(LiveCase):
         self.wait(lambda st: st["welcome"]["open"] and st["welcome"]["built"], "the welcome, built")
         self.ipc("welcome", "close")
         self.wait(lambda st: not st["welcome"]["built"], "the welcome to be let go")
+
+
+class ClipboardCount(LiveCase):
+    """Settings → General's Clear clipboard history follows the history from the first thing
+    copied. Slate started before there was one (a fresh install) watched nothing, so it said
+    "It's empty", Clear grayed out, until it restarted."""
+
+    def test_follows_the_history_from_the_start(self):
+        index = self.s.h(".local", "state", "slate", "clipboard", "index.json")
+        # (Slate makes an empty one as it starts when there's none: this session started with none)
+        self.wait(lambda st: os.path.exists(index), "an empty history to watch")
+        self.assertEqual(os.stat(os.path.dirname(index)).st_mode & 0o777, 0o700, "the history's folder is yours alone")
+        self.assertEqual(os.stat(index).st_mode & 0o777, 0o600, "the history is yours alone")
+        before = open(index).read()
+        def put_back():
+            with open(index, "w") as f:
+                f.write(before)
+        self.addCleanup(put_back)
+        # Written as clipstore.py writes it: a new file swapped into place
+        tmp = index + ".probe"
+        with open(tmp, "w") as f:
+            json.dump({"entries": [{"id": "1"}, {"id": "2"}]}, f)
+        os.replace(tmp, index)
+        self.wait(lambda st: st["settings"]["clipCount"] == 2, "Settings to count what was copied")
 
 
 class SettingsWindowGoesWithYou(LiveCase):
