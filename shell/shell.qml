@@ -123,7 +123,7 @@ ShellRoot {
     // and so does `slate restart`, to take its "Reloading Slate" cover down
     Component.onCompleted: {
         Quickshell.execDetached(["setsid", "-f", Quickshell.shellPath("scripts/tray-watcher.py")]);     // the tray's register (below)
-        Qt.callLater(() => Qt.callLater(() => readyMark.running = true));
+        Qt.callLater(() => Qt.callLater(() => { readyMark.running = true; TablerIcons.started = true; }));
     }
     Process { id: readyMark; command: ["sh", "-c", ': > "$0/slate-ready"', Config.runtimeDir] }
     // What's on screen, as JSON, for tests to check rather than reading pixels:
@@ -442,6 +442,7 @@ ShellRoot {
             return JSON.stringify({ names: TablerIcons.search(text, 5).map(i => i.name), reads: TablerIcons.reads });
         }
         function iconReads(): int { return TablerIcons.reads; }
+        function iconWantedAtStart(): bool { return TablerIcons.wantedAtStart; }
         function settingsAsk(): void {
             const w = settingsLoader.item;
             if (w) w.askQuestion({ title: "Test question?", body: "From the tests", button: "Yes",

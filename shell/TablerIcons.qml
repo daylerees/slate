@@ -14,7 +14,12 @@ Singleton {
     property var list: []                        // [{ code, name, tags, words }]
     property bool wanted: false
     property int reads: 0                        // (the tests: how many times it was parsed)
-    function want() { wanted = true; }
+    // (the tests: whether something asked for it while Slate was starting, which it never should:
+    // the arranging panel's hidden pickers once read it at every start. Asked for later, a picker
+    // shown, is as it should be, whatever ran before)
+    property bool started: false
+    property bool wantedAtStart: false
+    function want() { if (!wanted && !started) wantedAtStart = true; wanted = true; }
     FileView {
         path: root.wanted ? Quickshell.shellPath("data/tabler-icons.json") : ""
         blockLoading: true
