@@ -55,6 +55,12 @@ Column {
         }
         Separator {}
         ToggleSetting {
+            label: "Clock and weather"
+            detail: "After the Apps button: the time, and the weather where you are (or the date, without a location). Click it for the calendar and forecast"
+            key: "dockShowClock"
+        }
+        Separator {}
+        ToggleSetting {
             label: "Media controls"
             detail: "After the Apps button while something's playing: its album art (click it to go to the app) with Previous, Play/Pause and Next beside it (over the art on a side dock); right-click for them all"
             key: "dockShowMedia"

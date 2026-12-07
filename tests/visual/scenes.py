@@ -281,6 +281,14 @@ SCENES["settings-appearance-tint"] = dict(SCENES["settings-appearance"],
                                           settings={"toneFromWallpaper": "false", "tone": "#6b3846"},
                                           do=[("settings", "find", "appearance", "Background tint")], settle=1.6)
 
+# The dock's clock and weather (Settings → Dock → Clock and weather), after the Apps button: with
+# the weather, and without a location (the date instead)
+SCENES["dock-clock"] = {"settings": {"dockShowClock": "true"}, "do": [("test", "weather", "true")],
+                        "wait": lambda st: any(sl["kind"] == "clock" for sl in st["dock"]["slots"]), "settle": 1.2,
+                        "undo": [("test", "weather", "false")]}
+SCENES["dock-clock-no-weather"] = {"settings": {"dockShowClock": "true"},
+                                   "wait": lambda st: any(sl["kind"] == "clock" for sl in st["dock"]["slots"]), "settle": 1.2}
+
 # The floating menu bar (Settings → Menu Bar → Style): in from the edges, rounded all round, and
 # a panel open from it, floating below it with the same gap
 SCENES["bar-floating"] = {"settings": dict(SHOW_ALL, barStyle="floating"), "wait": lambda st: st["bar"]["band"]["x"] >= 8, "settle": 1.2}

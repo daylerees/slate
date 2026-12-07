@@ -337,6 +337,7 @@ JsonAdapter {
     property bool glassBySliders: false       // (that migration's done: Config)
     property real glassOpacity: 1             // how much of a surface's colour is kept: 0 … 1 (solid: flat)
     property int glassBlur: 10                // Hyprland's blur size while glass is on; 0 = Hyprland's own
+    property bool dockShowClock: false        // Settings → Dock → Clock and weather: a widget after the Apps button
     property string barStyle: "attached"      // Settings → Menu Bar → Style: "attached" (edge to edge) or "floating" (in from the edges, rounded all round)
     property bool barHoverShadow: true        // a shadow under the bar while the pointer's on it (one with a panel open either way)
     property real barGloss: 0                 // the menu bar's own sheen (its containers, tiles, panels' knobs, label): 0 … 2

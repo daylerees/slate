@@ -298,6 +298,7 @@ PanelWindow {
         const s = [];
         const add = o => { o.at = s.length; s.push(o); };
         if (Config.s.dockShowLauncher) add({ kind: "launcher" });
+        if (clockShown) add({ kind: "clock" });
         if (mediaShown) add({ kind: "media" });
         const dividers = Config.s.dockDivider;
         // (the app being dragged is held by the pointer, not in the dock, until it's let go)
@@ -333,7 +334,8 @@ PanelWindow {
     readonly property real foldFloor: Math.min(24, iconSetting)
     function iconsIn(list, compact) {
         let n = 0;
-        for (const o of list) n += o.kind === "media" ? (vertical || compact ? 1 : mediaArt ? 3.2 : 2.4) : o.kind === "divider" ? dividerWide : 1;
+        for (const o of list) n += o.kind === "media" ? (vertical || compact ? 1 : mediaArt ? 3.2 : 2.4) : o.kind === "clock" ? (vertical || compact ? 1 : 2)
+            : o.kind === "divider" ? dividerWide : 1;
         return n;
     }
     function sizeFor(list, compact) {
@@ -477,6 +479,17 @@ PanelWindow {
     readonly property bool mediaArt: Config.s.dockMediaArt     // Settings → Dock → Album art
     // (one icon, too, when the dock is too long for the edge: foldPlan)
     readonly property real mediaWide: vertical || foldPlan.compact ? 1 : mediaArt ? 3.2 : 2.4
+    // The clock and weather (Settings → Dock → Clock and weather): two icons wide along a top or
+    // bottom dock, one on a side dock (or a crowded one)
+    readonly property bool clockShown: Config.s.dockShowClock
+    readonly property real clockWide: vertical || foldPlan.compact ? 1 : 2
+    readonly property int clockIndex: indexOfKind("clock")
+    SystemClock { id: dockClock; precision: SystemClock.Minutes; enabled: win.clockShown }
+    readonly property string clockTime: Config.timeText(Config.clockDate(dockClock.date), { seconds: false })
+    // (the weather the clock panel shows, from the bar's panels: null without a location)
+    readonly property var clockWeather: popouts ? popouts.weather : null
+    readonly property var clockWeatherInfo: clockWeather && popouts ? popouts.weatherInfo(clockWeather.weather_code) : null
+    readonly property string clockTemp: clockWeather ? Math.round(clockWeather.temperature_2m) + "°" : ""
     // Where the track is (for the progress bar): players don't announce it as it moves, so
     // it's asked for each second while the bar can be seen
     Timer {
@@ -581,7 +594,7 @@ PanelWindow {
     // starts at rest, and how wide it is in icons
     function slotWidth(i) {
         const k = slotAt(i) ? slotAt(i).kind : "";
-        return k === "media" ? mediaWide : k === "divider" ? dividerWide : 1;
+        return k === "media" ? mediaWide : k === "clock" ? clockWide : k === "divider" ? dividerWide : 1;
     }
     // Where each slot starts at rest (worked out once per change of the slots)
     readonly property var slotStarts: {
@@ -1721,6 +1734,13 @@ PanelWindow {
             else appLauncher.shown ? appLauncher.closeLauncher() : appLauncher.openLauncher();
             return;
         }
+        if (clockShown && i === clockIndex) {
+            // The clock and weather: the clock panel (calendar and forecast), as the bar's clock
+            // opens; right-click for the dock's own menu
+            if (right) dockMenu.openHere();
+            else Config.slateCall("bar", "panel", "calendar");
+            return;
+        }
         if (mediaShown && i === mediaIndex) {
             // What's playing: the control under the pointer; right-click for them all
             if (right) appMenu.openFor({ mediaMenu: true, key: "", windows: [] }, row.x + cellX(i) + base * slotWidth(i) * scaleAt(i) / 2);
@@ -1937,6 +1957,82 @@ PanelWindow {
                     visible: win.launcherIndex >= 0
                     at: win.launcherIndex
                     dockTop: bg.y - row.y
+                }
+
+                // The clock and weather (Settings → Dock → Clock and weather): on a tile like the
+                // launcher button's, the time large and the weather (or the date, with no
+                // location) under it. Laid out once at the size it reaches magnified and scaled to
+                // the tile, as the media controls' symbols are, so it doesn't re-wrap as it grows
+                Item {
+                    id: clockCell
+                    opacity: win.fadeAt(win.clockIndex)
+                    visible: win.clockShown
+                    readonly property real s: win.scaleAt(win.clockIndex)
+                    width: win.base * win.clockWide * s
+                    height: row.height
+                    transform: [
+                        Matrix4x4 { matrix: win.tiltMatrix(clockCell.width, clockCell.height, win.tiltAt(win.clockIndex)) },
+                        Translate { y: -win.liftAt(win.clockIndex); Behavior on y { enabled: win.hoverEffect === "raise"; NumberAnimation { duration: Config.ms(180); easing.type: Easing.OutCubic } } }
+                    ]
+                    DockBacking {
+                        visible: win.clockShown && Config.dockSeeThrough
+                        tileHeight: win.base * clockCell.s
+                        radius: Config.corner(clockTile.corner)
+                        dockTop: bg.y - row.y; color: win.dockColor
+                    }
+                    Item {
+                        id: clockTile
+                        anchors.bottom: parent.bottom
+                        width: parent.width; height: win.base * clockCell.s
+                        readonly property real corner: Config.iconCornerFor(height)
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Config.corner(clockTile.corner)
+                            color: win.tileColor
+                            opacity: Config.dockTileOpacity
+                            Gloss { amount: Config.dockGlossAmount; radius: parent.radius; glassHint: true; tall: false }   // glass: a sheen
+                        }
+                        // (at the tile's largest size, then scaled down to it)
+                        Item {
+                            readonly property real refH: win.symbolRef
+                            width: refH * win.clockWide; height: refH
+                            scale: clockTile.height / refH
+                            transformOrigin: Item.TopLeft
+                            opacity: Config.dockIconOpacity
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: Math.round(parent.refH * 0.02)
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: win.clockTime
+                                    color: win.textColor
+                                    font.family: Config.s.fontFamily
+                                    font.pixelSize: Config.text(Math.round(parent.parent.refH * (win.clockWide > 1 ? 0.34 : 0.27)))
+                                    font.weight: Font.DemiBold
+                                }
+                                Row {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: Math.round(parent.parent.refH * 0.04)
+                                    Text {
+                                        visible: !!win.clockWeatherInfo
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: win.clockWeatherInfo ? String.fromCodePoint(win.clockWeatherInfo.icon) : ""
+                                        color: Qt.rgba(win.textColor.r, win.textColor.g, win.textColor.b, 0.75)
+                                        font.family: Config.iconFont
+                                        font.pixelSize: Math.round(parent.parent.parent.refH * 0.22)       // (an icon: not text, keeps its size)
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: win.clockWeather ? win.clockTemp : Config.dateText(Config.clockDate(dockClock.date), "short")
+                                        color: Qt.rgba(win.textColor.r, win.textColor.g, win.textColor.b, 0.75)
+                                        font.family: Config.s.fontFamily
+                                        font.pixelSize: Config.text(Math.round(parent.parent.parent.refH * (win.clockWide > 1 ? 0.2 : 0.17)))
+                                        font.weight: Font.Medium
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
                 // What's playing (see win.mediaShown): the album art cut to the icons' shape (or the
@@ -2415,6 +2511,8 @@ PanelWindow {
                 id: label
                 shadowed: !Config.dockSeeThrough || !Config.s.dockBlur     // (see Tooltip: the dock blurs behind any shadow)
                 readonly property string says: win.hoveredIndex >= 0 && win.hoveredIndex === win.launcherIndex ? "Apps"
+                    : win.clockShown && win.hoveredIndex === win.clockIndex
+                        ? Config.dateText(Config.clockDate(dockClock.date), "long") + (win.clockWeatherInfo ? " · " + win.clockWeatherInfo.text : "")
                     : win.downloadsShown && win.hoveredIndex === win.downloadsIndex ? "Downloads"
                     : win.drinkShown && win.hoveredIndex === win.drinkIndex
                         ? (Timers.drinkOverdue ? "Time for a drink" : "Next drink in " + Timers.minutes(Timers.drinkLeft))

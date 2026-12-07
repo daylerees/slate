@@ -1009,3 +1009,26 @@ class DraggingFromMoreAt125(DraggingFromMore):
 
     def test_at_125(self):
         self.assertEqual(float(self.ipc("config", "get", "uiScale")), 1.25)
+
+
+class DockClock(LiveCase):
+    """Settings → Dock → Clock and weather: a widget after the Apps button, two icons wide on a
+    bottom dock; pressed (here by keyboard, as a click does), it opens the clock panel."""
+
+    def test_after_the_apps_button_and_opens_the_calendar(self):
+        import shutil
+        self.keep_setting("dockShowClock")
+        self.addCleanup(lambda: self.ipc("popout", "close"))
+        self.config("dockShowClock", "true")
+        slots = self.wait(lambda st: any(sl["kind"] == "clock" for sl in st["dock"]["slots"]), "the clock on the dock")["dock"]["slots"]
+        kinds = [sl["kind"] for sl in slots]
+        self.assertEqual(kinds[:2], ["launcher", "clock"], f"not after the Apps button: {kinds}")
+        if not shutil.which("wtype"):
+            self.skipTest("wtype isn't installed")
+        self.ipc("keys", "dock")
+        self.wait(lambda st: st["keys"]["dock"] and st["keys"]["dockIndex"] >= 0, "the dock's keyboard")
+        import subprocess
+        subprocess.run(["wtype", "-s", "800", "-k", "Home", "-s", "300", "-k", "Right", "-s", "300", "-k", "Return"], env=self.s.env, timeout=20)
+        self.wait(lambda st: st["popout"] == "calendar", "the clock panel, from the dock's clock")
+        self.config("dockShowClock", "false")
+        self.wait(lambda st: all(sl["kind"] != "clock" for sl in st["dock"]["slots"]), "gone again")
