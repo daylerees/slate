@@ -1029,16 +1029,19 @@ PanelWindow {
                 y: bar.vert ? bar.floatGap : bar.bgY
                 readonly property real r: bar.floating ? Config.corner(bar.capsuleRadius + 2) : 0
                 radius: r
-                // (floating, with a panel open at one of its ends: that end's inner corner square,
-                // so the panel coming out under it meets it as one shape; rounded, the bar curved
-                // away and left a notch over the panel's corner)
-                readonly property bool flatStart: bar.floating && bar.popoutHere && bar.popouts.atScreenStart
-                readonly property bool flatEnd: bar.floating && bar.popoutHere && bar.popouts.atScreenEnd
+                // (floating, with a panel at one of its ends: that end's inner corner squares off
+                // as the panel slides out under it, so they meet as one shape (rounded, the bar
+                // curved away and left a notch over the panel's corner), and rounds again as it
+                // slides back. In step with the panel's own slide, Popouts' fade: squared at once,
+                // the corner and its shadow showed before the panel had come out)
+                readonly property real out: bar.floating && !!bar.popouts && bar.popouts.screen === bar.screen ? bar.popouts.fade : 0
+                readonly property real rStart: bar.popouts && bar.popouts.atScreenStart ? r * (1 - out) : r
+                readonly property real rEnd: bar.popouts && bar.popouts.atScreenEnd ? r * (1 - out) : r
                 readonly property bool topBar: !bar.vert && !bar.atBottom
-                topLeftRadius: (bar.atBottom || bar.atRight) && flatStart ? 0 : r
-                topRightRadius: (bar.atBottom && flatEnd) || (bar.vert && !bar.atRight && flatStart) ? 0 : r
-                bottomLeftRadius: (topBar && flatStart) || (bar.atRight && flatEnd) ? 0 : r
-                bottomRightRadius: (topBar && flatEnd) || (bar.vert && !bar.atRight && flatEnd) ? 0 : r
+                topLeftRadius: bar.atBottom || bar.atRight ? rStart : r
+                topRightRadius: bar.atBottom ? rEnd : bar.vert && !bar.atRight ? rStart : r
+                bottomLeftRadius: topBar ? rStart : bar.atRight ? rEnd : r
+                bottomRightRadius: topBar || (bar.vert && !bar.atRight) ? rEnd : r
                 color: bar.barBackground
                 // Floating: Slate's shadow all round it (the attached bar's is cast by its inner
                 // edge alone, above)
