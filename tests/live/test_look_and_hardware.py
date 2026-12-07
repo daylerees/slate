@@ -207,11 +207,11 @@ class Shadows(LiveCase):
         Slate's own for the same settings: as dark, as soft, as far out and moved the same way.
         It looked very different once (its own falloff, and darker than Slate's on glass)."""
         for key in ("shadowSoftness", "shadowSpread", "shadowDistance", "shadowDirection", "shadowDarkness",
-                    "glass", "lightMode", "shadows"):
+                    "glassOpacity", "lightMode", "shadows"):
             self.keep_setting(key)
         self.addCleanup(lambda: settings_in_hyprland(self))
         # (the fade compared with no distance: moved, the shape itself shows, checked below)
-        for key, value in (("glass", "false"), ("lightMode", "false"), ("shadows", "true"), ("shadowDarkness", "0.7"),
+        for key, value in (("glassOpacity", "1"), ("lightMode", "false"), ("shadows", "true"), ("shadowDarkness", "0.7"),
                            ("shadowDistance", "0"), ("shadowDirection", "90")):
             self.config(key, value)
         # (softness, spread): the defaults, all soft, a little of both, a hard edge, and a dark
@@ -261,7 +261,7 @@ class Shadows(LiveCase):
             c = self.option("color")
             return int(str(c.get("gradient", "0")).split()[0], 16) >> 24
         plain = alpha()
-        self.config("glass", "true")
+        self.config("glassOpacity", "0.5")
         settings_in_hyprland(self)
         self.assertLess(alpha(), plain, "floating windows' shadows stay as dark with glass, Slate's don't")
 
@@ -270,9 +270,9 @@ class Shadows(LiveCase):
         straight down moves it down, and it doesn't grow at the panel's sides (it used to: the
         distance was added to the spread all round)."""
         from PIL import Image
-        for key in ("shadowDistance", "shadowDirection", "glass", "shadows", "shadowSoftness", "shadowSpread"):
+        for key in ("shadowDistance", "shadowDirection", "glassOpacity", "shadows", "shadowSoftness", "shadowSpread"):
             self.keep_setting(key)
-        self.config("glass", "false")
+        self.config("glassOpacity", "1")
         self.config("shadows", "true")
         self.config("shadowDirection", "0")
         # (a reach of its own, not the defaults': where to look below depends on it)
@@ -370,16 +370,16 @@ class Accessibility(LiveCase):
         return o.get("int", o.get("float", o.get("bool")))
 
     def test_reduce_transparency(self):
-        for key in ("glass", "reduceTransparency"):
+        for key in ("glassOpacity", "reduceTransparency"):
             self.keep_setting(key)
         self.addCleanup(lambda: settings_in_hyprland(self))
-        self.config("glass", "true")
+        self.config("glassOpacity", "0.5")
         self.config("reduceTransparency", "true")
         self.wait(lambda st: not st["look"]["glass"], "glass off while it's on")
         settings_in_hyprland(self)
         self.assertEqual(self.option("decoration:blur:enabled"), 0, "Hyprland still blurs")
         self.assertEqual(float(self.option("decoration:inactive_opacity")), 1.0, "windows still see-through")
-        self.assertEqual(self.s.ipc("config", "get", "glass"), "true", "Glass itself was changed")
+        self.assertEqual(float(self.s.ipc("config", "get", "glassOpacity")), 0.5, "the Opacity setting itself was changed")
         self.config("reduceTransparency", "false")
         self.wait(lambda st: st["look"]["glass"], "glass back")
 
@@ -429,9 +429,9 @@ class Accessibility(LiveCase):
     def test_high_contrast_and_text_size(self):
         """High contrast: no glass, and dim text much lighter (dark mode); Text size: Slate's
         text grows (13 px to 17 at Largest), and between values goes to the nearest."""
-        for key in ("glass", "highContrast", "textScale"):
+        for key in ("glassOpacity", "highContrast", "textScale"):
             self.keep_setting(key)
-        self.config("glass", "true")
+        self.config("glassOpacity", "0.5")
         before = self.s.state()["look"]["dim"]
         self.config("highContrast", "true")
         st = self.wait(lambda st: not st["look"]["glass"] and st["look"]["dim"] != before, "high contrast")["look"]

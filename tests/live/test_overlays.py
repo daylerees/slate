@@ -269,9 +269,9 @@ class Overlays(LiveCase):
         self.wait(lambda st: not st["fadeIn"]["open"], "the login cover to fade away", timeout=8)
 
     def test_welcome_glass_or_flat(self):
-        """The Welcome window's "Glass or flat?" page: each sets the look alone (glass and its
-        settings), leaving the theme and accent chosen on the page before."""
-        for key in ("glass", "glassOpacity", "accentBoldness", "themeMode", "lightMode", "accentFromWallpaper", "accent"):
+        """The Welcome window's "Glass or flat?" page: each sets the look alone (the glass sliders,
+        the menu bar's and dock's too), leaving the theme and accent chosen on the page before."""
+        for key in ("glassOpacity", "glassGloss", "barOpacity", "dockOpacity", "accentBoldness", "themeMode", "lightMode", "accentFromWallpaper", "accent"):
             self.keep_setting(key)
         self.config("themeMode", "light")
         self.config("accentFromWallpaper", "false")
@@ -281,11 +281,10 @@ class Overlays(LiveCase):
         self.assertEqual(st["welcome"]["pages"], 8)
         self.ipc("welcome", "look", "Liquid Glass")
         self.s.settle(0.6)
-        self.assertEqual(self.setting("glass"), "true")
-        self.assertEqual(self.setting("glassOpacity"), "0.7")
+        self.assertEqual((self.setting("glassOpacity"), self.setting("barOpacity"), self.setting("dockOpacity")), ("0.5", "0.75", "0.6"))
         self.ipc("welcome", "look", "Metro Flat")
         self.s.settle(0.6)
-        self.assertEqual(self.setting("glass"), "false")
+        self.assertEqual((self.setting("glassOpacity"), self.setting("glassGloss"), self.setting("barOpacity")), ("1", "0", "1"))
         self.assertEqual(self.setting("accentBoldness"), "0.4")
         # what was chosen before stays
         self.assertEqual((self.setting("themeMode"), self.setting("accentFromWallpaper"), self.setting("accent")),

@@ -151,7 +151,7 @@ class NotificationsPanel(Lists):
 
 class ControlTiles(Lists):
     def test_one_switch_leaves_the_other_tiles(self):
-        for key in ("glass", "controlSwitches"):
+        for key in ("glassOpacity", "controlSwitches"):
             self.keep_setting(key)
         self.addCleanup(lambda: self.ipc("test", "controlSwitches", ""))
         self.ipc("test", "controlSwitches", "glass")
@@ -161,13 +161,13 @@ class ControlTiles(Lists):
         self.assertGreaterEqual(rows, 8, "the eight tiles")
         for turn in ("on (or off)", "back"):
             with self.subTest(turn):
-                before = self.setting("glass")
+                before = self.setting("glassOpacity")
                 self.ipc("test", "pressSwitch", "glass")
                 for _ in range(40):
-                    if self.setting("glass") != before:
+                    if self.setting("glassOpacity") != before:
                         break
                     self.s.settle(0.1)
-                self.assertNotEqual(self.setting("glass"), before, "pressing Glass changed nothing")
+                self.assertNotEqual(self.setting("glassOpacity"), before, "pressing Glass changed nothing")
                 self.steady(self.panel, floor=0.4)
                 self.assertEqual(self.made("tiles"), rows, "tiles were made again when one was switched")
 

@@ -266,7 +266,7 @@ class Assistant(LiveCase):
         self.assertFalse(err, text)
         self.assertIn("doNotDisturb", json.loads(text))
         text, err = self.tool("settings_search", {"query": "glass"})
-        self.assertEqual(json.loads(text)["settings"][0]["key"], "glass")
+        self.assertTrue(json.loads(text)["settings"][0]["key"].startswith("glass"), "glass didn't find the glass sliders first")
 
     def test_the_server_asks(self):
         """With "ask before changing anything" on, the change waits for your yes in the
@@ -827,11 +827,11 @@ class NovaWindowChecks:
     scale = 1
 
     def open_nova(self):
-        for key in ("assistantEnabled", "assistantRisksAccepted", "glass"):
+        for key in ("assistantEnabled", "assistantRisksAccepted", "assistantOpacity"):
             self.keep_setting(key)
         self.config("assistantRisksAccepted", "1")
         self.config("assistantEnabled", "true")
-        self.config("glass", "true")
+        self.config("assistantOpacity", "0.75")         # (Nova's window see-through)
         self.addCleanup(lambda: self.ipc("test", "novaSizeReset"))
         self.addCleanup(lambda: self.ipc("assistant", "close"))
         self.ipc("assistant", "close")
