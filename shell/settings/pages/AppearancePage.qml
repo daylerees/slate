@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import "../.."
 import ".."
 
@@ -599,15 +600,35 @@ Column {
                 id: shadowStage
                 anchors { fill: parent; margins: 8 }
                 radius: Config.corner(10)
-                // Seen on a dark background (the window's own) or a light one, to compare:
-                // the cards and their text follow, as they'd be in a light app
-                property bool light: false
+                // Seen on your wallpaper (as Slate starts it), on a dark background (the window's
+                // own) or a light one, to compare: the cards and their text follow, as they'd be
+                // in a light app
+                property string backdrop: Config.wallpaper !== "" ? "wallpaper" : "dark"
+                readonly property bool light: backdrop === "light"
                 readonly property color cardColour: light ? "#f7f8fa" : win.card
                 readonly property color inkColour: light ? "#2a313c" : win.text
                 readonly property color dimColour: light ? "#8b94a3" : win.dim
                 color: light ? "#dfe3e8" : win.well
                 Behavior on color { ColorAnimation { duration: Config.ms(150) } }
                 clip: true
+                // The wallpaper, as the desktop draws it, cut to the box's rounded corners
+                Item {
+                    anchors.fill: parent
+                    visible: shadowStage.backdrop === "wallpaper"
+                    layer.enabled: visible
+                    layer.effect: MultiEffect { maskEnabled: true; maskSource: stageMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+                    WallpaperFill {
+                        anchors.fill: parent
+                        path: shadowStage.backdrop === "wallpaper" ? Config.wallpaper : ""
+                    }
+                }
+                Item {
+                    id: stageMask
+                    anchors.fill: parent
+                    visible: false
+                    layer.enabled: true
+                    Rectangle { anchors.fill: parent; radius: shadowStage.radius }
+                }
                 Rectangle {
                     id: sampleCard
                     width: Math.min(200, parent.width * 0.45); height: 86
@@ -644,15 +665,16 @@ Column {
                     text: Config.gameMode ? "Shadows are off while game mode is on" : "Shadows are off"
                     color: shadowStage.dimColour; font.family: win.font; font.pixelSize: Config.text(12)
                 }
-                // Dark or light behind them: two small pills in the corner, the one showing lit
+                // What's behind them (the wallpaper, dark or light): small pills in the corner, the one showing lit
                 Row {
                     anchors { top: parent.top; right: parent.right; margins: 8 }
                     spacing: 4
                     Repeater {
-                        model: [{ label: "Dark", light: false }, { label: "Light", light: true }]
+                        model: (Config.wallpaper !== "" ? [{ label: "Wallpaper", backdrop: "wallpaper" }] : [])
+                            .concat([{ label: "Dark", backdrop: "dark" }, { label: "Light", backdrop: "light" }])
                         delegate: Rectangle {
                             required property var modelData
-                            readonly property bool on: shadowStage.light === modelData.light
+                            readonly property bool on: shadowStage.backdrop === modelData.backdrop
                             width: pillText.implicitWidth + 18; height: 24
                             radius: Config.corner(12)
                             // The chosen one fades in; the muted hover is there at once (HoverFill)
@@ -667,10 +689,10 @@ Column {
                                 font.family: win.font; font.pixelSize: Config.text(11); font.weight: Font.Medium
                             }
                             HoverHandler { id: pillHover }
-                            ClickTap { onTapped: shadowStage.light = parent.modelData.light }
+                            ClickTap { onTapped: shadowStage.backdrop = parent.modelData.backdrop }
                             // By keyboard: a stop for Tab, Enter or Space does what a click does, with the ring while it has the keyboard
                             activeFocusOnTab: visible && enabled
-                            Keys.onPressed: e => { if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) { shadowStage.light = modelData.light; e.accepted = true; } }
+                            Keys.onPressed: e => { if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) { shadowStage.backdrop = modelData.backdrop; e.accepted = true; } }
                             FocusRing { round: 8 }
                         }
                     }

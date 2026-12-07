@@ -304,6 +304,10 @@ SCENES["panel-calendar-floating"] = {"settings": {"barStyle": "floating"}, "do":
                                      "wait": lambda st: st["popout"] == "calendar" and st["bar"]["band"]["x"] >= 8, "settle": 1.2,
                                      "undo": [("popout", "close")]}
 
+# Settings → Appearance → Shadows: its preview, over your wallpaper to start with
+SCENES["settings-appearance-shadows"] = dict(SCENES["settings-appearance"],
+                                             do=[("settings", "find", "appearance", "Blur quality")], settle=2.0)
+
 # Settings → Appearance at its glass groups: Windows, then the menu bar's and the dock's own
 SCENES["settings-appearance-glass"] = dict(SCENES["settings-appearance"],
                                            do=[("settings", "find", "appearance", "Blur strength")], settle=1.6)
