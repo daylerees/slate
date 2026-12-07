@@ -154,8 +154,8 @@ JsonAdapter {
     property string windowMode: "tiling"       // tiling (dwindle), master, scrolling, monocle, or floating (every window floats, like a traditional desktop)
     property string titleButtons: "left"      // floating windows' title bar buttons: left or right
     property string titleBarStyle: "slate"    // floating windows' title bars: slate (Slate's own, on the window in front), or hyprbars (the optional plugin, on every floating window)
-    property int windowGap: 6                 // px between tiled windows (edges get 2 more; 0 = none)
-    property int soloWindowGap: 0             // px around a window alone on its workspace (0 = fills the screen)
+    property int windowGap: 8                 // px between tiled windows (edges get 2 more; 0 = none)
+    property int soloWindowGap: 8             // px around a window alone on its workspace (0 = fills the screen)
     property string fontFamily: "Geist"       // interface font for the whole shell
     property string codeFontFamily: "Geist Mono"   // monospaced font, for theming apps (bundled)
     property bool codeFontInApps: false       // Settings → Appearance: make the code font other apps' monospace too (fontconfig, Qt, KDE, GNOME), undone when switched off

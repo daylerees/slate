@@ -668,7 +668,7 @@ Singleton {
         "Liquid Glass": {
             themeMode: "dark", colourStyle: "colourful", accentFromWallpaper: true, accentBoldness: 0.5, accent: "#8fb3e8",
             toneFromWallpaper: true, toneBoldness: 0.8,
-            glassOpacity: 0.7, glassBlur: 10, glassGloss: 1, barGloss: 1, dockGloss: 1, folderColour: "auto",
+            glassOpacity: 0.5, glassBlur: 10, glassGloss: 1, barGloss: 1, dockGloss: 1, folderColour: "auto",
             barOpacity: 0.75, barPanelOpacity: 0.8, dockOpacity: 0.6, launcherOpacity: 0.75, assistantOpacity: 0.75, notificationOpacity: 0.8, notificationHoverOpacity: 0.8 },
         "Metro Flat": {
             themeMode: "dark", colourStyle: "colourful", accentFromWallpaper: true, accentBoldness: 0.4, accent: "#8fb3e8",
