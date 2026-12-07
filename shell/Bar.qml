@@ -1046,7 +1046,10 @@ PanelWindow {
                     visible: bar.floating && Config.shadowsOn && opacity > 0.01
                     opacity: bar.shadow
                     strength: Config.barShadowShare
-                    radius: bg.radius
+                    // (corner by corner, as the bar's: square over an end panel, so the bar's
+                    // shadow and the panel's meet with no gap between them)
+                    topLeftRadius: bg.topLeftRadius; topRightRadius: bg.topRightRadius
+                    bottomLeftRadius: bg.bottomLeftRadius; bottomRightRadius: bg.bottomRightRadius
                 }
                 // Clicking an empty part of the bar closes any open panel
                 // (by where it is along the line: above or below a thing is the thing)

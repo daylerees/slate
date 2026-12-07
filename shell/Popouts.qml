@@ -456,10 +456,11 @@ PanelWindow {
             y: pop.sideways ? 0 : (pop.fromBottom ? 1 : -1) * height * (1 - pop.fade)
             color: pop.bg
             // Flush with the start or end of the screen: not on the corner against it
-            topLeftRadius: Config.corner((pop.side === "bottom" && !pop.atScreenStart) || (pop.side === "right" && !pop.atScreenStart) ? pop.radius : 0)
-            topRightRadius: Config.corner((pop.side === "bottom" && !pop.atScreenEnd) || (pop.side === "left" && !pop.atScreenStart) ? pop.radius : 0)
-            bottomLeftRadius: Config.corner((pop.side === "top" && !pop.atScreenStart) || (pop.side === "right" && !pop.atScreenEnd) ? pop.radius : 0)
-            bottomRightRadius: Config.corner((pop.side === "top" && !pop.atScreenEnd) || (pop.side === "left" && !pop.atScreenEnd) ? pop.radius : 0)
+            // (floating, an end panel's corners on the screen's side are in from the edge: rounded)
+            topLeftRadius: Config.corner((pop.side === "bottom" && (!pop.atScreenStart || pop.floating)) || (pop.side === "right" && (!pop.atScreenStart || pop.floating)) ? pop.radius : 0)
+            topRightRadius: Config.corner((pop.side === "bottom" && (!pop.atScreenEnd || pop.floating)) || (pop.side === "left" && (!pop.atScreenStart || pop.floating)) ? pop.radius : 0)
+            bottomLeftRadius: Config.corner((pop.side === "top" && (!pop.atScreenStart || pop.floating)) || (pop.side === "right" && (!pop.atScreenEnd || pop.floating)) ? pop.radius : 0)
+            bottomRightRadius: Config.corner((pop.side === "top" && (!pop.atScreenEnd || pop.floating)) || (pop.side === "left" && (!pop.atScreenEnd || pop.floating)) ? pop.radius : 0)
             // Fades with its movement: in as it slides out, out as it slides back
             opacity: pop.active ? Math.max(0.01, pop.fade) : 0
 
