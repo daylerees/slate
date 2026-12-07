@@ -422,10 +422,10 @@ Scope {
         anchors { top: atTop; bottom: !atTop; left: side === "left"; right: side === "right" }
         // Clear of the bar, and of the dock when it's on the same edge
         margins {
-            top: (Config.barEdge === "top" ? notifs.bar.barHeight : 0) + (Config.dockEdge === "top" && side === "center" ? 84 : 8) - toastWin.shadowPad
-            bottom: (Config.barEdge === "bottom" ? notifs.bar.barHeight : 0) + (Config.dockEdge === "bottom" && side === "center" ? 84 : 12) - toastWin.shadowPad
-            left: (Config.barEdge === "left" ? notifs.bar.barHeight : 0) + (Config.dockEdge === "left" ? 84 : 12) - toastWin.shadowPad
-            right: (Config.barEdge === "right" ? notifs.bar.barHeight : 0) + (Config.dockEdge === "right" ? 84 : 12) - toastWin.shadowPad
+            top: (Config.barEdge === "top" ? notifs.bar.edgeDepth : 0) + (Config.dockEdge === "top" && side === "center" ? 84 : 8) - toastWin.shadowPad
+            bottom: (Config.barEdge === "bottom" ? notifs.bar.edgeDepth : 0) + (Config.dockEdge === "bottom" && side === "center" ? 84 : 12) - toastWin.shadowPad
+            left: (Config.barEdge === "left" ? notifs.bar.edgeDepth : 0) + (Config.dockEdge === "left" ? 84 : 12) - toastWin.shadowPad
+            right: (Config.barEdge === "right" ? notifs.bar.edgeDepth : 0) + (Config.dockEdge === "right" ? 84 : 12) - toastWin.shadowPad
         }
         // Room all round for the cards' shadows (the margins above are less by as much)
         readonly property real shadowPad: 18

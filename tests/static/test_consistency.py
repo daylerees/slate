@@ -842,7 +842,7 @@ class Shadows(Case):
         for f in slate.files("shell", ".qml"):
             self.assertNotRegex(slate.read(f), r"shadowSpread \+ Config\.shadowDrop|shadowDrop \+ Config\.shadowSpread",
                                 f"{f}: the distance added to the spread")
-        self.assertIn('attachEdge: pop.sideways ? pop.side : pop.fromBottom ? "bottom" : "top"', slate.read("shell", "Popouts.qml"))
+        self.assertIn('attachEdge: pop.floating ? "" : pop.sideways ? pop.side : pop.fromBottom ? "bottom" : "top"', slate.read("shell", "Popouts.qml"))
         frag = slate.read("shell", "shaders", "shadow.frag")
         self.assertIn("vec2 p = q - drop;", frag, "the shadow isn't the shape moved by the distance")
         self.assertIn("dot(q - drop, under.xy)", frag, "the bar's shadow under a panel's isn't moved as the bar's is")

@@ -24,6 +24,12 @@ PanelWindow {
 
     // ---- Look --------------------------------------------------------------
     readonly property real barHeight: 40
+    // Settings → Menu Bar → Style: Floating sits in from the screen's edges by floatGap all round,
+    // rounded on every corner (with Rounded UI elements), with no corners flaring into the screen
+    readonly property bool floating: Config.s.barStyle === "floating"
+    readonly property real floatGap: floating ? 8 : 0
+    // From the screen's edge to the bar's inner side: where what opens from the bar starts
+    readonly property real edgeDepth: barHeight + floatGap
     readonly property real capsuleHeight: 27
     readonly property real capsuleRadius: 6
     readonly property real sidePadding: (barHeight - capsuleHeight) / 2   // space at the bar's ends: the same as above and below the buttons
@@ -60,10 +66,10 @@ PanelWindow {
     // tests and the docs' picture show the menu where a real right-click puts it
     function openMenuFrom(x, y) {
         const sw = bar.screen ? bar.screen.width : 0, sh = bar.screen ? bar.screen.height : 0;
-        if (bar.side === "top") barMenu.openFrom(x, bar.barHeight, "top", 14);
-        else if (bar.side === "bottom") barMenu.openFrom(x, sh - bar.barHeight, "bottom", 14);
-        else if (bar.side === "left") barMenu.openFrom(bar.barHeight, y, "left", 14);
-        else barMenu.openFrom(sw - bar.barHeight, y, "right", 14);
+        if (bar.side === "top") barMenu.openFrom(x, bar.edgeDepth, "top", 14);
+        else if (bar.side === "bottom") barMenu.openFrom(x, sh - bar.edgeDepth, "bottom", 14);
+        else if (bar.side === "left") barMenu.openFrom(bar.edgeDepth, y, "left", 14);
+        else barMenu.openFrom(sw - bar.edgeDepth, y, "right", 14);
     }
     function withAlpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
     readonly property string fontFamily: Config.s.fontFamily   // Settings → Appearance → Fonts
@@ -186,8 +192,7 @@ PanelWindow {
     // (tests) The band of the bar itself in its window (less the room for the shadow and the
     // flared corners): where a pointer counts as on the bar
     // (worked out when a test asks: shell.qml's state)
-    function band() { return ({ x: Math.round(content.x + (vert ? bgX : 0)), y: Math.round(content.y + (vert ? 0 : bgY)),
-                                   w: Math.round(vert ? barHeight : content.width), h: Math.round(vert ? content.height : barHeight) }); }
+    function band() { return ({ x: Math.round(content.x + bg.x), y: Math.round(content.y + bg.y), w: Math.round(bg.width), h: Math.round(bg.height) }); }
     // A press on the bar (PointHandler on the bar, and the tests' pretend one): the panel open
     // as it began closes as it ends, once what was pressed has had its say, if it's still the one
     // open (what was pressed didn't open another, or close it by its own button)
@@ -350,9 +355,9 @@ PanelWindow {
     readonly property bool vert: side === "left" || side === "right"
     readonly property bool atBottom: side === "bottom"
     readonly property bool atRight: side === "right"
-    readonly property real bgY: atBottom ? cornerRadius : 0      // where the bar's band starts
-    readonly property real bgX: atRight ? cornerRadius : 0
-    readonly property real thickness: barHeight + cornerRadius
+    readonly property real bgY: atBottom ? (floating ? 0 : cornerRadius) : floatGap      // where the bar's band starts
+    readonly property real bgX: atRight ? (floating ? 0 : cornerRadius) : floatGap
+    readonly property real thickness: barHeight + (floating ? floatGap : cornerRadius)
     // Room for the drop shadow beyond the bar (the window is this much bigger; it takes no input)
     readonly property real shadowPad: 18
     // Drop shadow while the pointer is on the bar or one of its panels is open. The pointer has
@@ -387,7 +392,7 @@ PanelWindow {
     // and above the wallpaper switcher, which covers the windows, seen but taking no clicks)
     WlrLayershell.layer: Config.barArranging || Config.wallpaperSwitching ? WlrLayer.Overlay : WlrLayer.Top
     exclusionMode: ExclusionMode.Normal
-    exclusiveZone: Math.round(barHeight * zoneReveal)
+    exclusiveZone: Math.round(edgeDepth * zoneReveal)
     mask: Config.wallpaperSwitching ? noInput : barInput
     readonly property Region barInput: Region { item: hitArea; Region { item: scrollGrip } }
     readonly property Region noInput: Region {}
@@ -474,10 +479,10 @@ PanelWindow {
         const sw = bar.screen ? bar.screen.width : 0, sh = bar.screen ? bar.screen.height : 0;
         let x = p.x + (bar.side === "right" ? sw - bar.width : 0);
         let y = p.y + (bar.side === "bottom" ? sh - bar.height : 0);
-        if (bar.side === "top") y = bar.barHeight;
-        else if (bar.side === "bottom") y = sh - bar.barHeight;
-        else if (bar.side === "left") x = bar.barHeight;
-        else x = sw - bar.barHeight;
+        if (bar.side === "top") y = bar.edgeDepth;
+        else if (bar.side === "bottom") y = sh - bar.edgeDepth;
+        else if (bar.side === "left") x = bar.edgeDepth;
+        else x = sw - bar.edgeDepth;
         return Qt.point(x, y);
     }
     function openTrayMenu(menu, item) {
@@ -633,7 +638,7 @@ PanelWindow {
     // Takes pointer input: the bar while shown, a thin strip at the top edge while hidden
     Item {
         id: hitArea
-        readonly property real depth: bar.reveal > 0.01 ? bar.barHeight : 2    // a thin strip at the edge while hidden
+        readonly property real depth: bar.reveal > 0.01 ? bar.edgeDepth : 2    // a thin strip at the edge while hidden (floating: the gap too)
         width: bar.vert ? depth : parent.width
         height: bar.vert ? parent.height : depth
         x: bar.vert && bar.atRight ? parent.width - width : 0
@@ -716,7 +721,7 @@ PanelWindow {
     }
 
     // ---- Room along the line (the flexible spaces, and how long a title may be) ------------
-    readonly property real lineFull: Math.max(0, (vert ? content.height : content.width) - 2 * sidePadding)
+    readonly property real lineFull: Math.max(0, (vert ? content.height : content.width) - 2 * sidePadding - 2 * floatGap)
     readonly property real lineLength: Math.max(0, lineFull - squeeze - lineFull * BarLayout.barPreview)
     // Tried shorter while it's arranged (BarLayout.barPreview, "Try it shorter"): the shorter line
     // sits in the middle of the edge, half of what it gives up at each end, gliding there
@@ -915,8 +920,8 @@ PanelWindow {
         visible: Config.barArranging && bar.arrangeLook >= 1 && bar.scrollMax > 0
         readonly property real thick: 14                    // (its hit area: the handle's drawn slimmer within it)
         readonly property real travel: Math.max(1, bar.lineLength - handle.length)
-        x: bar.vert ? (bar.atRight ? bar.width - bar.barHeight - thick - 2 : bar.barHeight + 2) : bar.sidePadding + bar.previewShift
-        y: bar.vert ? bar.sidePadding + bar.previewShift : (bar.atBottom ? bar.height - bar.barHeight - thick - 2 : bar.barHeight + 2)
+        x: bar.vert ? (bar.atRight ? bar.width - bar.edgeDepth - thick - 2 : bar.edgeDepth + 2) : bar.sidePadding + bar.floatGap + bar.previewShift
+        y: bar.vert ? bar.sidePadding + bar.floatGap + bar.previewShift : (bar.atBottom ? bar.height - bar.edgeDepth - thick - 2 : bar.edgeDepth + 2)
         width: !visible ? 0 : bar.vert ? thick : bar.lineLength
         height: !visible ? 0 : bar.vert ? bar.lineLength : thick
         Rectangle {
@@ -991,7 +996,7 @@ PanelWindow {
             Shadow {
                 readonly property real far: 8000
                 readonly property real r: Config.s.roundedScreenCorners ? bar.cornerRadius : 0
-                visible: Config.shadowsOn && opacity > 0.01
+                visible: Config.shadowsOn && opacity > 0.01 && !bar.floating
                 opacity: bar.shadow
                 // (kept fainter than where Hyprland starts blurring behind the bar, which is
                 // lower when the bar's background is made clearer)
@@ -1014,11 +1019,22 @@ PanelWindow {
             }
             Rectangle {
                 id: bg
-                width: bar.vert ? bar.barHeight : parent.width
-                height: bar.vert ? parent.height : bar.barHeight
-                x: bar.vert ? bar.bgX : 0
-                y: bar.vert ? 0 : bar.bgY
+                // (floating: in from the screen's edges along it too, and rounded all round,
+                // concentric with the containers on it)
+                width: bar.vert ? bar.barHeight : parent.width - 2 * bar.floatGap
+                height: bar.vert ? parent.height - 2 * bar.floatGap : bar.barHeight
+                x: bar.vert ? bar.bgX : bar.floatGap
+                y: bar.vert ? bar.floatGap : bar.bgY
+                radius: bar.floating ? Config.corner(bar.capsuleRadius + (bar.barHeight - bar.capsuleHeight) / 2) : 0
                 color: bar.barBackground
+                // Floating: Slate's shadow all round it (the attached bar's is cast by its inner
+                // edge alone, above)
+                Shadow {
+                    visible: bar.floating && Config.shadowsOn && opacity > 0.01
+                    opacity: bar.shadow
+                    strength: Config.barShadowShare
+                    radius: bg.radius
+                }
                 // Clicking an empty part of the bar closes any open panel
                 // (by where it is along the line: above or below a thing is the thing)
                 MouseArea {
@@ -1043,7 +1059,7 @@ PanelWindow {
                     // bar's left end and mirrored for the others
                     x: bar.vert ? (bar.atRight ? 0 : bar.barHeight) : (index === 0 ? 0 : parent.width - width)
                     y: bar.vert ? (index === 0 ? 0 : parent.height - height) : (bar.atBottom ? 0 : bar.barHeight)
-                    visible: Config.s.roundedScreenCorners
+                    visible: Config.s.roundedScreenCorners && !bar.floating
                     // A see-through bar with its blur off shows the wallpaper through it, being over
                     // the strip kept for it; its corners hang over where windows go, and showed the
                     // window under them instead, another colour. So they show the wallpaper too:
@@ -1191,8 +1207,8 @@ PanelWindow {
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
             // (slid along by bar.scroll while the bar's arranged and too long to show whole)
-            x: bar.vert ? bar.bgX + (bar.barHeight - bar.capsuleHeight) / 2 : bar.sidePadding + bar.previewShift - bar.scroll
-            y: bar.vert ? bar.sidePadding + bar.previewShift - bar.scroll : bar.bgY + (bar.barHeight - bar.capsuleHeight) / 2
+            x: bar.vert ? bar.bgX + (bar.barHeight - bar.capsuleHeight) / 2 : bar.sidePadding + bar.floatGap + bar.previewShift - bar.scroll
+            y: bar.vert ? bar.sidePadding + bar.floatGap + bar.previewShift - bar.scroll : bar.bgY + (bar.barHeight - bar.capsuleHeight) / 2
 
             // Everything that can go in a container, by its name in the arrangement
             readonly property var things: ({

@@ -805,3 +805,30 @@ class HoverShadow(LiveCase):
                     p.move(clock["x"] - 40, clock["y"] + clock["h"] // 2)
                     self.s.settle(0.8)
                     self.assertEqual(self.s.state()["bar"]["shadow"], on == "true")
+            # (and off the bar again: the session's pointer stays where this one leaves it, and
+            # the label tests after this found the bar already pointed at)
+            p.move(self.s.width // 2, self.s.height // 2)
+
+
+class FloatingBar(LiveCase):
+    """Settings → Menu Bar → Style → Floating: the bar sits in from the screen's edges with space
+    all round, windows keep clear of it, and its panels open below it with the same gap, rounded
+    all round. Attached puts it back edge to edge."""
+
+    def test_floating_and_back(self):
+        self.keep_setting("barStyle")
+        self.addCleanup(lambda: self.ipc("popout", "close"))
+        self.config("barStyle", "floating")
+        band = self.wait(lambda st: st["bar"]["band"]["x"] >= 8, "the bar in from the edge")["bar"]["band"]
+        st = self.s.state()
+        self.assertEqual((band["x"], band["w"]), (8, self.s.width - 16), "not in from both ends")
+        top = self.wait(lambda st: self.s.hyprctl("monitors", json_out=True)[0]["reserved"][1] >= 48,
+                        "windows kept clear of the bar and its gap")
+        self.ipc("bar", "panel", "calendar")
+        self.wait(lambda st: st["popout"] == "calendar", "the calendar")
+        box = self.steady(lambda: self.s.state()["popoutBox"], floor=0.6)      # (once it's slid out)
+        self.assertGreaterEqual(box["y"], 8 + 40 + 8, "the panel isn't clear of the floating bar: %s" % box)
+        self.ipc("popout", "close")
+        self.config("barStyle", "attached")
+        band = self.wait(lambda st: st["bar"]["band"]["x"] == 0, "the bar back edge to edge")["bar"]["band"]
+        self.assertEqual(band["w"], self.s.width)

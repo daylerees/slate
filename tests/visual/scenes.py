@@ -281,6 +281,13 @@ SCENES["settings-appearance-tint"] = dict(SCENES["settings-appearance"],
                                           settings={"toneFromWallpaper": "false", "tone": "#6b3846"},
                                           do=[("settings", "find", "appearance", "Background tint")], settle=1.6)
 
+# The floating menu bar (Settings → Menu Bar → Style): in from the edges, rounded all round, and
+# a panel open from it, floating below it with the same gap
+SCENES["bar-floating"] = {"settings": dict(SHOW_ALL, barStyle="floating"), "wait": lambda st: st["bar"]["band"]["x"] >= 8, "settle": 1.2}
+SCENES["panel-calendar-floating"] = {"settings": {"barStyle": "floating"}, "do": [("bar", "panel", "calendar")],
+                                     "wait": lambda st: st["popout"] == "calendar" and st["bar"]["band"]["x"] >= 8, "settle": 1.2,
+                                     "undo": [("popout", "close")]}
+
 # Settings → Appearance at its glass groups: Windows, then the menu bar's and the dock's own
 SCENES["settings-appearance-glass"] = dict(SCENES["settings-appearance"],
                                            do=[("settings", "find", "appearance", "Blur strength")], settle=1.6)

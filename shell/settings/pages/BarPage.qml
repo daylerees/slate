@@ -43,6 +43,17 @@ Column {
             EdgePicker { accent: win.accent; bar: true; edge: Config.s.barPosition; onPicked: e => Config.moveBar(e) }
         }
         Separator {}
+        SettingRow {
+            label: "Style"
+            settingKey: "barStyle"
+            detail: "Attached runs edge to edge, curving into the screen. Floating sits in from the edges with space all round, rounded on every corner"
+            SegmentedChoice {
+                options: [{ value: "attached", label: "Attached" }, { value: "floating", label: "Floating" }]
+                value: Config.s.barStyle === "floating" ? "floating" : "attached"
+                onPicked: v => Config.s.barStyle = v
+            }
+        }
+        Separator {}
         ToggleSetting {
             label: "Auto-hide"
             detail: "Slides the bar out of your way when a single window fills the screen; it comes back when you switch workspace or reach for the bar's edge"

@@ -189,7 +189,7 @@ PanelWindow {
     visible: fade > 0
     anchors.bottom: true
     // Clear of the dock (or the bar, when either is at the bottom)
-    margins.bottom: Config.dockEdge === "bottom" ? 96 : Config.barAtBottom ? osd.bar.barHeight + 28 : 48
+    margins.bottom: Config.dockEdge === "bottom" ? 96 : Config.barAtBottom ? osd.bar.edgeDepth + 28 : 48
     implicitWidth: Math.max(340, pill.width + 40, namePill.width + 40, noteRow.width + 84)
     implicitHeight: 124 + (namePill.visible ? namePill.height + 10 : 0)
     color: "transparent"

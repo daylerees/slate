@@ -1033,6 +1033,7 @@ MOVES = ["slide", "hop", "wheel", "tilt", "orbit", "deck", "fan", "instant"]
 # What each text setting takes: a list of values, or a pattern (with how to say it)
 VALUES = {
     "themeMode": ["dark", "light", "auto"],
+    "barStyle": ["attached", "floating"],
     "reopenApps": ["ask", "always", "never"],
     "zoomFollow": ["smooth", "center"],
     "accent": (r"#[0-9a-fA-F]{6}", "a color like #8fb3e8"),
