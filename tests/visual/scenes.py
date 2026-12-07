@@ -292,6 +292,11 @@ SCENES["dock-clock-no-weather"] = {"settings": {"dockShowClock": "true"},
 # The floating menu bar (Settings → Menu Bar → Style): in from the edges, rounded all round, and
 # a panel open from it, floating below it with the same gap
 SCENES["bar-floating"] = {"settings": dict(SHOW_ALL, barStyle="floating"), "wait": lambda st: st["bar"]["band"]["x"] >= 8, "settle": 1.2}
+# ...and one at each end of it (its corner there squared to meet the panel) and one along it
+for _p in ("control", "session", "volume"):
+    SCENES[f"panel-{_p}-floating"] = {"settings": {"barStyle": "floating"}, "do": [("bar", "panel", _p)],
+                                      "wait": (lambda p: lambda st: st["popout"] == p and st["bar"]["band"]["x"] >= 8)(_p), "settle": 1.2,
+                                      "undo": [("popout", "close")]}
 SCENES["panel-calendar-floating"] = {"settings": {"barStyle": "floating"}, "do": [("bar", "panel", "calendar")],
                                      "wait": lambda st: st["popout"] == "calendar" and st["bar"]["band"]["x"] >= 8, "settle": 1.2,
                                      "undo": [("popout", "close")]}

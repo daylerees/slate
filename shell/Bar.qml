@@ -1027,7 +1027,18 @@ PanelWindow {
                 height: bar.vert ? parent.height - 2 * bar.floatGap : bar.barHeight
                 x: bar.vert ? bar.bgX : bar.floatGap
                 y: bar.vert ? bar.floatGap : bar.bgY
-                radius: bar.floating ? Config.corner(bar.capsuleRadius + 2) : 0
+                readonly property real r: bar.floating ? Config.corner(bar.capsuleRadius + 2) : 0
+                radius: r
+                // (floating, with a panel open at one of its ends: that end's inner corner square,
+                // so the panel coming out under it meets it as one shape; rounded, the bar curved
+                // away and left a notch over the panel's corner)
+                readonly property bool flatStart: bar.floating && bar.popoutHere && bar.popouts.atScreenStart
+                readonly property bool flatEnd: bar.floating && bar.popoutHere && bar.popouts.atScreenEnd
+                readonly property bool topBar: !bar.vert && !bar.atBottom
+                topLeftRadius: (bar.atBottom || bar.atRight) && flatStart ? 0 : r
+                topRightRadius: (bar.atBottom && flatEnd) || (bar.vert && !bar.atRight && flatStart) ? 0 : r
+                bottomLeftRadius: (topBar && flatStart) || (bar.atRight && flatEnd) ? 0 : r
+                bottomRightRadius: (topBar && flatEnd) || (bar.vert && !bar.atRight && flatEnd) ? 0 : r
                 color: bar.barBackground
                 // Floating: Slate's shadow all round it (the attached bar's is cast by its inner
                 // edge alone, above)

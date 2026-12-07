@@ -434,9 +434,11 @@ PanelWindow {
         height: bodyH
         x: pop.sideways ? (pop.side === "left" ? 0 : pop.width - width)
             : pop.atScreenStart ? pop.gapFromBar : pop.atScreenEnd ? pop.width - width - pop.gapFromBar
-            : Math.max(bar.cornerRadius + 2, Math.min(pop.width - width - bar.cornerRadius - 2, pop.anchorX - width / 2))
+            // (in from the window's ends by its joins, and a floating bar's gap: its joins stay
+            // under the bar, never past its end)
+            : Math.max(pop.gapFromBar + bar.cornerRadius + 2, Math.min(pop.width - width - bar.cornerRadius - 2 - pop.gapFromBar, pop.anchorX - width / 2))
         y: pop.sideways ? (pop.atScreenStart ? pop.gapFromBar : pop.atScreenEnd ? pop.height - height - pop.gapFromBar
-                : Math.max(bar.cornerRadius + 2, Math.min(pop.height - height - bar.cornerRadius - 2, pop.anchorY - height / 2)))
+                : Math.max(pop.gapFromBar + bar.cornerRadius + 2, Math.min(pop.height - height - bar.cornerRadius - 2 - pop.gapFromBar, pop.anchorY - height / 2)))
             : (pop.fromBottom ? pop.height - height : 0)
         clip: true
 
