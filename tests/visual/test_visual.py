@@ -61,9 +61,11 @@ class Visual(LiveCase):
             for k, v in scene.get("settings", {}).items():
                 old[k] = self.setting(k)
                 self.ipc("config", "set", k, v)
-            for step in scene.get("do", []):
+            for at, step in enumerate(scene.get("do", [])):
                 if callable(step):                   # a wait between steps, on the state
-                    self.wait(step, f"the {name} scene, part way")
+                    # (which one, by its place in "do": a scene has several, and the failure
+                    # didn't say which had timed out)
+                    self.wait(step, f"the {name} scene, part way (its step {at})")
                 elif step[0].startswith("!"):        # a command, in the session (notify-send…)
                     self.s.run([step[0][1:]] + list(step[1:]), check=True)
                 elif step[0].startswith("&"):        # one left running until the scene ends (a pretend player…)
