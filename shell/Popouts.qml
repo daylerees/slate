@@ -300,10 +300,14 @@ PanelWindow {
     readonly property string side: Config.barEdge
     readonly property bool sideways: side === "left" || side === "right"
     readonly property bool fromBottom: side === "bottom"
-    margins.top: side === "top" ? bar.barHeight : 0
-    margins.bottom: side === "bottom" ? bar.barHeight : 0
-    margins.left: side === "left" ? bar.barHeight : 0
-    margins.right: side === "right" ? bar.barHeight : 0
+    // (a floating bar's panels slide out of it as an attached bar's do, from its inner edge;
+    // at its ends they keep in line with it, in from the screen's edges by its gap)
+    readonly property bool floating: !!bar && bar.floating
+    readonly property real gapFromBar: floating ? bar.floatGap : 0
+    margins.top: side === "top" ? bar.edgeDepth : 0
+    margins.bottom: side === "bottom" ? bar.edgeDepth : 0
+    margins.left: side === "left" ? bar.edgeDepth : 0
+    margins.right: side === "right" ? bar.edgeDepth : 0
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "slate-popout"
@@ -347,7 +351,7 @@ PanelWindow {
     // ---- Look --------------------------------------------------------------
     // The bar's own colour, so a panel is of a piece with the bar it comes out of, at an opacity
     // and with a blur of its own (Settings → Menu Bar → Glass → Panel opacity, Panel blur)
-    readonly property color bg: !Config.glass ? bar.barColor
+    readonly property color bg: !Config.panelSeeThrough ? Config.palette.base
         : (c => Qt.rgba(c.r, c.g, c.b, Config.panelGlassOpacity))(Config.palette.glassBase)
     readonly property color card: bar.capsuleColor
     readonly property color text: bar.textColor
@@ -429,10 +433,12 @@ PanelWindow {
         width: bodyW
         height: bodyH
         x: pop.sideways ? (pop.side === "left" ? 0 : pop.width - width)
-            : pop.atScreenStart ? 0 : pop.atScreenEnd ? pop.width - width
-            : Math.max(bar.cornerRadius + 2, Math.min(pop.width - width - bar.cornerRadius - 2, pop.anchorX - width / 2))
-        y: pop.sideways ? (pop.atScreenStart ? 0 : pop.atScreenEnd ? pop.height - height
-                : Math.max(bar.cornerRadius + 2, Math.min(pop.height - height - bar.cornerRadius - 2, pop.anchorY - height / 2)))
+            : pop.atScreenStart ? pop.gapFromBar : pop.atScreenEnd ? pop.width - width - pop.gapFromBar
+            // (in from the window's ends by its joins, and a floating bar's gap: its joins stay
+            // under the bar, never past its end)
+            : Math.max(pop.gapFromBar + bar.cornerRadius + 2, Math.min(pop.width - width - bar.cornerRadius - 2 - pop.gapFromBar, pop.anchorX - width / 2))
+        y: pop.sideways ? (pop.atScreenStart ? pop.gapFromBar : pop.atScreenEnd ? pop.height - height - pop.gapFromBar
+                : Math.max(pop.gapFromBar + bar.cornerRadius + 2, Math.min(pop.height - height - bar.cornerRadius - 2 - pop.gapFromBar, pop.anchorY - height / 2)))
             : (pop.fromBottom ? pop.height - height : 0)
         clip: true
 
@@ -450,10 +456,11 @@ PanelWindow {
             y: pop.sideways ? 0 : (pop.fromBottom ? 1 : -1) * height * (1 - pop.fade)
             color: pop.bg
             // Flush with the start or end of the screen: not on the corner against it
-            topLeftRadius: Config.corner((pop.side === "bottom" && !pop.atScreenStart) || (pop.side === "right" && !pop.atScreenStart) ? pop.radius : 0)
-            topRightRadius: Config.corner((pop.side === "bottom" && !pop.atScreenEnd) || (pop.side === "left" && !pop.atScreenStart) ? pop.radius : 0)
-            bottomLeftRadius: Config.corner((pop.side === "top" && !pop.atScreenStart) || (pop.side === "right" && !pop.atScreenEnd) ? pop.radius : 0)
-            bottomRightRadius: Config.corner((pop.side === "top" && !pop.atScreenEnd) || (pop.side === "left" && !pop.atScreenEnd) ? pop.radius : 0)
+            // (floating, an end panel's corners on the screen's side are in from the edge: rounded)
+            topLeftRadius: Config.corner((pop.side === "bottom" && (!pop.atScreenStart || pop.floating)) || (pop.side === "right" && (!pop.atScreenStart || pop.floating)) ? pop.radius : 0)
+            topRightRadius: Config.corner((pop.side === "bottom" && (!pop.atScreenEnd || pop.floating)) || (pop.side === "left" && (!pop.atScreenStart || pop.floating)) ? pop.radius : 0)
+            bottomLeftRadius: Config.corner((pop.side === "top" && (!pop.atScreenStart || pop.floating)) || (pop.side === "right" && (!pop.atScreenEnd || pop.floating)) ? pop.radius : 0)
+            bottomRightRadius: Config.corner((pop.side === "top" && (!pop.atScreenEnd || pop.floating)) || (pop.side === "left" && (!pop.atScreenEnd || pop.floating)) ? pop.radius : 0)
             // Fades with its movement: in as it slides out, out as it slides back
             opacity: pop.active ? Math.max(0.01, pop.fade) : 0
 
@@ -521,7 +528,7 @@ PanelWindow {
         }
     }
     // (how far that shadow reaches, and how dark it is against the bar)
-    readonly property bool barShadeOn: Config.glass && !Config.gameMode
+    readonly property bool barShadeOn: Config.panelSeeThrough
     readonly property real barShade: 9
     readonly property color barShadeColour: Config.shade(Math.min(0.42, Config.shadowStrength * 0.8))
 

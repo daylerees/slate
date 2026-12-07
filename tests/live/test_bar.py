@@ -730,3 +730,110 @@ class NotificationsPanelStaysPut(LiveCase):
         self.ipc("popout", "close")
         self.wait(lambda st: st["popout"] == "" and st["notifications"]["unread"] == 0
                   and st["bars"][0]["bell"] == "", "the count gone once the panel closed")
+
+
+class CornersShowTheWallpaper(LiveCase):
+    """A see-through bar with its blur off: its flared corners show the wallpaper behind them,
+    as the bar's band does, not the window under them. They hang over where windows go, and
+    showed a window there instead, another colour from the bar beside them."""
+
+    def corner(self):
+        from PIL import Image
+        st = self.s.state()
+        b = st["barRects"][next(iter(st["barRects"]))]
+        im = Image.open(self.screenshot("bar-corner")).convert("RGB")
+        x, y = 2, int(b["y"] + b["height"]) + 2
+        return im.getpixel((x, y)), (x, y)
+
+    def test_a_window_under_the_corner_doesnt_show(self):
+        for key in ("barOpacity", "barBlur", "roundedScreenCorners", "glassOpacity"):
+            self.keep_setting(key)
+        self.config("glassOpacity", "1")
+        self.config("roundedScreenCorners", "true")
+        self.config("barOpacity", "0.6")
+        self.config("barBlur", "false")
+        self.close_windows()
+        self.s.hyprctl("dispatch", "function() hl.dispatch(hl.dsp.focus({ workspace = 7 })) end")
+        self.s.settle(1.5)
+        alone, at = self.corner()
+        before = {c["address"] for c in self.s.hyprctl("clients", json_out=True)}
+        self.s.hyprctl("eval", 'hl.exec_cmd("foot")')
+        self.wait(lambda st: len(st["windows"]) > len(before), "the window")
+        self.addCleanup(self.close_windows)
+        self.s.settle(1.5)
+        over, _ = self.corner()
+        self.assertTrue(all(abs(a - b) <= 6 for a, b in zip(alone, over)),
+                        f"the corner at {at} showed the window under it: {alone} alone, {over} over a window")
+
+
+class HoverOpacity(LiveCase):
+    """Settings → Appearance → Menu bar → Contents hover opacity: on while the pointer's anywhere
+    in a container, on what's in it too. It came on only over the dividers, where the
+    container's own room shows between its things."""
+
+    def test_on_while_the_pointer_is_on_a_thing_in_it(self):
+        from pointer import Pointer
+        for key in ("barOpacity", "barItemOpacity", "barItemHoverOpacity"):
+            self.keep_setting(key)
+        self.config("barOpacity", "0.6")
+        self.config("barItemOpacity", "0.5")
+        self.config("barItemHoverOpacity", "1")
+        self.s.settle(0.5)
+        self.assertAlmostEqual(float(self.ipc("test", "barCapOpacity", "clock")), 0.5, places=2)
+        clock = self.s.state()["bar"]["line"]["clock"]
+        with Pointer(self.s.env, self.s.width, self.s.height) as p:
+            p.move(clock["x"] + clock["w"] // 2, clock["y"] + clock["h"] // 2)
+            self.wait(lambda st: float(self.ipc("test", "barCapOpacity", "clock")) > 0.99, "Hover opacity over the clock")
+            p.move(self.s.width // 2, self.s.height // 2)
+            self.wait(lambda st: float(self.ipc("test", "barCapOpacity", "clock")) < 0.51, "Contents opacity again, away from it")
+
+
+class HoverShadow(LiveCase):
+    """Settings → Appearance → Menu bar → Shadow on hover: off, pointing at the bar brings no
+    shadow; on (as it starts), it does."""
+
+    def test_off_and_on(self):
+        from pointer import Pointer
+        self.keep_setting("barHoverShadow")
+        clock = self.s.state()["bar"]["line"]["clock"]
+        with Pointer(self.s.env, self.s.width, self.s.height) as p:
+            for on in ("false", "true"):
+                with self.subTest(on=on):
+                    self.config("barHoverShadow", on)
+                    p.move(self.s.width // 2, self.s.height // 2)
+                    self.wait(lambda st: not st["bar"]["shadow"], "no shadow, away from the bar")
+                    p.move(clock["x"] - 40, clock["y"] + clock["h"] // 2)
+                    self.s.settle(0.8)
+                    self.assertEqual(self.s.state()["bar"]["shadow"], on == "true")
+            # (and off the bar again: the session's pointer stays where this one leaves it, and
+            # the label tests after this found the bar already pointed at)
+            p.move(self.s.width // 2, self.s.height // 2)
+
+
+class FloatingBar(LiveCase):
+    """Settings → Menu Bar → Style → Floating: the bar sits in from the screen's edges with space
+    all round, windows keep clear of it and a gap below it, and its panels slide out of it as an
+    attached bar's do. Attached puts it back edge to edge."""
+
+    def test_floating_and_back(self):
+        self.keep_setting("barStyle")
+        self.addCleanup(lambda: self.ipc("popout", "close"))
+        self.config("barStyle", "floating")
+        band = self.wait(lambda st: st["bar"]["band"]["x"] >= 8, "the bar in from the edge")["bar"]["band"]
+        st = self.s.state()
+        self.assertEqual((band["x"], band["w"]), (8, self.s.width - 16), "not in from both ends")
+        self.wait(lambda st: self.s.hyprctl("monitors", json_out=True)[0]["reserved"][1] >= 56,
+                  "windows kept clear of the bar and a gap above and below it")
+        # (and their own spacing nothing on the bar's side, the bar's gap being that space;
+        # the other sides as before)
+        gaps = lambda: self.s.run(["hyprctl", "getoption", "general:gaps_out"])[1].split("css gap data:")[-1].split()[:4]
+        self.wait(lambda st: gaps()[0] == "0" and gaps()[1] != "0", "no window spacing on the bar's side, the rest kept")
+        self.ipc("bar", "panel", "calendar")
+        self.wait(lambda st: st["popout"] == "calendar", "the calendar")
+        box = self.steady(lambda: self.s.state()["popoutBox"], floor=0.6)      # (once it's slid out)
+        self.assertEqual(box["y"], 8 + 40, "the panel doesn't come out of the floating bar's edge: %s" % box)
+        self.ipc("popout", "close")
+        self.config("barStyle", "attached")
+        band = self.wait(lambda st: st["bar"]["band"]["x"] == 0, "the bar back edge to edge")["bar"]["band"]
+        self.wait(lambda st: gaps()[0] != "0", "window spacing back on the bar's side")
+        self.assertEqual(band["w"], self.s.width)

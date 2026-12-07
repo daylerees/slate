@@ -392,14 +392,15 @@ FloatingWindow {
         datetime: ["dateFormat", "weekStart", "temperatureUnit"],
         general: ["clipboardHistory", "nightLightTemperature", "nightLightSchedule", "nightLightFrom", "nightLightTo"],
         appearance: ["themeMode", "lightMode", "appsLightDark", "colourStyle", "accentFromWallpaper", "accentBoldness", "accent", "toneFromWallpaper", "tone", "toneBoldness", "roundedScreenCorners", "roundedElements",
-            "animations", "glass", "glassOpacity", "glassBlur", "glassGloss", "glassGlossTint", "fastBlur", "blurPasses", "shadows", "shadowDarkness", "shadowSoftness", "shadowSpread", "shadowDistance", "shadowDirection", "fontFamily", "codeFontFamily", "codeFontInApps", "uiScale"],
+            "animations", "glassOpacity", "glassBlur", "glassGloss", "barGloss", "dockGloss", "fastBlur", "blurPasses", "shadows", "shadowDarkness", "shadowSoftness", "shadowSpread", "shadowDistance", "shadowDirection", "fontFamily", "codeFontFamily", "codeFontInApps", "uiScale",
+            "barBlur", "barOpacity", "barHoverShadow", "barPanelBlur", "barPanelOpacity", "barItemOpacity", "barItemHoverOpacity", "dockBlur", "dockOpacity", "dockTileOpacity", "dockIconOpacity"],
         wallpaper: ["wallpaperFolder", "wallpaperChange", "wallpaperHideSmall", "wallpaperMinSize", "wallpaperShowSlate"],
         icons: ["iconTheme", "folderColour", "iconShape", "iconFill", "iconTileColour", "tintIcons", "iconTintStrength"],
-        bar: ["barPosition", "barLayout", "barControlIcon", "barOverflow", "barStay", "barBlur", "barOpacity", "barPanelBlur", "barPanelOpacity", "barItemOpacity", "barItemHoverOpacity", "barAutoHide", "barShowControl", "barShowClock", "barShowApps", "barShowSpaces", "barShowAssistant", "barShowWorkspaces", "barShowWorkspaceName", "barShowWindowMode", "barShowTitle", "barShowTitleIcon",
+        bar: ["barPosition", "barStyle", "barLayout", "barControlIcon", "barOverflow", "barStay", "barAutoHide", "barShowControl", "barShowClock", "barShowApps", "barShowSpaces", "barShowAssistant", "barShowWorkspaces", "barShowWorkspaceName", "barShowWindowMode", "barShowTitle", "barShowTitleIcon",
             "barShowTray", "barTrayMono", "barShowNotifications", "barShowClipboard", "barShowScreenshot", "barShowCamera", "barShowGameMode", "barShowWifi", "barShowKeyboard", "barShowBluetooth", "barShowVolume", "barShowBattery", "barValueClipboard", "barValueGameMode", "barValueDrink", "barValueFocus", "barValueWifi", "barValueKeyboard", "barValueBluetooth", "barValueVolume", "barValueBattery", "barTrayCollapsed", "barStatusCollapsed",
             "barShowPower", "barClockFormat", "barClockSeconds", "barClockDate"],
         control: ["controlSwitches"],
-        dock: ["dockPosition", "dockAutoHide", "dockShowLauncher", "dockPreviews", "dockPreviewDelay", "dockBadges", "dockDivider", "dockShowMedia", "dockMediaArt", "dockShowDownloads", "dockShowTrash", "dockIconSize", "dockHoverEffect", "dockMagnification", "dockSpread", "dockBlur", "dockOpacity", "dockTileOpacity", "dockIconOpacity"],
+        dock: ["dockPosition", "dockStyle", "dockAutoHide", "dockReserve", "dockShowLauncher", "dockShowClock", "dockPreviews", "dockPreviewDelay", "dockBadges", "dockDivider", "dockShowMedia", "dockMediaArt", "dockShowDownloads", "dockShowTrash", "dockIconSize", "dockHoverEffect", "dockMagnification", "dockSpread"],
         launcher: ["launcherBlur", "launcherOpacity", "launcherLayout", "launcherColumns", "launcherRows", "launcherDescriptions", "launcherSortByUsage",
             "launcherWrap", "launcherRecent", "launcherFuzzy", "launcherWindows", "launcherActions", "launcherToggles", "launcherFiles",
             "launcherConvert", "launcherCommands", "launcherEmoji", "launcherWeb", "launcherSearchEngine"],
@@ -592,7 +593,8 @@ FloatingWindow {
     // Slate Default: the same settings the other presets set (and light or dark), at Slate's
     // defaults, read from Config.defaultOf so it never falls out of step with them
     readonly property var presetKeys: ["themeMode", "lightMode", "colourStyle", "accentFromWallpaper", "accentBoldness", "accent",
-        "toneFromWallpaper", "toneBoldness", "glass", "glassOpacity", "glassBlur", "glassGloss", "glassGlossTint", "folderColour"]
+        "toneFromWallpaper", "toneBoldness", "glassOpacity", "glassBlur", "glassGloss", "barGloss", "dockGloss", "folderColour",
+        "barOpacity", "barPanelOpacity", "dockOpacity", "launcherOpacity", "assistantOpacity", "notificationOpacity", "notificationHoverOpacity"]
     readonly property var themePresets: [
         { name: "Slate Default", settings: presetKeys.reduce((o, k) => { const d = Config.defaultOf(k); if (d !== undefined) o[k] = d; return o; }, {}) },
         { name: "Liquid Glass", settings: Config.lookPresets["Liquid Glass"] },

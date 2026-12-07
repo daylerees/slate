@@ -87,7 +87,7 @@ class ControlSwitches(LiveCase):
             "airplane": (lambda: self.setting("airplaneMode"), ("airplaneMode", "airplaneRestore")),
             "gamemode": (lambda: self.setting("gameMode"), ("gameMode",)),
             "light": (lambda: self.setting("lightMode"), ("lightMode", "themeMode")),
-            "glass": (lambda: self.setting("glass"), ("glass",)),
+            "glass": (lambda: float(self.setting("glassOpacity")) < 1, ("glassOpacity",)),
             "dockhide": (lambda: self.setting("dockAutoHide"), ("dockAutoHide",)),
             "barhide": (lambda: self.setting("barAutoHide"), ("barAutoHide",)),
             "clipboard": (lambda: self.setting("clipboardHistory"), ("clipboardHistory",)),

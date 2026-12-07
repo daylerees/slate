@@ -30,7 +30,8 @@ Rectangle {
     height: words.implicitHeight + 2 * padY
     radius: Config.corner(6)
     color: solid ? Config.palette.base : Config.surface(Config.palette.base)     // the bar's and the dock's
-    Gloss { radius: parent.radius }   // glass: a sheen
+    property real glossAmount: Config.glossAmount      // (the bar's label: the bar's; the dock's: the dock's)
+    Gloss { radius: parent.radius; amount: tip.glossAmount }   // glass: a sheen
     Shadow { visible: tip.shadowed }  // raised: Slate's shadow (Settings → Appearance; off in game mode)
 
     Text {

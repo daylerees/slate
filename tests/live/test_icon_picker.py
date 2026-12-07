@@ -19,9 +19,10 @@ class ControlCenterIcon(LiveCase):
 
     def test_a_nothing_read_at_start(self):
         """The list is big (450 KB): read the first time a picker is shown, not as Slate starts
-        (the arranging panel's hidden pickers read it at every start). (Named to run first in
-        this session: the tests after it open a picker.)"""
-        self.assertEqual(self.ipc("test", "iconReads"), "0", "the icon list was read without being wanted")
+        (the arranging panel's hidden pickers read it at every start). Whether it was asked for
+        while Slate started, so it holds whatever ran before in this session: counting reads, it
+        failed in a full run after another test had opened the Menu Bar page's picker."""
+        self.assertEqual(self.ipc("test", "iconWantedAtStart"), "false", "the icon list was asked for as Slate started")
 
     def test_searched_by_name_and_by_what_people_call_it(self):
         found = None

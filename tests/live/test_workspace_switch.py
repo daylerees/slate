@@ -85,6 +85,10 @@ class WorkspaceSwitch(Waits, switching.SwitcherAnimations):
         # they change, which puts the usual animation back over this test's slowed-down one)
         self.keep_setting("keepEmptyWorkspace")
         self.config("keepEmptyWorkspace", "false")
+        # (lone windows filling the screen, so any wallpaper seen is a gap in the slide; with space
+        # round them, as Slate starts now, it shows at their edges on purpose)
+        self.keep_setting("soloWindowGap")
+        self.config("soloWindowGap", "0")
         # (one window on each, filling it: a window left by an earlier test made one a split,
         # whose gaps at the screen's edges show the wallpaper anyway, and this failed now and then)
         self.close_windows()

@@ -43,7 +43,7 @@ Column {
             // (With glass the card is see-through, so a fade in its colour wouldn't
             // show: the picture itself fades in instead, through the mask below)
             Rectangle {
-                visible: !Config.glass
+                visible: !Config.panelSeeThrough
                 anchors.fill: parent
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
@@ -61,7 +61,7 @@ Column {
             Rectangle {
                 anchors.fill: parent; radius: profileCard.radius
                 // Glass: the wallpaper fades in from the left, over the frosted card
-                gradient: Config.glass ? glassFade : null
+                gradient: Config.panelSeeThrough ? glassFade : null
                 color: "white"
                 Gradient {
                     id: glassFade
@@ -290,7 +290,7 @@ Column {
                 mute: { label: "Mute", on: !!ccSink && !!ccSink.audio && ccSink.audio.muted, code: 0xF1C3 },
                 micmute: { label: "Mute Mic", on: !!ccSource && !!ccSource.audio && ccSource.audio.muted, code: 0xED16 },
                 saver: { label: "Power Saver", on: PowerProfiles.profile === PowerProfile.PowerSaver, code: 0xED4F },
-                glass: { label: "Glass", on: Config.s.glass, code: 0xEF8C },
+                glass: { label: "Glass", on: Config.glass, code: 0xEF8C },
                 chargelimit: { label: "Charging Limit", on: Config.chargeLimitOn, code: 0xEF3C },
                 dockhide: { label: "Hide Dock", on: Config.s.dockAutoHide, code: 0xEAD3 },
                 barhide: { label: "Hide Menu Bar", on: Config.s.barAutoHide, code: 0xEAD7 },
@@ -349,7 +349,7 @@ Column {
                         case "mute": if (ccTiles.ccSink && ccTiles.ccSink.audio) ccTiles.ccSink.audio.muted = !tile.on; break;
                         case "micmute": if (ccTiles.ccSource && ccTiles.ccSource.audio) ccTiles.ccSource.audio.muted = !tile.on; break;
                         case "saver": PowerProfiles.profile = tile.on ? PowerProfile.Balanced : PowerProfile.PowerSaver; break;
-                        case "glass": Config.s.glass = !Config.s.glass; break;
+                        case "glass": Config.toggleGlass(); break;
                         case "chargelimit":
                             // (charging to full is asked about first, in the usual window: the panel makes way for it)
                             if (tile.on) pop.close();

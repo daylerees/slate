@@ -458,7 +458,7 @@ class Ollama(Base):
     def test_a_tool_round(self):
         """The model asks for a tool; Slate calls it through its own server (and gate), hands the
         answer back, and the model's words are the answer."""
-        fake = self.serve([{"content": "Let me look.", "tool_calls": [call("settings_get", key="glass")]},
+        fake = self.serve([{"content": "Let me look.", "tool_calls": [call("settings_get", key="fastBlur")]},
                            {"content": "Glass is **off** at the moment."}])
         events = self.ask("ollama")
         session = events[0]["session"]
@@ -488,9 +488,9 @@ class Ollama(Base):
         self.assertEqual([(a["tool"], a["who"]) for a in self.activity()], [("settings_get", "Ollama (on this computer)")])
 
     def test_a_change_through_the_gate(self):
-        self.serve([{"tool_calls": [call("settings_set", key="glass", value=False)]}, {"content": "Glass is off."}])
+        self.serve([{"tool_calls": [call("settings_set", key="fastBlur", value=False)]}, {"content": "Glass is off."}])
         self.assertEqual(self.ask("ollama", prompt="turn off glass")[-1]["text"], "Glass is off.")
-        self.assertEqual(self.setting("glass"), False)
+        self.assertEqual(self.setting("fastBlur"), False)
 
     def test_a_plain_answer_and_a_follow_up(self):
         fake = self.serve([{"content": "Hello. What can I do on your desktop?"}])
@@ -537,7 +537,7 @@ class Ollama(Base):
 
     def test_round_cap(self):
         """A model that keeps calling tools is stopped after a few rounds."""
-        fake = self.serve([{"tool_calls": [call("settings_get", key="glass")]}])
+        fake = self.serve([{"tool_calls": [call("settings_get", key="fastBlur")]}])
         e = self.ask("ollama", env={"SLATE_OLLAMA_ROUNDS": "3"})[-1]
         self.assertEqual((e["type"], e["kind"]), ("error", "failed"))
         self.assertIn("stopped it after 3 rounds", e["message"])

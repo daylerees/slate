@@ -123,7 +123,7 @@ ShellRoot {
     // and so does `slate restart`, to take its "Reloading Slate" cover down
     Component.onCompleted: {
         Quickshell.execDetached(["setsid", "-f", Quickshell.shellPath("scripts/tray-watcher.py")]);     // the tray's register (below)
-        Qt.callLater(() => Qt.callLater(() => readyMark.running = true));
+        Qt.callLater(() => Qt.callLater(() => { readyMark.running = true; TablerIcons.started = true; }));
     }
     Process { id: readyMark; command: ["sh", "-c", ': > "$0/slate-ready"', Config.runtimeDir] }
     // What's on screen, as JSON, for tests to check rather than reading pixels:
@@ -371,6 +371,8 @@ ShellRoot {
         // A pretend pointer on the menu bar at x, y (in the bar window's own coordinates; the bar's
         // band is state's bar.band): "hover" there, "leave", or "click" there. What it's over, as
         // JSON: {thing, dot, lit}
+        function barCapOpacity(name: string): real { return topBar.testCapOpacity(name); }
+        function barCapGloss(name: string): bool { return topBar.testCapGloss(name); }
         function barPoint(x: real, y: real, what: string): string { return JSON.stringify(topBar.testPoint(x, y, what)); }
         // ...at the middle of one of the bar's things, by its name in the arrangement ("": away)
         function barHover(name: string): string {
@@ -440,6 +442,7 @@ ShellRoot {
             return JSON.stringify({ names: TablerIcons.search(text, 5).map(i => i.name), reads: TablerIcons.reads });
         }
         function iconReads(): int { return TablerIcons.reads; }
+        function iconWantedAtStart(): bool { return TablerIcons.wantedAtStart; }
         function settingsAsk(): void {
             const w = settingsLoader.item;
             if (w) w.askQuestion({ title: "Test question?", body: "From the tests", button: "Yes",
@@ -559,7 +562,8 @@ ShellRoot {
                         barFocus: (Config.bars.find(b => b.keyNav) || { keyAt: "" }).keyAt, barPath: topBar.keyPath, dockPath: win.keyPath },
                 locatePointer: { shows: locatePointer.shows, showing: locatePointer.showing, screen: locatePointer.target ? locatePointer.target.name : "",
                                  x: Math.round(locatePointer.at.x), y: Math.round(locatePointer.at.y) },
-                look: { glass: Config.glass, animate: Config.animate, text13: Config.text(13), dim: String(Config.palette.dim),
+                look: { glass: Config.glass, barSeeThrough: Config.barSeeThrough, dockSeeThrough: Config.dockSeeThrough,
+                        panelSeeThrough: Config.panelSeeThrough, gloss: Config.glassGloss, animate: Config.animate, text13: Config.text(13), dim: String(Config.palette.dim),
                         base: String(Config.palette.base), tone: Config.activeTone },
                 // (only once it's been made: reading it here would make it, and hide whether Slate did)
                 softwareDaily: Config.softwareDailyMadeAt
@@ -746,7 +750,7 @@ ShellRoot {
                        line: topBar.lineState(), span: topBar.lineSpan(), gives: topBar.gives, opened: topBar.openBoxes(), clock: topBar.clockText, titleWidth: Math.round(topBar.titleWidth), overflowed: topBar.overflowed, scroll: topBar.scrollState(), order: BarLayout.barOverflowOrder, priority: barEditor.item ? barEditor.item.priorityState : { open: false, list: [], scroll: 0, scrollMax: 0, lengthMenu: false, length: "" }, stay: BarLayout.barStay, more: topBar.moreRows().map(r => [r.label, r.value]), moreKeys: topBar.moreKeys().map(k => [k, (topBar.moreRow(k) || {}).label || ""]), menu: topBar.menu.visible ? topBar.menu.items.map(i => i.label) : [], dots: topBar.dotsState(), band: topBar.band(),
                        // (the label off the bar saying what the pointer's over: BarLabel.qml)
                        label: topBar.label.testState(),
-                       hovered: topBar.hovered },
+                       hovered: topBar.hovered, capsule: String(topBar.capsuleSolid), shadow: topBar.shadowWanted },
                 barEdge: Config.barEdge, dockEdge: Config.dockEdge,
                 // (where each screen's bar takes the pointer: the click catchers leave it out)
                 barRects: Config.barRects,

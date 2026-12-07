@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import "../.."
 import ".."
 
@@ -391,50 +392,165 @@ Column {
             }
         }
     }
-    GroupLabel { text: "Glass" }
+    GroupLabel { text: "Windows" }
+    // (no switch: the sliders decide. At 100% Opacity it's flat, solid; lower, Settings, menus and
+    // Slate's other windows turn see-through, blurred behind. The menu bar, its panels, the dock,
+    // notifications, the launcher and Nova have an opacity and blur of their own on their pages,
+    // which this never touches; Gloss is its own, on any surface)
     Group {
-        ToggleSetting {
-            label: "Glass"
-            detail: "The bar, dock, panels, menus, the launcher and Settings turn see-through, with what's behind them blurred"
-            key: "glass"
-            needsMet: !Config.s.reduceTransparency && !Config.s.highContrast
-            needs: Config.s.highContrast ? "Needs High contrast to be off" : "Needs Reduce transparency to be off"
-            needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
-        }
-        Separator { visible: Config.s.glass }
         SettingRow {
-            visible: Config.s.glass
             label: "Opacity"
             settingKey: "glassOpacity"
-            detail: "How much of their color the surfaces keep: lower is clearer glass"
-            ValueSlider { per: 100; from: 30; to: 95; stepSize: 5; suffix: "%"; value: Math.round(Config.s.glassOpacity * 100); onMoved: v => Config.s.glassOpacity = v / 100 }
+            detail: "How solid Settings, menus and Slate's other windows are; lower is see-through. The menu bar and dock have their own, below"
+            needsMet: Config.glassAllowed
+            needs: Config.s.highContrast ? "Needs High contrast to be off" : Config.gameMode ? "Needs Game mode to be off" : "Needs Reduce transparency to be off"
+            needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.glassOpacity * 100); onMoved: v => Config.s.glassOpacity = v / 100 }
         }
-        Separator { visible: Config.s.glass }
+        Separator {}
         SettingRow {
-            visible: Config.s.glass
-            label: "Blur"
+            needsMet: Config.anyGlass
+            needs: "Needs an opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Opacity"
+            label: "Blur strength"
             settingKey: "glassBlur"
-            detail: Config.s.glassBlur > 0 ? "How strongly what's behind is blurred (Hyprland's blur, so see-through windows use it too)"
-                : "Hyprland's own blur (size " + Config.hyprBlur.size + "); drag to make it stronger or softer"
-            ValueSlider { from: 0; to: 20; stepSize: 1; value: Config.s.glassBlur; onMoved: v => Config.s.glassBlur = v }
+            detail: Config.s.glassBlur > 0 ? "How strongly what's behind anything see-through is blurred, the menu bar and dock too (Hyprland's blur, so see-through apps use it as well)"
+                : "Hyprland's own blur; drag to make it stronger or softer"
+            // (the setting is Hyprland's blur size, 0 to 20; shown as 0–100%, 5% a step. 0 is Hyprland's own)
+            ValueSlider { per: 5; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Config.s.glassBlur * 5; onMoved: v => Config.s.glassBlur = Math.round(v / 5) }
         }
-        Separator { visible: Config.s.glass }
+        Separator {}
         SettingRow {
-            visible: Config.s.glass
             label: "Gloss"
             settingKey: "glassGloss"
-            detail: "A glossy sheen on the bar's containers, hover highlights and tooltips. 0% for none"
+            detail: "A glossy sheen on app icons in the launcher and switchers, notifications, tooltips and window borders. The menu bar and dock have their own, below"
+            needsMet: Config.glassAllowed
+            needs: Config.s.highContrast ? "Needs High contrast to be off" : Config.gameMode ? "Needs Game mode to be off" : "Needs Reduce transparency to be off"
+            needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
             // (the setting runs 0 to 2; the slider shows that as 0–100%, so 50% is the sheen as
             // Slate first had it at full, and 100% twice that)
             ValueSlider { per: 50; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.glossAmount * 50); onMoved: v => Config.s.glassGloss = v / 50 }
         }
-        Separator { visible: Config.s.glass }
+    }
+    // The menu bar's glass (from Settings → Menu Bar): its own, whatever Windows says
+    GroupLabel { text: "Menu bar" }
+    Group {
         SettingRow {
-            visible: Config.s.glass
-            label: "Gloss color"
-            settingKey: "glassGlossTint"
-            detail: "How much color the sheen takes from what it's on: the wallpaper's color on glass, a selection's own. 0% for plain white"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.glossTint * 100); onMoved: v => Config.s.glassGlossTint = v / 100 }
+            label: "Menu bar opacity"
+            settingKey: "barOpacity"
+            detail: "How solid the bar's background is: 100% can't be seen through, lower is clearer"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.barOpacity < 0 ? Config.barGlassOpacity : Config.s.barOpacity) * 100); onMoved: v => Config.s.barOpacity = v / 100 }
+        }
+        Separator {}
+        ToggleSetting {
+            label: "Menu bar blur"
+            detail: "What's behind the bar is blurred, like frosted glass. Off, you see straight through it"
+            key: "barBlur"
+            needsMet: Config.barSeeThrough
+            needs: "Needs Menu bar opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Menu bar opacity"
+        }
+        Separator {}
+        SettingRow {
+            label: "Contents opacity"
+            settingKey: "barItemOpacity"
+            needsMet: Config.barSeeThrough
+            needs: "Needs Menu bar opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Menu bar opacity"
+            detail: "How solid the containers on the bar are, with everything in them: their icons, text and dividers. At 0% they're gone"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.barItemOpacity * 100); onMoved: v => Config.s.barItemOpacity = v / 100 }
+        }
+        Separator {}
+        SettingRow {
+            label: "Contents hover opacity"
+            settingKey: "barItemHoverOpacity"
+            needsMet: Config.barSeeThrough
+            needs: "Needs Menu bar opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Menu bar opacity"
+            detail: "How solid a container is while the pointer's over it, with everything in it: its icons, text, highlight and dividers"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.barItemHoverOpacity * 100); onMoved: v => Config.s.barItemHoverOpacity = v / 100 }
+        }
+        Separator {}
+        SettingRow {
+            label: "Panel opacity"
+            settingKey: "barPanelOpacity"
+            detail: Config.s.barPanelBlur ? "How solid the panels that open from the bar are: 100% can't be seen through, lower is clearer"
+                : "How solid the panels that open from the bar are. With their blur off they stay mostly solid, so they can be read: 0% is as clear as they go"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.barPanelOpacity < 0 ? Config.glassOpacity : Config.s.barPanelOpacity) * 100); onMoved: v => Config.s.barPanelOpacity = v / 100 }
+        }
+        Separator {}
+        ToggleSetting {
+            label: "Panel blur"
+            detail: "What's behind the panels that open from the bar is blurred. Off, you see straight through them"
+            key: "barPanelBlur"
+            needsMet: Config.panelSeeThrough
+            needs: "Needs Panel opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Panel opacity"
+        }
+        Separator {}
+        ToggleSetting {
+            label: "Shadow on hover"
+            detail: "A shadow appears under the bar while you point at it. It shows while one of its panels is open either way"
+            key: "barHoverShadow"
+        }
+        Separator {}
+        SettingRow {
+            label: "Menu bar gloss"
+            settingKey: "barGloss"
+            detail: "A glossy sheen on the bar's containers and app tiles, and its panels' sliders. 0% for none"
+            needsMet: Config.glassAllowed
+            needs: Config.s.highContrast ? "Needs High contrast to be off" : Config.gameMode ? "Needs Game mode to be off" : "Needs Reduce transparency to be off"
+            needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
+            ValueSlider { per: 50; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.barGlossAmount * 50); onMoved: v => Config.s.barGloss = v / 50 }
+        }
+    }
+    // The dock's glass (from Settings → Dock): its own, whatever Windows says
+    GroupLabel { text: "Dock" }
+    Group {
+        SettingRow {
+            label: "Dock opacity"
+            settingKey: "dockOpacity"
+            detail: "How solid the dock's background is: 100% can't be seen through, lower is clearer"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.dockOpacity < 0 ? Config.dockGlassOpacity : Config.s.dockOpacity) * 100); onMoved: v => Config.s.dockOpacity = v / 100 }
+        }
+        Separator {}
+        ToggleSetting {
+            label: "Dock blur"
+            detail: "What's behind the dock is blurred, like frosted glass. Off, you see straight through it"
+            key: "dockBlur"
+            needsMet: Config.dockSeeThrough
+            needs: "Needs Dock opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Dock opacity"
+        }
+        Separator {}
+        SettingRow {
+            label: "Tile opacity"
+            settingKey: "dockTileOpacity"
+            needsMet: Config.dockSeeThrough
+            needs: "Needs Dock opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Dock opacity"
+            detail: "The tiles behind the dock's icons and its buttons: 100% is solid, lower lets the dock show through them"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.s.dockTileOpacity * 100); onMoved: v => Config.s.dockTileOpacity = v / 100 }
+        }
+        Separator {}
+        SettingRow {
+            label: "Icon opacity"
+            settingKey: "dockIconOpacity"
+            needsMet: Config.dockSeeThrough
+            needs: "Needs Dock opacity below 100%"
+            needsPage: "appearance"; needsLabel: "Dock opacity"
+            detail: "The icons, and what's drawn on the dock's own buttons: 100% is solid, at 0% they're gone"
+            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.s.dockIconOpacity * 100); onMoved: v => Config.s.dockIconOpacity = v / 100 }
+        }
+        Separator {}
+        SettingRow {
+            label: "Dock gloss"
+            settingKey: "dockGloss"
+            detail: "A glossy sheen on the dock's icons, its buttons and window previews. 0% for none"
+            needsMet: Config.glassAllowed
+            needs: Config.s.highContrast ? "Needs High contrast to be off" : Config.gameMode ? "Needs Game mode to be off" : "Needs Reduce transparency to be off"
+            needsPage: "accessibility"; needsLabel: Config.s.highContrast ? "High contrast" : "Reduce transparency"
+            ValueSlider { per: 50; from: 0; to: 100; stepSize: 5; suffix: "%"; value: Math.round(Config.dockGlossAmount * 50); onMoved: v => Config.s.dockGloss = v / 50 }
         }
     }
     GroupLabel { text: "Blur" }
@@ -484,15 +600,35 @@ Column {
                 id: shadowStage
                 anchors { fill: parent; margins: 8 }
                 radius: Config.corner(10)
-                // Seen on a dark background (the window's own) or a light one, to compare:
-                // the cards and their text follow, as they'd be in a light app
-                property bool light: false
+                // Seen on your wallpaper (as Slate starts it), on a dark background (the window's
+                // own) or a light one, to compare: the cards and their text follow, as they'd be
+                // in a light app
+                property string backdrop: Config.wallpaper !== "" ? "wallpaper" : "dark"
+                readonly property bool light: backdrop === "light"
                 readonly property color cardColour: light ? "#f7f8fa" : win.card
                 readonly property color inkColour: light ? "#2a313c" : win.text
                 readonly property color dimColour: light ? "#8b94a3" : win.dim
                 color: light ? "#dfe3e8" : win.well
                 Behavior on color { ColorAnimation { duration: Config.ms(150) } }
                 clip: true
+                // The wallpaper, as the desktop draws it, cut to the box's rounded corners
+                Item {
+                    anchors.fill: parent
+                    visible: shadowStage.backdrop === "wallpaper"
+                    layer.enabled: visible
+                    layer.effect: MultiEffect { maskEnabled: true; maskSource: stageMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+                    WallpaperFill {
+                        anchors.fill: parent
+                        path: shadowStage.backdrop === "wallpaper" ? Config.wallpaper : ""
+                    }
+                }
+                Item {
+                    id: stageMask
+                    anchors.fill: parent
+                    visible: false
+                    layer.enabled: true
+                    Rectangle { anchors.fill: parent; radius: shadowStage.radius }
+                }
                 Rectangle {
                     id: sampleCard
                     width: Math.min(200, parent.width * 0.45); height: 86
@@ -529,15 +665,16 @@ Column {
                     text: Config.gameMode ? "Shadows are off while game mode is on" : "Shadows are off"
                     color: shadowStage.dimColour; font.family: win.font; font.pixelSize: Config.text(12)
                 }
-                // Dark or light behind them: two small pills in the corner, the one showing lit
+                // What's behind them (the wallpaper, dark or light): small pills in the corner, the one showing lit
                 Row {
                     anchors { top: parent.top; right: parent.right; margins: 8 }
                     spacing: 4
                     Repeater {
-                        model: [{ label: "Dark", light: false }, { label: "Light", light: true }]
+                        model: (Config.wallpaper !== "" ? [{ label: "Wallpaper", backdrop: "wallpaper" }] : [])
+                            .concat([{ label: "Dark", backdrop: "dark" }, { label: "Light", backdrop: "light" }])
                         delegate: Rectangle {
                             required property var modelData
-                            readonly property bool on: shadowStage.light === modelData.light
+                            readonly property bool on: shadowStage.backdrop === modelData.backdrop
                             width: pillText.implicitWidth + 18; height: 24
                             radius: Config.corner(12)
                             // The chosen one fades in; the muted hover is there at once (HoverFill)
@@ -552,10 +689,10 @@ Column {
                                 font.family: win.font; font.pixelSize: Config.text(11); font.weight: Font.Medium
                             }
                             HoverHandler { id: pillHover }
-                            ClickTap { onTapped: shadowStage.light = parent.modelData.light }
+                            ClickTap { onTapped: shadowStage.backdrop = parent.modelData.backdrop }
                             // By keyboard: a stop for Tab, Enter or Space does what a click does, with the ring while it has the keyboard
                             activeFocusOnTab: visible && enabled
-                            Keys.onPressed: e => { if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) { shadowStage.light = modelData.light; e.accepted = true; } }
+                            Keys.onPressed: e => { if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) { shadowStage.backdrop = modelData.backdrop; e.accepted = true; } }
                             FocusRing { round: 8 }
                         }
                     }

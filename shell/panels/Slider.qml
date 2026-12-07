@@ -100,7 +100,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         x: Math.min(1, sl.value) * (sl.width - width)
         color: pop.text
-        Gloss { radius: parent.radius; strength: 0.6 }   // glass: a sheen
+        Gloss { radius: parent.radius; strength: 0.6; amount: Config.barGlossAmount }   // glass: a sheen
     }
     MouseArea {
         preventStealing: true      // keep the drag once started, even if the pointer drifts off

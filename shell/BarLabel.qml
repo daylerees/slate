@@ -91,10 +91,10 @@ PanelWindow {
     screen: bar.screen
     anchors { top: side !== "bottom"; bottom: side !== "top"; left: side !== "right"; right: side !== "left" }
     margins {
-        top: side === "top" ? bar.barHeight : 0
-        bottom: side === "bottom" ? bar.barHeight : 0
-        left: side === "left" ? bar.barHeight : 0
-        right: side === "right" ? bar.barHeight : 0
+        top: side === "top" ? bar.edgeDepth : 0
+        bottom: side === "bottom" ? bar.edgeDepth : 0
+        left: side === "left" ? bar.edgeDepth : 0
+        right: side === "right" ? bar.edgeDepth : 0
     }
     // (the stretched way: the screen's own length, never 0. A 0 means "stretch between the
     // anchors", and moving to another edge changes the anchors and the size one after the
@@ -112,6 +112,7 @@ PanelWindow {
 
     // ---- Look: Slate's tooltip (Tooltip.qml), the same as the dock's -------------------------
     Tooltip {
+        glossAmount: Config.barGlossAmount
         id: box
         maxWidth: lw.maxWidth
         text: lw.says
@@ -128,8 +129,8 @@ PanelWindow {
     // the label's fade, in normal use too)
     function testState() {
         const sw = screen ? screen.width : 0, sh = screen ? screen.height : 0;
-        const ox = side === "right" ? sw - bar.barHeight - width : side === "left" ? bar.barHeight : 0;
-        const oy = side === "bottom" ? sh - bar.barHeight - height : side === "top" ? bar.barHeight : 0;
+        const ox = side === "right" ? sw - bar.edgeDepth - width : side === "left" ? bar.edgeDepth : 0;
+        const oy = side === "bottom" ? sh - bar.edgeDepth - height : side === "top" ? bar.edgeDepth : 0;
         return { shown: shown, text: says, opacity: box.opacity, visible: visible,
                  x: Math.round(ox + box.x), y: Math.round(oy + box.y), w: Math.round(box.width), h: Math.round(box.height) };
     }

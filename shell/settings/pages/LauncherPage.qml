@@ -131,13 +131,15 @@ Column {
         }
     }
     // (only with glass on: Appearance → Glass)
-    GroupLabel { visible: Config.s.glass; text: "Glass" }
+    GroupLabel { text: "Glass" }
     Group {
-        visible: Config.s.glass
         ToggleSetting {
             label: "Blur"
             detail: "What's behind the launcher is blurred, like frosted glass. Off, you see straight through it"
             key: "launcherBlur"
+            needsMet: Config.launcherSeeThrough
+            needs: "Needs Opacity below 100%"
+            needsPage: "launcher"; needsLabel: "Opacity"
         }
         Separator {}
         SettingRow {

@@ -57,7 +57,7 @@ Rules:
 flat, with no `Gloss` / `IconGloss`. Not glossy: selections, hover fills, buttons, text boxes,
 dropdowns, switches, sliders' fills and meters, chat bubbles, weather tiles, the workspace
 marker, the bar panels' rows and tiles, and the notification cards in the bell panel. Glossy:
-surfaces and cards themselves (panels, the bar's containers, Settings' group cards), app icon
+surfaces and cards themselves (panels, the bar's containers; not Settings' group cards), app icon
 tiles (dock, launcher, switcher), slider knobs, the switcher's and the overview's selected card,
 the dock's window-preview rows, and pop-up notifications. Don't add or remove a sheen without
 asking.

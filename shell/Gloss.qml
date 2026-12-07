@@ -11,6 +11,9 @@ import QtQuick
 Rectangle {
     id: g
     property real strength: 1
+    // How much sheen, 0 to 2: Settings → Appearance → Windows → Gloss to start with; what's on the
+    // menu bar sets the bar's (Config.barGlossAmount), and the dock's the dock's
+    property real amount: Config.glossAmount
     // Take the wallpaper's colour hint as on glass, for a shape whose fill isn't its parent's
     // colour (an app icon's tile)
     property bool glassHint: false
@@ -24,7 +27,7 @@ Rectangle {
     anchors.fill: parent
     // Present whenever gloss is on (faded out at 0 opacity when not shown, which Qt skips
     // drawing). Its edge and band are one shader each, with no offscreen layers to keep
-    visible: Config.glassGloss
+    visible: Config.glassAllowed && amount > 0
     color: "transparent"
     // Hover highlights set opacity to show it while pointed at: it fades in and out in step
     // with their colour (appearing at once, the top half showed before the rest)
@@ -36,7 +39,7 @@ Rectangle {
         if (c === undefined || c.a < 0.5) return 1;
         return 1 + 6 * Math.max(0, c.hslLightness - 0.4);
     }
-    readonly property real a: Math.min(0.85, (Config.s.lightMode ? 0.35 : 0.13) * strength * Config.glossAmount * boost * tinted * (onFill ? 2 : 1))
+    readonly property real a: Math.min(0.85, (Config.s.lightMode ? 0.35 : 0.13) * strength * g.amount * boost * tinted * (onFill ? 2 : 1))
     // A coloured sheen is a little stronger, so its colour shows rather than reading as grey
     readonly property real tinted: hintAmount > 0 ? 1.35 : 1
     // On a coloured fill: an accent-filled selection, a space's colour. Goes by how much colour
@@ -123,7 +126,7 @@ Rectangle {
             GradientStop { position: 0.0; color: "transparent" }
             // Tall shapes: from just past the middle, and softer, to meet the shine with no flat band
             GradientStop { position: 0.5; color: "transparent" }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, (g.tall ? 0.7 : 1) * (g.onFill ? Math.min(0.35, 0.3 * Config.glossAmount) : Math.min(0.14, 0.18 * Config.glossAmount))) }
+            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, (g.tall ? 0.7 : 1) * (g.onFill ? Math.min(0.35, 0.3 * g.amount) : Math.min(0.14, 0.18 * g.amount))) }
         }
     }
     // The bright edge: the shape's own rounded outline, so it bends around the top corners,
@@ -137,7 +140,7 @@ Rectangle {
         // moves just inside it)
         // (faint on frosted glass, a little stronger on coloured fills)
         readonly property vector4d rimColour: Config.s.lightMode
-            ? Qt.vector4d(0, 0, 0, g.onFill ? Math.min(0.034, 0.0375 * Config.glossAmount) : Math.min(0.035, 0.045 * Config.glossAmount))
+            ? Qt.vector4d(0, 0, 0, g.onFill ? Math.min(0.034, 0.0375 * g.amount) : Math.min(0.035, 0.045 * g.amount))
             // Crisper on light frosted glass, where a faint white edge didn't show
             : Qt.vector4d(g.sheen.r, g.sheen.g, g.sheen.b, Math.min(1, g.a * 1.6))
         readonly property vector4d rimColour2: Config.s.lightMode

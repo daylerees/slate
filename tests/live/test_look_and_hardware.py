@@ -207,11 +207,11 @@ class Shadows(LiveCase):
         Slate's own for the same settings: as dark, as soft, as far out and moved the same way.
         It looked very different once (its own falloff, and darker than Slate's on glass)."""
         for key in ("shadowSoftness", "shadowSpread", "shadowDistance", "shadowDirection", "shadowDarkness",
-                    "glass", "lightMode", "shadows"):
+                    "glassOpacity", "lightMode", "shadows"):
             self.keep_setting(key)
         self.addCleanup(lambda: settings_in_hyprland(self))
         # (the fade compared with no distance: moved, the shape itself shows, checked below)
-        for key, value in (("glass", "false"), ("lightMode", "false"), ("shadows", "true"), ("shadowDarkness", "0.7"),
+        for key, value in (("glassOpacity", "1"), ("lightMode", "false"), ("shadows", "true"), ("shadowDarkness", "0.7"),
                            ("shadowDistance", "0"), ("shadowDirection", "90")):
             self.config(key, value)
         # (softness, spread): the defaults, all soft, a little of both, a hard edge, and a dark
@@ -261,7 +261,7 @@ class Shadows(LiveCase):
             c = self.option("color")
             return int(str(c.get("gradient", "0")).split()[0], 16) >> 24
         plain = alpha()
-        self.config("glass", "true")
+        self.config("glassOpacity", "0.5")
         settings_in_hyprland(self)
         self.assertLess(alpha(), plain, "floating windows' shadows stay as dark with glass, Slate's don't")
 
@@ -270,9 +270,9 @@ class Shadows(LiveCase):
         straight down moves it down, and it doesn't grow at the panel's sides (it used to: the
         distance was added to the spread all round)."""
         from PIL import Image
-        for key in ("shadowDistance", "shadowDirection", "glass", "shadows", "shadowSoftness", "shadowSpread"):
+        for key in ("shadowDistance", "shadowDirection", "glassOpacity", "shadows", "shadowSoftness", "shadowSpread"):
             self.keep_setting(key)
-        self.config("glass", "false")
+        self.config("glassOpacity", "1")
         self.config("shadows", "true")
         self.config("shadowDirection", "0")
         # (a reach of its own, not the defaults': where to look below depends on it)
@@ -370,16 +370,16 @@ class Accessibility(LiveCase):
         return o.get("int", o.get("float", o.get("bool")))
 
     def test_reduce_transparency(self):
-        for key in ("glass", "reduceTransparency"):
+        for key in ("glassOpacity", "reduceTransparency"):
             self.keep_setting(key)
         self.addCleanup(lambda: settings_in_hyprland(self))
-        self.config("glass", "true")
+        self.config("glassOpacity", "0.5")
         self.config("reduceTransparency", "true")
         self.wait(lambda st: not st["look"]["glass"], "glass off while it's on")
         settings_in_hyprland(self)
         self.assertEqual(self.option("decoration:blur:enabled"), 0, "Hyprland still blurs")
         self.assertEqual(float(self.option("decoration:inactive_opacity")), 1.0, "windows still see-through")
-        self.assertEqual(self.s.ipc("config", "get", "glass"), "true", "Glass itself was changed")
+        self.assertEqual(float(self.s.ipc("config", "get", "glassOpacity")), 0.5, "the Opacity setting itself was changed")
         self.config("reduceTransparency", "false")
         self.wait(lambda st: st["look"]["glass"], "glass back")
 
@@ -429,9 +429,9 @@ class Accessibility(LiveCase):
     def test_high_contrast_and_text_size(self):
         """High contrast: no glass, and dim text much lighter (dark mode); Text size: Slate's
         text grows (13 px to 17 at Largest), and between values goes to the nearest."""
-        for key in ("glass", "highContrast", "textScale"):
+        for key in ("glassOpacity", "highContrast", "textScale"):
             self.keep_setting(key)
-        self.config("glass", "true")
+        self.config("glassOpacity", "0.5")
         before = self.s.state()["look"]["dim"]
         self.config("highContrast", "true")
         st = self.wait(lambda st: not st["look"]["glass"] and st["look"]["dim"] != before, "high contrast")["look"]
@@ -495,3 +495,67 @@ class BackgroundTint(LiveCase):
         self.config("tone", "#6b3846")
         self.config("toneFromWallpaper", "true")
         self.wait(lambda st: st["look"]["tone"] != "#6b3846", "the wallpaper's tint (or none), not the chosen one")
+
+
+class GlassBySliders(LiveCase):
+    """Settings → Appearance → Glass has no switch: the sliders decide. At 100% opacity it's flat;
+    each part's own opacity makes just that part see-through (a flat look with a see-through,
+    blurred menu bar), Appearance's Opacity never touches the parts that have their own, and the
+    sheen is the Gloss slider's alone, solid or see-through."""
+    KEYS = ("glassOpacity", "glassGloss", "barGloss", "dockGloss", "barOpacity", "barBlur", "dockOpacity", "barPanelOpacity")
+
+    def setUp(self):
+        super().setUp()
+        for key in self.KEYS:
+            self.keep_setting(key)
+        self.config("glassOpacity", "1")
+        self.config("glassGloss", "0")
+        for key in ("barOpacity", "dockOpacity", "barPanelOpacity"):
+            self.config(key, "1")
+
+    def look(self, want, what):
+        return self.wait(lambda st: all(st["look"][k] == v for k, v in want.items()), what)["look"]
+
+    def test_flat_to_start_with(self):
+        self.look({"glass": False, "barSeeThrough": False, "dockSeeThrough": False, "panelSeeThrough": False, "gloss": False},
+                  "everything solid, no sheen")
+
+    def test_a_see_through_bar_on_a_flat_look(self):
+        self.config("barOpacity", "0.6")
+        self.config("barBlur", "true")
+        self.look({"barSeeThrough": True, "glass": False, "dockSeeThrough": False, "panelSeeThrough": False},
+                  "the bar alone see-through")
+
+    def test_appearance_leaves_the_parts_alone(self):
+        """The menu bar, its panels and the dock have their own opacity on their pages:
+        Appearance's Opacity moving them as well changed their containers' colour at 100%."""
+        self.config("glassOpacity", "0.6")
+        self.look({"glass": True, "barSeeThrough": False, "dockSeeThrough": False, "panelSeeThrough": False},
+                  "Settings and menus see-through, the bar, panels and dock solid")
+        self.config("dockOpacity", "0.6")
+        self.look({"glass": True, "dockSeeThrough": True, "barSeeThrough": False}, "the dock see-through by its own")
+
+    def test_appearances_opacity_leaves_a_bar_of_its_own_alone(self):
+        """The bar's containers are frosted by the bar's own see-through, not Appearance's: with
+        the bar's opacity set, moving Appearance's Opacity below 100% turned them lighter."""
+        self.config("barOpacity", "0.7")
+        self.look({"barSeeThrough": True, "glass": False}, "the bar see-through on a flat look")
+        before = self.s.state()["bar"]["capsule"]
+        self.config("glassOpacity", "0.6")
+        self.look({"glass": True}, "Appearance's glass on too")
+        self.s.settle(0.3)
+        self.assertEqual(self.s.state()["bar"]["capsule"], before, "the bar's containers changed with Appearance's Opacity")
+
+    def test_the_bar_has_a_gloss_of_its_own(self):
+        """Menu bar gloss is the bar's sheen alone: with it on and Windows' Gloss off, the bar's
+        containers are glossy, and the other way round they aren't."""
+        sheen = lambda: self.ipc("test", "barCapGloss", "clock") == "true"
+        self.config("dockGloss", "0")
+        self.config("glassGloss", "0"); self.config("barGloss", "1")
+        self.wait(lambda st: sheen(), "the bar's sheen from Menu bar gloss")
+        self.config("glassGloss", "1"); self.config("barGloss", "0")
+        self.wait(lambda st: not sheen(), "no sheen on the bar from Windows' Gloss")
+
+    def test_gloss_on_its_own(self):
+        self.config("glassGloss", "1")
+        self.look({"gloss": True, "glass": False, "barSeeThrough": False}, "a sheen on solid surfaces")

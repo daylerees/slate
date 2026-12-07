@@ -43,6 +43,17 @@ Column {
             EdgePicker { accent: win.accent; bar: true; edge: Config.s.barPosition; onPicked: e => Config.moveBar(e) }
         }
         Separator {}
+        SettingRow {
+            label: "Style"
+            settingKey: "barStyle"
+            detail: "Attached runs edge to edge, curving into the screen. Floating sits in from the edges with space all round, rounded on every corner"
+            SegmentedChoice {
+                options: [{ value: "attached", label: "Attached" }, { value: "floating", label: "Floating" }]
+                value: Config.s.barStyle === "floating" ? "floating" : "attached"
+                onPicked: v => Config.s.barStyle = v
+            }
+        }
+        Separator {}
         ToggleSetting {
             label: "Auto-hide"
             detail: "Slides the bar out of your way when a single window fills the screen; it comes back when you switch workspace or reach for the bar's edge"
@@ -53,51 +64,6 @@ Column {
             label: "Monochrome tray icons"
             detail: "Draws the tray's app icons in one color, like the rest of the bar, even with the Colorful look on"
             key: "barTrayMono"
-        }
-    }
-    // (only with glass on: Appearance → Glass)
-    GroupLabel { visible: Config.s.glass; text: "Glass" }
-    Group {
-        visible: Config.s.glass
-        ToggleSetting {
-            label: "Blur"
-            detail: "What's behind the bar is blurred, like frosted glass. Off, you see straight through it"
-            key: "barBlur"
-        }
-        Separator {}
-        SettingRow {
-            label: "Background opacity"
-            settingKey: "barOpacity"
-            detail: "How solid the bar's background is: 100% can't be seen through, lower is clearer"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.barOpacity < 0 ? Config.barGlassOpacity : Config.s.barOpacity) * 100); onMoved: v => Config.s.barOpacity = v / 100 }
-        }
-        Separator {}
-        SettingRow {
-            label: "Contents opacity"
-            settingKey: "barItemOpacity"
-            detail: "How solid the containers on the bar are, with everything in them: their icons, text and dividers. At 0% they're gone"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.barItemOpacity * 100); onMoved: v => Config.s.barItemOpacity = v / 100 }
-        }
-        Separator {}
-        SettingRow {
-            label: "Hover opacity"
-            settingKey: "barItemHoverOpacity"
-            detail: "How solid a container is while the pointer's over it, with everything in it: its icons, text, highlight and dividers"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.barItemHoverOpacity * 100); onMoved: v => Config.s.barItemHoverOpacity = v / 100 }
-        }
-        Separator {}
-        ToggleSetting {
-            label: "Panel blur"
-            detail: "What's behind the panels that open from the bar is blurred. Off, you see straight through them"
-            key: "barPanelBlur"
-        }
-        Separator {}
-        SettingRow {
-            label: "Panel opacity"
-            settingKey: "barPanelOpacity"
-            detail: Config.s.barPanelBlur ? "How solid the panels that open from the bar are: 100% can't be seen through, lower is clearer"
-                : "How solid the panels that open from the bar are. With their blur off they stay mostly solid, so they can be read: 0% is as clear as they go"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.s.barPanelOpacity * 100); onMoved: v => Config.s.barPanelOpacity = v / 100 }
         }
     }
 }

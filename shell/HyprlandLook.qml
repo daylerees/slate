@@ -44,7 +44,12 @@ Scope {
         // Maximised and full-screen apps always fill the screen.
         const solo = Math.max(0, Math.min(32, Config.s.soloWindowGap));
         // ...with square corners only while it fills the screen (rule in windowrules.lua)
-        const solos = `hl.workspace_rule({ workspace = "w[tv1]", gaps_out = ${solo}, gaps_in = 0 }); `
+        // A floating menu bar keeps its own gap below it (Bar.qml): windows add none of theirs on
+        // its side, or the space there was the two together. (Side by side as a table: Hyprland's
+        // Lua takes no "0 8 8 8")
+        const barSide = Config.s.barStyle === "floating" ? Config.barEdge : "";
+        const sides = g => `{ top = ${barSide === "top" ? 0 : g}, right = ${barSide === "right" ? 0 : g}, bottom = ${barSide === "bottom" ? 0 : g}, left = ${barSide === "left" ? 0 : g} }`;
+        const solos = `hl.workspace_rule({ workspace = "w[tv1]", gaps_out = ${sides(solo)}, gaps_in = 0 }); `
             + `if SOLO_SQUARE_RULE then SOLO_SQUARE_RULE:set_enabled(${solo === 0}) end; `;
         // Window mode: Hyprland's layout, and the float-all rule on or off (windowrules.lua); converting open
         // windows happens only when the setting changes (below)
@@ -61,7 +66,7 @@ Scope {
             + `bar_buttons_alignment = "${Config.s.titleButtons === "left" ? "left" : "right"}" } } }); `
             + `if HYPRBARS_IDLE then pcall(hl.config, { plugin = { hyprbars = { idle_button_color = "${rgba(Config.palette.idle, 1)}" } } }) end end; `;
         return solos + mode + bars + `ACTIVE_BORDER = { colors = { ${activeColors} }${g > 0 ? ", angle = 45" : ""} }; INACTIVE_BORDER = ${inactiveBorder}; BORDER_SIZE = ${size}; `
-            + `hl.config({ general = { border_size = BORDER_SIZE, gaps_in = ${gapIn}, gaps_out = ${gapOut}, col = { active_border = ACTIVE_BORDER, inactive_border = INACTIVE_BORDER } }, `
+            + `hl.config({ general = { border_size = BORDER_SIZE, gaps_in = ${gapIn}, gaps_out = ${sides(gapOut)}, col = { active_border = ACTIVE_BORDER, inactive_border = INACTIVE_BORDER } }, `
             + `decoration = { dim_inactive = ${dim > 0}, dim_strength = ${dim.toFixed(2)} } })`;
     }
     onBorderCmdChanged: borderPush.restart()

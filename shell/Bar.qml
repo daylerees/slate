@@ -24,6 +24,12 @@ PanelWindow {
 
     // ---- Look --------------------------------------------------------------
     readonly property real barHeight: 40
+    // Settings → Menu Bar → Style: Floating sits in from the screen's edges by floatGap all round,
+    // rounded on every corner (with Rounded UI elements), with no corners flaring into the screen
+    readonly property bool floating: Config.s.barStyle === "floating"
+    readonly property real floatGap: floating ? 8 : 0
+    // From the screen's edge to the bar's inner side: where what opens from the bar starts
+    readonly property real edgeDepth: barHeight + floatGap
     readonly property real capsuleHeight: 27
     readonly property real capsuleRadius: 6
     readonly property real sidePadding: (barHeight - capsuleHeight) / 2   // space at the bar's ends: the same as above and below the buttons
@@ -38,14 +44,14 @@ PanelWindow {
     // than other glass (a quarter of the way from Glass → Opacity to solid), so the bar reads as a steady
     // band whatever the wallpaper does behind it
     // (and clearer still by Settings → Menu Bar → Background opacity: Config.barGlassOpacity)
-    readonly property color barBackground: !Config.glass ? barColor
+    readonly property color barBackground: !Config.barSeeThrough ? Config.palette.base
         : (c => Qt.rgba(c.r, c.g, c.b, Config.barGlassOpacityUsual + (1 - Config.barGlassOpacityUsual) * bar.arrangeLook))(Config.palette.glassBase)
     // In light mode a shade deeper than other fields, to stand out from the tinted bar
-    readonly property color capsuleColor: Config.raised(Config.palette.capsule)
+    readonly property color capsuleColor: Config.raised(Config.palette.capsule, Config.barSeeThrough)
     // On the bar itself, a container with an opacity chosen (Settings → Menu Bar → Glass) is
     // drawn solid, and the whole of it faded to that (Capsule, below; Settings' cards and the arranging panel's chips keep
     // capsuleColor as it is)
-    readonly property color capsuleSolid: Config.frostedTile(Config.palette.capsule)
+    readonly property color capsuleSolid: Config.frostedTile(Config.palette.capsule, Config.barSeeThrough)
     readonly property color textColor: Config.palette.text
     readonly property color dimTextColor: Config.palette.dim
     readonly property color dimColor: Config.palette.soft
@@ -53,17 +59,17 @@ PanelWindow {
     readonly property color errorColor: Config.palette.danger
     // With glass: a translucent line in the dim text colour (light in dark mode, dark in light
     // mode, tinted toward the wallpaper), which stays visible whatever's behind the bar
-    readonly property color separatorColor: Config.glass ? withAlpha(dimColor, 0.35)
+    readonly property color separatorColor: Config.barSeeThrough ? withAlpha(dimColor, 0.35)
                                                            : Config.palette.quiet
     // The bar's own right-click menu, pointing at the bar from just off it where it was
     // clicked (x, y on the screen, in Slate's units). The test hook opens it this way too, so
     // tests and the docs' picture show the menu where a real right-click puts it
     function openMenuFrom(x, y) {
         const sw = bar.screen ? bar.screen.width : 0, sh = bar.screen ? bar.screen.height : 0;
-        if (bar.side === "top") barMenu.openFrom(x, bar.barHeight, "top", 14);
-        else if (bar.side === "bottom") barMenu.openFrom(x, sh - bar.barHeight, "bottom", 14);
-        else if (bar.side === "left") barMenu.openFrom(bar.barHeight, y, "left", 14);
-        else barMenu.openFrom(sw - bar.barHeight, y, "right", 14);
+        if (bar.side === "top") barMenu.openFrom(x, bar.edgeDepth, "top", 14);
+        else if (bar.side === "bottom") barMenu.openFrom(x, sh - bar.edgeDepth, "bottom", 14);
+        else if (bar.side === "left") barMenu.openFrom(bar.edgeDepth, y, "left", 14);
+        else barMenu.openFrom(sw - bar.edgeDepth, y, "right", 14);
     }
     function withAlpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
     readonly property string fontFamily: Config.s.fontFamily   // Settings → Appearance → Fonts
@@ -186,8 +192,7 @@ PanelWindow {
     // (tests) The band of the bar itself in its window (less the room for the shadow and the
     // flared corners): where a pointer counts as on the bar
     // (worked out when a test asks: shell.qml's state)
-    function band() { return ({ x: Math.round(content.x + (vert ? bgX : 0)), y: Math.round(content.y + (vert ? 0 : bgY)),
-                                   w: Math.round(vert ? barHeight : content.width), h: Math.round(vert ? content.height : barHeight) }); }
+    function band() { return ({ x: Math.round(content.x + bg.x), y: Math.round(content.y + bg.y), w: Math.round(bg.width), h: Math.round(bg.height) }); }
     // A press on the bar (PointHandler on the bar, and the tests' pretend one): the panel open
     // as it began closes as it ends, once what was pressed has had its say, if it's still the one
     // open (what was pressed didn't open another, or close it by its own button)
@@ -200,6 +205,18 @@ PanelWindow {
         const was = panelAtPress;
         panelAtPress = "";
         if (was !== "") Qt.callLater(() => { if (popouts && popouts.current === was) popouts.close(); });
+    }
+    // (the tests: the opacity of the container a thing on the bar is in, by the thing's name)
+    // (...and whether the sheen on that container shows)
+    function testCapGloss(name) {
+        for (let p = left.things[name]; p; p = p.parent)
+            if (p.fades !== undefined && p.over !== undefined)
+                return p.children.some(c => c.amount !== undefined && c.hintFrom !== undefined && c.visible);
+        return false;
+    }
+    function testCapOpacity(name) {
+        for (let p = left.things[name]; p; p = p.parent) if (p.fades !== undefined && p.over !== undefined) return p.opacity;
+        return -1;
     }
     function testPoint(x, y, what) {
         testPointer = what === "leave" ? Qt.point(-1, -1) : Qt.point(x, y);
@@ -302,7 +319,7 @@ PanelWindow {
     // How far in from a container's edge the hover and pressed fills stop: inside the bright line
     // round it with glass (Gloss: 1 px, 2 in light mode, with its darker outer line), which they
     // covered; flush without glass, where there's no line
-    readonly property real fillInset: Config.glass ? (Config.s.lightMode ? 2 : 1) : 0
+    readonly property real fillInset: Config.barSeeThrough ? (Config.s.lightMode ? 2 : 1) : 0
     readonly property real pressStrength: 1
     // With more than one screen, the bars on screens without focus are dimmed
     readonly property bool dimmed: Quickshell.screens.length > 1 && !!screen
@@ -338,9 +355,9 @@ PanelWindow {
     readonly property bool vert: side === "left" || side === "right"
     readonly property bool atBottom: side === "bottom"
     readonly property bool atRight: side === "right"
-    readonly property real bgY: atBottom ? cornerRadius : 0      // where the bar's band starts
-    readonly property real bgX: atRight ? cornerRadius : 0
-    readonly property real thickness: barHeight + cornerRadius
+    readonly property real bgY: atBottom ? (floating ? 0 : cornerRadius) : floatGap      // where the bar's band starts
+    readonly property real bgX: atRight ? (floating ? 0 : cornerRadius) : floatGap
+    readonly property real thickness: barHeight + (floating ? floatGap : cornerRadius)
     // Room for the drop shadow beyond the bar (the window is this much bigger; it takes no input)
     readonly property real shadowPad: 18
     // Drop shadow while the pointer is on the bar or one of its panels is open. The pointer has
@@ -353,7 +370,8 @@ PanelWindow {
     // come and go rather than snap: in with a gentle ease-out, which answers the pointer at once
     // (an ease-in-out lagged after the settling pause, and a sharp ease-out read as a snap), and
     // out a little slower and evenly
-    readonly property bool shadowWanted: settled || popoutHere
+    // (Settings → Appearance → Menu bar → Shadow on hover: off, only an open panel brings it)
+    readonly property bool shadowWanted: (settled && Config.s.barHoverShadow) || popoutHere
     property real shadow: shadowWanted ? 1 : 0
     Behavior on shadow { NumberAnimation { duration: Config.ms(bar.shadowWanted ? 260 : 360); easing.type: bar.shadowWanted ? Easing.OutQuad : Easing.InOutSine } }
     // Text along a side bar is turned to read top to bottom on the right, bottom to top on the left
@@ -374,7 +392,8 @@ PanelWindow {
     // and above the wallpaper switcher, which covers the windows, seen but taking no clicks)
     WlrLayershell.layer: Config.barArranging || Config.wallpaperSwitching ? WlrLayer.Overlay : WlrLayer.Top
     exclusionMode: ExclusionMode.Normal
-    exclusiveZone: Math.round(barHeight * zoneReveal)
+    // (floating: the gap again below it, so windows keep clear of it too)
+    exclusiveZone: Math.round((edgeDepth + floatGap) * zoneReveal)
     mask: Config.wallpaperSwitching ? noInput : barInput
     readonly property Region barInput: Region { item: hitArea; Region { item: scrollGrip } }
     readonly property Region noInput: Region {}
@@ -461,10 +480,10 @@ PanelWindow {
         const sw = bar.screen ? bar.screen.width : 0, sh = bar.screen ? bar.screen.height : 0;
         let x = p.x + (bar.side === "right" ? sw - bar.width : 0);
         let y = p.y + (bar.side === "bottom" ? sh - bar.height : 0);
-        if (bar.side === "top") y = bar.barHeight;
-        else if (bar.side === "bottom") y = sh - bar.barHeight;
-        else if (bar.side === "left") x = bar.barHeight;
-        else x = sw - bar.barHeight;
+        if (bar.side === "top") y = bar.edgeDepth;
+        else if (bar.side === "bottom") y = sh - bar.edgeDepth;
+        else if (bar.side === "left") x = bar.edgeDepth;
+        else x = sw - bar.edgeDepth;
         return Qt.point(x, y);
     }
     function openTrayMenu(menu, item) {
@@ -490,7 +509,7 @@ PanelWindow {
             // (ticked while on, as the menus' other switches are)
             { label: "Do Not Disturb", icon: bar.notifs && bar.notifs.quiet ? 0xEA5E : 0, run: () => { if (bar.notifs) bar.notifs.setQuiet(!bar.notifs.quiet); } },
             { label: "Night Light", icon: Config.s.nightLight ? 0xEA5E : 0, run: call(["nightlight", "toggle"]) },
-            { label: "Glass", icon: Config.s.glass ? 0xEA5E : 0, run: () => { Config.s.glass = !Config.s.glass; } },
+            { label: "Glass", icon: Config.glass ? 0xEA5E : 0, run: () => Config.toggleGlass() },
             { separator: true },
             { label: Updates.available ? "Update to " + Updates.latest : "Check for updates", icon: 0xEA96, run: call(["settings", "page", "updates"]) },
             { label: "Restart Slate", icon: 0xEB13, run: () => Config.restartSlate() },
@@ -620,7 +639,7 @@ PanelWindow {
     // Takes pointer input: the bar while shown, a thin strip at the top edge while hidden
     Item {
         id: hitArea
-        readonly property real depth: bar.reveal > 0.01 ? bar.barHeight : 2    // a thin strip at the edge while hidden
+        readonly property real depth: bar.reveal > 0.01 ? bar.edgeDepth : 2    // a thin strip at the edge while hidden (floating: the gap too)
         width: bar.vert ? depth : parent.width
         height: bar.vert ? parent.height : depth
         x: bar.vert && bar.atRight ? parent.width - width : 0
@@ -703,7 +722,7 @@ PanelWindow {
     }
 
     // ---- Room along the line (the flexible spaces, and how long a title may be) ------------
-    readonly property real lineFull: Math.max(0, (vert ? content.height : content.width) - 2 * sidePadding)
+    readonly property real lineFull: Math.max(0, (vert ? content.height : content.width) - 2 * sidePadding - 2 * floatGap)
     readonly property real lineLength: Math.max(0, lineFull - squeeze - lineFull * BarLayout.barPreview)
     // Tried shorter while it's arranged (BarLayout.barPreview, "Try it shorter"): the shorter line
     // sits in the middle of the edge, half of what it gives up at each end, gliding there
@@ -902,8 +921,8 @@ PanelWindow {
         visible: Config.barArranging && bar.arrangeLook >= 1 && bar.scrollMax > 0
         readonly property real thick: 14                    // (its hit area: the handle's drawn slimmer within it)
         readonly property real travel: Math.max(1, bar.lineLength - handle.length)
-        x: bar.vert ? (bar.atRight ? bar.width - bar.barHeight - thick - 2 : bar.barHeight + 2) : bar.sidePadding + bar.previewShift
-        y: bar.vert ? bar.sidePadding + bar.previewShift : (bar.atBottom ? bar.height - bar.barHeight - thick - 2 : bar.barHeight + 2)
+        x: bar.vert ? (bar.atRight ? bar.width - bar.edgeDepth - thick - 2 : bar.edgeDepth + 2) : bar.sidePadding + bar.floatGap + bar.previewShift
+        y: bar.vert ? bar.sidePadding + bar.floatGap + bar.previewShift : (bar.atBottom ? bar.height - bar.edgeDepth - thick - 2 : bar.edgeDepth + 2)
         width: !visible ? 0 : bar.vert ? thick : bar.lineLength
         height: !visible ? 0 : bar.vert ? bar.lineLength : thick
         Rectangle {
@@ -978,7 +997,7 @@ PanelWindow {
             Shadow {
                 readonly property real far: 8000
                 readonly property real r: Config.s.roundedScreenCorners ? bar.cornerRadius : 0
-                visible: Config.shadowsOn && opacity > 0.01
+                visible: Config.shadowsOn && opacity > 0.01 && !bar.floating
                 opacity: bar.shadow
                 // (kept fainter than where Hyprland starts blurring behind the bar, which is
                 // lower when the bar's background is made clearer)
@@ -1001,11 +1020,40 @@ PanelWindow {
             }
             Rectangle {
                 id: bg
-                width: bar.vert ? bar.barHeight : parent.width
-                height: bar.vert ? parent.height : bar.barHeight
-                x: bar.vert ? bar.bgX : 0
-                y: bar.vert ? 0 : bar.bgY
+                // (floating: in from the screen's edges along it too, and rounded all round, a
+                // little rounder than the containers on it: truly concentric, 12.5, read as much
+                // rounder than them)
+                width: bar.vert ? bar.barHeight : parent.width - 2 * bar.floatGap
+                height: bar.vert ? parent.height - 2 * bar.floatGap : bar.barHeight
+                x: bar.vert ? bar.bgX : bar.floatGap
+                y: bar.vert ? bar.floatGap : bar.bgY
+                readonly property real r: bar.floating ? Config.corner(bar.capsuleRadius + 2) : 0
+                radius: r
+                // (floating, with a panel at one of its ends: that end's inner corner squares off
+                // as the panel slides out under it, so they meet as one shape (rounded, the bar
+                // curved away and left a notch over the panel's corner), and rounds again as it
+                // slides back. In step with the panel's own slide, Popouts' fade: squared at once,
+                // the corner and its shadow showed before the panel had come out)
+                readonly property real out: bar.floating && !!bar.popouts && bar.popouts.screen === bar.screen ? bar.popouts.fade : 0
+                readonly property real rStart: bar.popouts && bar.popouts.atScreenStart ? r * (1 - out) : r
+                readonly property real rEnd: bar.popouts && bar.popouts.atScreenEnd ? r * (1 - out) : r
+                readonly property bool topBar: !bar.vert && !bar.atBottom
+                topLeftRadius: bar.atBottom || bar.atRight ? rStart : r
+                topRightRadius: bar.atBottom ? rEnd : bar.vert && !bar.atRight ? rStart : r
+                bottomLeftRadius: topBar ? rStart : bar.atRight ? rEnd : r
+                bottomRightRadius: topBar || (bar.vert && !bar.atRight) ? rEnd : r
                 color: bar.barBackground
+                // Floating: Slate's shadow all round it (the attached bar's is cast by its inner
+                // edge alone, above)
+                Shadow {
+                    visible: bar.floating && Config.shadowsOn && opacity > 0.01
+                    opacity: bar.shadow
+                    strength: Config.barShadowShare
+                    // (corner by corner, as the bar's: square over an end panel, so the bar's
+                    // shadow and the panel's meet with no gap between them)
+                    topLeftRadius: bg.topLeftRadius; topRightRadius: bg.topRightRadius
+                    bottomLeftRadius: bg.bottomLeftRadius; bottomRightRadius: bg.bottomRightRadius
+                }
                 // Clicking an empty part of the bar closes any open panel
                 // (by where it is along the line: above or below a thing is the thing)
                 MouseArea {
@@ -1022,29 +1070,48 @@ PanelWindow {
             // Concave corners that flare from the bar into the screen edges
             Repeater {
                 model: 2
-                // (a Shape, as TitleBar's are: drawn by the GPU, recoloured without being
-                // painted again in software on every frame of a colour change)
-                Shape {
+                Item {
+                    id: corner
                     required property int index
                     width: bar.cornerRadius; height: bar.cornerRadius
                     // At the bar's two ends, on its inner side; the shape is drawn for the top
                     // bar's left end and mirrored for the others
                     x: bar.vert ? (bar.atRight ? 0 : bar.barHeight) : (index === 0 ? 0 : parent.width - width)
                     y: bar.vert ? (index === 0 ? 0 : parent.height - height) : (bar.atBottom ? 0 : bar.barHeight)
-                    transform: Scale {
-                        xScale: bar.vert ? (bar.atRight ? -1 : 1) : (index === 0 ? 1 : -1)
-                        yScale: bar.vert ? (index === 0 ? 1 : -1) : (bar.atBottom ? -1 : 1)
-                        origin.x: bar.cornerRadius / 2; origin.y: bar.cornerRadius / 2
+                    visible: Config.s.roundedScreenCorners && !bar.floating
+                    // A see-through bar with its blur off shows the wallpaper through it, being over
+                    // the strip kept for it; its corners hang over where windows go, and showed the
+                    // window under them instead, another colour. So they show the wallpaper too:
+                    // their piece of it, drawn here under the bar's colour, as the band has it
+                    readonly property bool wallBehind: Config.barSeeThrough && !Config.s.barBlur && Config.wallpaper !== ""
+                    // (where it is on the screen: in the bar's window, and the window at its edge)
+                    readonly property point onScreen: {
+                        [bar.width, bar.height, x, y, bar.screen];
+                        const p = corner.mapToItem(bar.contentItem, 0, 0);
+                        return Qt.point(p.x + (bar.atRight && bar.screen ? bar.screen.width - bar.width : 0),
+                                        p.y + (bar.atBottom && bar.screen ? bar.screen.height - bar.height : 0));
                     }
-                    visible: Config.s.roundedScreenCorners
-                    preferredRendererType: Shape.CurveRenderer
-                    ShapePath {
-                        fillColor: bar.barBackground; strokeColor: "transparent"; strokeWidth: -1
-                        startX: 0; startY: 0
-                        PathLine { x: bar.cornerRadius; y: 0 }
-                        PathArc { x: 0; y: bar.cornerRadius; radiusX: bar.cornerRadius; radiusY: bar.cornerRadius; direction: PathArc.Counterclockwise }
-                        PathLine { x: 0; y: 0 }
+                    Item {
+                        anchors.fill: parent
+                        visible: corner.wallBehind
+                        layer.enabled: visible
+                        layer.effect: MultiEffect { maskEnabled: true; maskSource: cornerMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+                        WallpaperFill {
+                            x: -corner.onScreen.x; y: -corner.onScreen.y
+                            width: bar.screen ? bar.screen.width : 0
+                            height: bar.screen ? bar.screen.height : 0
+                            path: corner.wallBehind ? Config.wallpaper : ""
+                            pixelRatio: bar.screen ? (bar.screen.devicePixelRatio || 1) : 1
+                        }
                     }
+                    Item {
+                        id: cornerMask
+                        anchors.fill: parent
+                        visible: false
+                        layer.enabled: corner.wallBehind
+                        CornerShape { colour: "white"; at: corner.index }
+                    }
+                    CornerShape { colour: bar.barBackground; at: corner.index }
                 }
             }
         }
@@ -1159,8 +1226,8 @@ PanelWindow {
             horizontalItemAlignment: Grid.AlignHCenter
             verticalItemAlignment: Grid.AlignVCenter
             // (slid along by bar.scroll while the bar's arranged and too long to show whole)
-            x: bar.vert ? bar.bgX + (bar.barHeight - bar.capsuleHeight) / 2 : bar.sidePadding + bar.previewShift - bar.scroll
-            y: bar.vert ? bar.sidePadding + bar.previewShift - bar.scroll : bar.bgY + (bar.barHeight - bar.capsuleHeight) / 2
+            x: bar.vert ? bar.bgX + (bar.barHeight - bar.capsuleHeight) / 2 : bar.sidePadding + bar.floatGap + bar.previewShift - bar.scroll
+            y: bar.vert ? bar.sidePadding + bar.floatGap + bar.previewShift - bar.scroll : bar.bgY + (bar.barHeight - bar.capsuleHeight) / 2
 
             // Everything that can go in a container, by its name in the arrangement
             readonly property var things: ({
@@ -1329,7 +1396,7 @@ PanelWindow {
                             shaded: !appTile.space && Config.iconTileShade(app) !== null
                             Behavior on color { ColorAnimation { duration: Config.ms(200) } }
                         }
-                        IconGloss {}            // glass: a sheen on the tile, as on the dock's icons
+                        IconGloss { amount: Config.barGlossAmount }            // glass: a sheen on the tile, as on the dock's icons
                     }
                     TileDrawer { id: tileGen; app: appTile.key; path: appTile.path }
                 }
@@ -1962,11 +2029,17 @@ PanelWindow {
         // one. While the bar's being arranged: solid and at full strength, there to be picked up
         // (`over`: the pointer's on it, or on what it goes with; `fades` false: what it's part of
         // does the fading. Both for the active window's icon, which goes with its title)
-        property bool over: capReach.hovered
+        // (anywhere in it: on its own room, a divider say, or on anything in it, whose own Reach
+        // takes the hover from this one. Only the dividers let it through, so Hover opacity came
+        // on only there: bar.overReaches has every Reach the pointer's in)
+        property bool over: capReach.hovered || bar.overReaches.some(r => {
+            for (let p = r ? r.parent : null; p; p = p.parent) if (p === cap) return true;
+            return false;
+        })
         property bool fades: true
-        readonly property bool lifted: over && Config.glass
-        readonly property bool own: !Config.barArranging && (lifted || Config.glass)
-        color: own || (Config.barArranging && Config.glass) ? bar.capsuleSolid : bar.capsuleColor
+        readonly property bool lifted: over && Config.barSeeThrough
+        readonly property bool own: !Config.barArranging && (lifted || Config.barSeeThrough)
+        color: own || (Config.barArranging && Config.barSeeThrough) ? bar.capsuleSolid : bar.capsuleColor
         opacity: !own || !fades ? 1 : lifted ? Config.barItemHoverOpacity : Config.barItemOpacity
         // (each part fades by itself rather than the container as one picture: drawn that way,
         // through a layer, a container showed nothing at all)
@@ -1978,12 +2051,34 @@ PanelWindow {
             color: bar.hoverFill
             opacity: cap.hoverTint && capReach.hovered ? bar.hoverStrength : 0   // (at once: CONVENTIONS, the muted hover)
         }
-        Gloss { radius: cap.radius; }          // glass: a sheen
+        Gloss { radius: cap.radius; amount: Config.barGlossAmount }          // glass: a sheen
         ContrastEdge { radius: cap.radius }    // high contrast: a clear edge
         // (pointed at across the bar's whole depth, as the things in it are)
         // (a container itself does nothing when pressed: what's in it takes the clicks, so
         // nothing here clicks or turns the pointer into a hand)
         Reach { id: capReach }
+    }
+
+    // One flared corner's shape: drawn for the top bar's left end, mirrored for the others
+    // (a Shape, as TitleBar's are: drawn by the GPU, recoloured without being painted
+    // again in software on every frame of a colour change)
+    component CornerShape: Shape {
+        property color colour
+        property int at: 0                      // which end: 0 the start, 1 the end
+        anchors.fill: parent
+        transform: Scale {
+            xScale: bar.vert ? (bar.atRight ? -1 : 1) : (at === 0 ? 1 : -1)
+            yScale: bar.vert ? (at === 0 ? 1 : -1) : (bar.atBottom ? -1 : 1)
+            origin.x: bar.cornerRadius / 2; origin.y: bar.cornerRadius / 2
+        }
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: colour; strokeColor: "transparent"; strokeWidth: -1
+            startX: 0; startY: 0
+            PathLine { x: bar.cornerRadius; y: 0 }
+            PathArc { x: 0; y: bar.cornerRadius; radiusX: bar.cornerRadius; radiusY: bar.cornerRadius; direction: PathArc.Counterclockwise }
+            PathLine { x: 0; y: 0 }
+        }
     }
 
     // One thing on the bar: a button, an icon with a value, the tray, the dots… It sits in a

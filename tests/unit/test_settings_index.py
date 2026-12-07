@@ -33,7 +33,7 @@ class SettingsIndex(Case):
             if it["key"]:
                 with self.subTest(it["page"] + ": " + it["label"]):
                     self.assertIn(it["key"], keys, f"{it['key']} isn't a setting in SettingsData.qml")
-        for (page, label), key in {("appearance", "Glass"): "glass", ("dock", "Icon size"): "dockIconSize",
+        for (page, label), key in {("appearance", "Opacity"): "glassOpacity", ("dock", "Icon size"): "dockIconSize",
                                    ("appearance", "Interface size"): "uiScale", ("input", "Caps Lock key"): "capsLock",
                                    ("sound", "Volume keys"): "tickVolume", ("hotcorners", "Delay"): "hotCornerDelay",
                                    # Rows that aren't one setting, or set it some other way

@@ -16,10 +16,30 @@ Column {
             EdgePicker { accent: win.accent; bar: false; edge: Config.s.dockPosition; onPicked: e => Config.moveDock(e) }
         }
         Separator {}
+        SettingRow {
+            label: "Style"
+            settingKey: "dockStyle"
+            detail: "Attached sits against the screen's edge. Floating lifts it off the edge a little, rounded on every corner"
+            SegmentedChoice {
+                options: [{ value: "attached", label: "Attached" }, { value: "floating", label: "Floating" }]
+                value: Config.s.dockStyle === "floating" ? "floating" : "attached"
+                onPicked: v => Config.s.dockStyle = v
+            }
+        }
+        Separator {}
         ToggleSetting {
             label: "Auto-hide"
             detail: "Hide the dock while the workspace has tiled windows (floating ones leave it open, except in floating windows mode); push the pointer to the dock's edge to show it"
             key: "dockAutoHide"
+        }
+        Separator {}
+        ToggleSetting {
+            label: "Reserve space"
+            detail: "Windows keep clear of the dock rather than going under it, as they do with the menu bar"
+            key: "dockReserve"
+            needsMet: !Config.s.dockAutoHide
+            needs: "Needs Auto-hide to be off"
+            needsPage: "dock"; needsLabel: "Auto-hide"
         }
         Separator {}
         ToggleSetting {
@@ -52,6 +72,12 @@ Column {
             label: "Apps button"
             detail: "At the start of the dock: opens the launcher; right-click for Settings"
             key: "dockShowLauncher"
+        }
+        Separator {}
+        ToggleSetting {
+            label: "Clock and weather"
+            detail: "After the Apps button: the time, and the weather where you are (or the date, without a location). Click it for the calendar and forecast"
+            key: "dockShowClock"
         }
         Separator {}
         ToggleSetting {
@@ -129,34 +155,4 @@ Column {
         }
     }
     // (only with glass on: Appearance → Glass)
-    GroupLabel { visible: Config.s.glass; text: "Glass" }
-    Group {
-        visible: Config.s.glass
-        ToggleSetting {
-            label: "Blur"
-            detail: "What's behind the dock is blurred, like frosted glass. Off, you see straight through it"
-            key: "dockBlur"
-        }
-        Separator {}
-        SettingRow {
-            label: "Background opacity"
-            settingKey: "dockOpacity"
-            detail: "How solid the dock's background is: 100% can't be seen through, lower is clearer"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round((Config.s.dockOpacity < 0 ? Config.dockGlassOpacity : Config.s.dockOpacity) * 100); onMoved: v => Config.s.dockOpacity = v / 100 }
-        }
-        Separator {}
-        SettingRow {
-            label: "Tile opacity"
-            settingKey: "dockTileOpacity"
-            detail: "The tiles behind the dock's icons and its buttons: 100% is solid, lower lets the dock show through them"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.s.dockTileOpacity * 100); onMoved: v => Config.s.dockTileOpacity = v / 100 }
-        }
-        Separator {}
-        SettingRow {
-            label: "Icon opacity"
-            settingKey: "dockIconOpacity"
-            detail: "The icons, and what's drawn on the dock's own buttons: 100% is solid, at 0% they're gone"
-            ValueSlider { per: 100; from: 0; to: 100; stepSize: 1; suffix: "%"; value: Math.round(Config.s.dockIconOpacity * 100); onMoved: v => Config.s.dockIconOpacity = v / 100 }
-        }
-    }
 }

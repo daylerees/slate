@@ -36,7 +36,7 @@ Item {
         readonly property real reach: glow.reach
         readonly property real spread: glow.width * 0.02
         // Added light while the dock's glass blurs (game mode has no glass: drawn as usual)
-        readonly property real light: Config.glass && Config.s.dockBlur ? 1 : 0
+        readonly property real light: Config.dockSeeThrough && Config.s.dockBlur ? 1 : 0
         fragmentShader: Qt.resolvedUrl("shaders/glow.frag.qsb")
     }
 }

@@ -324,7 +324,7 @@ class Dock(LiveCase):
         only the icon's tile and the ring just outside it may hide them."""
         import numpy as np
         from PIL import Image
-        for key in ("dockHoverEffect", "glass", "dockBlur", "iconFill"):
+        for key in ("dockHoverEffect", "glassOpacity", "dockOpacity", "dockBlur", "iconFill"):
             self.keep_setting(key)
         self.close_windows()
         old = self.ipc("wallpaper", "get")
@@ -336,7 +336,8 @@ class Dock(LiveCase):
         self.addCleanup(lambda: self.ipc("wallpaper", "set", old))
         self.addCleanup(lambda: self.ipc("test", "dockHover", "-1"))
         self.s.wait(lambda st: self.ipc("wallpaper", "get") == stripes, what="the striped wallpaper")
-        self.config("glass", "true")
+        self.config("glassOpacity", "0.5")
+        self.config("dockOpacity", "0.6")           # (the dock see-through by its own opacity)
         self.config("dockBlur", "true")
         self.config("iconFill", "false")
         slots = self.s.state()["dock"]["slots"]
@@ -385,7 +386,7 @@ class Dock(LiveCase):
                                      f"(its ring is {ring:.0f} px): the glow is a patch of blurred glass")
 
         # Without glass the glow is drawn as usual, and shows too
-        self.config("glass", "false")
+        self.config("dockOpacity", "1")
         self.ipc("test", "dockHover", "-1")
         self.wait(lambda st: all(g == 0 for g in st["dock"]["glow"]), "no glow")
         self.s.settle(1)
@@ -1008,3 +1009,56 @@ class DraggingFromMoreAt125(DraggingFromMore):
 
     def test_at_125(self):
         self.assertEqual(float(self.ipc("config", "get", "uiScale")), 1.25)
+
+
+class DockClock(LiveCase):
+    """Settings → Dock → Clock and weather: a widget after the Apps button, two icons wide on a
+    bottom dock; pressed (here by keyboard, as a click does), it opens the clock panel."""
+
+    def test_after_the_apps_button_and_opens_the_calendar(self):
+        import shutil
+        self.keep_setting("dockShowClock")
+        self.addCleanup(lambda: self.ipc("popout", "close"))
+        self.config("dockShowClock", "true")
+        slots = self.wait(lambda st: any(sl["kind"] == "clock" for sl in st["dock"]["slots"]), "the clock on the dock")["dock"]["slots"]
+        kinds = [sl["kind"] for sl in slots]
+        self.assertEqual(kinds[:2], ["launcher", "clock"], f"not after the Apps button: {kinds}")
+        if not shutil.which("wtype"):
+            self.skipTest("wtype isn't installed")
+        self.ipc("keys", "dock")
+        self.wait(lambda st: st["keys"]["dock"] and st["keys"]["dockIndex"] >= 0, "the dock's keyboard")
+        import subprocess
+        subprocess.run(["wtype", "-s", "800", "-k", "Home", "-s", "300", "-k", "Right", "-s", "300", "-k", "Return"], env=self.s.env, timeout=20)
+        self.wait(lambda st: st["popout"] == "calendar", "the clock panel, from the dock's clock")
+        self.config("dockShowClock", "false")
+        self.wait(lambda st: all(sl["kind"] != "clock" for sl in st["dock"]["slots"]), "gone again")
+
+
+class ReserveSpace(LiveCase):
+    """Settings → Dock → Reserve space: windows keep clear of the dock (Hyprland keeps its room
+    for it), and floating ones don't keep clear of it twice over. Off, they go under it."""
+
+    def test_on_and_off(self):
+        for key in ("dockReserve", "dockAutoHide"):
+            self.keep_setting(key)
+        self.config("dockAutoHide", "false")
+        bottom = lambda: self.s.hyprctl("monitors", json_out=True)[0]["reserved"][3]
+        self.config("dockReserve", "true")
+        self.wait(lambda st: bottom() >= 50 and st["dockRoom"] == 0, "the dock's room reserved, and not counted twice")
+        self.config("dockReserve", "false")
+        self.wait(lambda st: bottom() == 0 and st["dockRoom"] > 0, "windows under it again, floating ones clear of it")
+
+
+class FloatingDock(LiveCase):
+    """Settings → Dock → Style → Floating: the dock lifts off its edge by a small gap (and dialogs
+    keep clear of that too); Attached puts it back against the edge."""
+
+    def test_floating_and_back(self):
+        for key in ("dockStyle", "dockAutoHide"):
+            self.keep_setting(key)
+        self.config("dockAutoHide", "false")
+        attached = self.wait(lambda st: st.get("dockRoom", 0) > 0, "the dock's room")["dockRoom"]
+        self.config("dockStyle", "floating")
+        self.wait(lambda st: st["dockRoom"] == attached + 8, f"its room {attached} grown by the gap")
+        self.config("dockStyle", "attached")
+        self.wait(lambda st: st["dockRoom"] == attached, "back against the edge")

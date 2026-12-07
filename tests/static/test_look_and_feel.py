@@ -253,10 +253,16 @@ class HoverTracksThePointer(Case):
 
 
 class DockBackings(Case):
+    def test_settings_cards_have_no_sheen(self):
+        """Settings' group cards stay plain with any Gloss (the author's call, 2026-12-06): no
+        Gloss in settings/Group.qml, whatever the sliders say."""
+        self.assertNotRegex(slate.read("shell", "settings", "Group.qml"), r"(?m)^\s*(Icon)?Gloss\s*\{", "a sheen on Settings' cards")
+
     def test_dock_backings_follow_glass(self):
-        """A dock tile's backing (DockBacking: the dock's glass behind a lifted tile) shows with
-        glass only: DockBacking decides that itself, and a tile that narrows it further keeps
-        `&& Config.glass`. More's once set its own `visible`, and showed a backing with glass off."""
+        """A dock tile's backing (DockBacking: the dock's glass behind a lifted tile) shows only
+        while the dock is see-through: DockBacking decides that itself, and a tile that narrows it
+        further keeps `&& Config.dockSeeThrough`. More's once set its own `visible`, and showed a
+        backing with glass off."""
         import glob, os
         for path in sorted(glob.glob(os.path.join(slate.ROOT, "shell", "*.qml"))):
             src = open(path, encoding="utf-8").read()
@@ -264,8 +270,8 @@ class DockBackings(Case):
                 with self.subTest(os.path.basename(path)):
                     vis = re.search(r"\bvisible:([^\n]*)", m.group(1))
                     if vis:
-                        self.assertRegex(vis.group(1), r"&& Config\.glass\s*$", "a DockBacking that shows without glass")
-        self.assertIn("visible: Config.glass", slate.read("shell", "DockBacking.qml"))
+                        self.assertRegex(vis.group(1), r"&& Config\.dockSeeThrough\s*$", "a DockBacking that shows without glass")
+        self.assertIn("visible: Config.dockSeeThrough", slate.read("shell", "DockBacking.qml"))
 
 
 class Tooltips(Case):
@@ -292,12 +298,12 @@ class Tooltips(Case):
         self.assertRegex(src, r"(?m)^Rectangle \{", "a tooltip is a box")
         self.assertIn("radius: Config.corner(6)", src)
         self.assertIn('Config.surface(Config.palette.base)', src, "not the bar's and the dock's colour")
-        self.assertIn("Gloss { radius: parent.radius }", src, "no sheen with glass")
+        self.assertIn("Gloss { radius: parent.radius; amount: tip.glossAmount }", src, "no sheen with glass (its host's: the bar's or the dock's)")
         self.assertRegex(src, r"(?m)^    Shadow \{ visible: tip\.shadowed \}", "not raised with Slate's shadow, as other raised surfaces are")
         # ...except in the dock's window with its blur, where Hyprland blurs behind anything at
         # all (dockGlassCut), and the shadow's soft edge showed as a large clear frame
         dock = slate.read("shell", "Dock.qml")
-        self.assertRegex(dock, r"Tooltip \{[^}]*?shadowed: !Config\.glass \|\| !Config\.s\.dockBlur", "the dock's tooltip keeps a shadow Hyprland blurs behind")
+        self.assertRegex(dock, r"Tooltip \{[^}]*?shadowed: !Config\.dockSeeThrough \|\| !Config\.s\.dockBlur", "the dock's tooltip keeps a shadow Hyprland blurs behind")
         self.assertNotRegex(src, r"DropShadow|MultiEffect|shadowEnabled", "a shadow of its own instead of Shadow.qml")
         self.assertIn("textFormat: Text.PlainText", src, "a tooltip often shows a name another program chose")
         self.assertIn("font.family: Config.s.fontFamily", src)

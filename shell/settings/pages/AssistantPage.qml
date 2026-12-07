@@ -494,13 +494,15 @@ Column {
     }
     Footnote { text: "Run the line for your agent in a terminal once. Slate's tools stay off for every agent until the switch at the top is on." }
     // (only with glass on: Appearance → Glass)
-    GroupLabel { visible: Config.s.glass; text: "Glass" }
+    GroupLabel { text: "Glass" }
     Group {
-        visible: Config.s.glass
         ToggleSetting {
             label: "Blur"
             detail: "What's behind Nova's window is blurred, like frosted glass. Off, you see straight through it"
             key: "assistantBlur"
+            needsMet: Config.assistantSeeThrough
+            needs: "Needs Opacity below 100%"
+            needsPage: "assistant"; needsLabel: "Opacity"
         }
         Separator {}
         SettingRow {

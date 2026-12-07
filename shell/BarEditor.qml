@@ -65,7 +65,7 @@ PanelWindow {
     // (a little further off while the bar has its scroll handle under it)
     // (always room for the bar's scroll handle under it: going by whether the bar had anything to
     // scroll, which flips while the bar eases into arranging, the panel juddered as it came in)
-    readonly property real off: bar.barHeight + 24
+    readonly property real off: bar.edgeDepth + 24
     // (how far it eases in from, towards the bar)
     readonly property real slide: 14 * (1 - fade)
     visible: shown || fade > 0
@@ -862,7 +862,7 @@ PanelWindow {
                 Item {
                     id: prioBody
                     anchors { top: prioLine.bottom; topMargin: 12; left: parent.left; right: parent.right }
-                    readonly property real room: Math.max(260, (root.screen ? root.screen.height : 800) - root.bar.barHeight - 220)
+                    readonly property real room: Math.max(260, (root.screen ? root.screen.height : 800) - root.bar.edgeDepth - 220)
                     height: root.vert ? prioWhy.height + 14 + Math.max(200, Math.min(320, room - prioWhy.height - 14))
                         : Math.min(room, Math.max(prioWhy.height, 340))
                     clip: true
