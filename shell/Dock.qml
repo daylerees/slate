@@ -2523,6 +2523,8 @@ PanelWindow {
             Tooltip {
                 glossAmount: Config.dockGlossAmount
                 id: label
+                // (no wider than the menu bar's label: a long name, or what's playing, ends in "…")
+                maxWidth: 260
                 shadowed: !Config.dockSeeThrough || !Config.s.dockBlur     // (see Tooltip: the dock blurs behind any shadow)
                 readonly property string says: win.hoveredIndex >= 0 && win.hoveredIndex === win.launcherIndex ? "Apps"
                     : win.clockShown && win.hoveredIndex === win.clockIndex
@@ -2621,6 +2623,7 @@ PanelWindow {
             pinned: win.pinned, screen: win.screen ? win.screen.name : "",
             dragging: win.dragKey, dropIndex: win.dropIndex, dragAway: win.dragAway, gapAt: win.gapAt,
             dragFromMore: win.dragFromMore, menuLifted: appMenu.lifted, moreGrid: appMenu.moreList.map(it => it.key),
+            label: { text: label.text, width: Math.round(label.width), shown: label.visible && label.opacity > 0 },
             slots: win.slots.map(x => x.kind === "app"
                 ? { kind: "app", key: x.item.key, pinned: x.item.pinned, windows: x.item.windows.length, badge: win.badgeFor(x.item) }
                 : { kind: x.kind }),

@@ -1011,6 +1011,22 @@ class DraggingFromMoreAt125(DraggingFromMore):
         self.assertEqual(float(self.ipc("config", "get", "uiScale")), 1.25)
 
 
+class LabelWidth(LiveCase):
+    """The dock's label is no wider than the menu bar's (260 px): what's playing, with a long
+    title and artist, ends in "…" rather than running across the screen."""
+
+    def test_a_long_track_title(self):
+        self.keep_setting("dockShowMedia")
+        self.config("dockShowMedia", "true")
+        self.play("--title", "A Very Long Song Title That Goes On And On Well Past Any Sensible Width", "--artist", "An Artist With A Long Name Too")
+        i = next(n for n, sl in enumerate(self.wait(lambda st: any(sl["kind"] == "media" for sl in st["dock"]["slots"]),
+                                                     "what's playing on the dock")["dock"]["slots"]) if sl["kind"] == "media")
+        self.addCleanup(lambda: self.ipc("test", "dockHover", "-1"))
+        self.ipc("test", "dockHover", str(i))
+        lab = self.wait(lambda st: st["dock"]["label"]["shown"] and "Very Long" in st["dock"]["label"]["text"], "its label")["dock"]["label"]
+        self.assertLessEqual(lab["width"], 260, f"the label ran {lab['width']} px wide")
+
+
 class DockClock(LiveCase):
     """Settings → Dock → Clock and weather: a widget after the Apps button, two icons wide on a
     bottom dock; pressed (here by keyboard, as a click does), it opens the clock panel."""
