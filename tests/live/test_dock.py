@@ -336,8 +336,8 @@ class Dock(LiveCase):
         self.addCleanup(lambda: self.ipc("wallpaper", "set", old))
         self.addCleanup(lambda: self.ipc("test", "dockHover", "-1"))
         self.s.wait(lambda st: self.ipc("wallpaper", "get") == stripes, what="the striped wallpaper")
-        self.config("glassOpacity", "0.5")          # (glass: the dock follows it, see-through)
-        self.config("dockOpacity", "-1")
+        self.config("glassOpacity", "0.5")
+        self.config("dockOpacity", "0.6")           # (the dock see-through by its own opacity)
         self.config("dockBlur", "true")
         self.config("iconFill", "false")
         slots = self.s.state()["dock"]["slots"]
@@ -386,7 +386,7 @@ class Dock(LiveCase):
                                      f"(its ring is {ring:.0f} px): the glow is a patch of blurred glass")
 
         # Without glass the glow is drawn as usual, and shows too
-        self.config("glassOpacity", "1")
+        self.config("dockOpacity", "1")
         self.ipc("test", "dockHover", "-1")
         self.wait(lambda st: all(g == 0 for g in st["dock"]["glow"]), "no glow")
         self.s.settle(1)
@@ -1032,3 +1032,18 @@ class DockClock(LiveCase):
         self.wait(lambda st: st["popout"] == "calendar", "the clock panel, from the dock's clock")
         self.config("dockShowClock", "false")
         self.wait(lambda st: all(sl["kind"] != "clock" for sl in st["dock"]["slots"]), "gone again")
+
+
+class FloatingDock(LiveCase):
+    """Settings → Dock → Style → Floating: the dock lifts off its edge by a small gap (and dialogs
+    keep clear of that too); Attached puts it back against the edge."""
+
+    def test_floating_and_back(self):
+        for key in ("dockStyle", "dockAutoHide"):
+            self.keep_setting(key)
+        self.config("dockAutoHide", "false")
+        attached = self.wait(lambda st: st.get("dockRoom", 0) > 0, "the dock's room")["dockRoom"]
+        self.config("dockStyle", "floating")
+        self.wait(lambda st: st["dockRoom"] == attached + 8, f"its room {attached} grown by the gap")
+        self.config("dockStyle", "attached")
+        self.wait(lambda st: st["dockRoom"] == attached, "back against the edge")

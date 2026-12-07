@@ -188,7 +188,10 @@ PanelWindow {
     // with the dock drawn far above the edge (growing) or not at all (shrinking). The empty part
     // is see-through and takes no clicks (the input area is the dock's own, below)
     readonly property real largestIcon: 64                  // (Settings → Dock → Icon size's top)
-    readonly property real restThickness: Math.ceil(largestIcon * maxScale + padding * 2 + 40) + Math.ceil(Math.max(120, largestIcon * 2.5)) + 40
+    // Settings → Dock → Style: Floating lifts the dock off its edge by floatGap, rounded all round
+    readonly property bool floating: Config.s.dockStyle === "floating"
+    readonly property real floatGap: floating ? 8 : 0
+    readonly property real restThickness: Math.ceil(largestIcon * maxScale + padding * 2 + 40) + Math.ceil(Math.max(120, largestIcon * 2.5)) + 40 + floatGap
     // A divider drag's input area covers all of it, so the press is kept however far the drag
     // goes (the drag's whole range is 36 px)
     readonly property real thickness: restThickness
@@ -726,8 +729,8 @@ PanelWindow {
     readonly property real dockHeight: base + padding * 2
     // (the room a dock that always shows keeps at its edge, for floating windows to open clear
     // of: its height and the gap to the screen's edge, and a little air)
-    Binding { target: Config; property: "dockRoom"; value: Config.s.dockAutoHide ? 0 : Math.ceil(win.dockHeight + 12) }
-    property real offset: shown ? 0 : dockHeight + 4
+    Binding { target: Config; property: "dockRoom"; value: Config.s.dockAutoHide ? 0 : Math.ceil(win.dockHeight + 12 + win.floatGap) }
+    property real offset: shown ? 0 : dockHeight + 4 + floatGap
     Behavior on offset { NumberAnimation { duration: Config.ms(260); easing.type: Easing.OutCubic } }
 
     // Open an app's menu by its key, e.g.  slate ipc call dock menu firefox
@@ -1853,7 +1856,8 @@ PanelWindow {
             // (while dragging: the whole window, so the app can be carried anywhere above the dock)
             // (and while a divider is dragged: the same, so the press is never lost off the dock)
             width: win.dragKey !== "" || win.resizing ? strip.width : Math.max(row.width + win.padding * 2, win.restWidth + win.padding * 2)
-            height: !win.shown ? 2 : win.dragKey !== "" || win.resizing ? strip.height : (win.hover > 0 ? win.reach : win.dockHeight)
+            // (floating: the gap under it too, so pushing the pointer to the edge still reaches it)
+            height: !win.shown ? 2 : win.dragKey !== "" || win.resizing ? strip.height : (win.hover > 0 ? win.reach : win.dockHeight) + win.floatGap
             y: strip.height - height
         }
 
@@ -1870,17 +1874,17 @@ PanelWindow {
                 width: row.width + win.padding * 2
                 height: win.dockHeight
                 x: (strip.width - width) / 2
-                y: strip.height - height
+                y: strip.height - height - win.floatGap
                 // Corners that follow the icons': the icons' own corner plus half the gap around
                 // them (a fully concentric corner looks too round); a pill for circles
                 // (square with Rounded UI elements off, whatever the icons' shape)
                 radius: Config.corner(Config.s.iconShape === "circle" ? height / 2 : Math.min(height / 2, win.iconCorner + win.padding / 2))
-                bottomLeftRadius: 0     // flush with the screen edge
-                bottomRightRadius: 0
+                bottomLeftRadius: win.floating ? radius : 0     // flush with the screen edge (floating: off it, rounded)
+                bottomRightRadius: win.floating ? radius : 0
                 color: win.dockColor
                 Gloss { amount: Config.dockGlossAmount; radius: parent.radius; opacity: Math.min(1, win.dockColor.a / 0.05) }   // glass: a sheen (gone with the background)
                 ContrastEdge {                  // high contrast: a clear edge (open along the screen edge)
-                    radius: parent.radius; bottomLeftRadius: 0; bottomRightRadius: 0
+                    radius: parent.radius; bottomLeftRadius: parent.bottomLeftRadius; bottomRightRadius: parent.bottomRightRadius
                 }
             }
 

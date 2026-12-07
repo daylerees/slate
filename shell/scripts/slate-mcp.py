@@ -1034,6 +1034,7 @@ MOVES = ["slide", "hop", "wheel", "tilt", "orbit", "deck", "fan", "instant"]
 VALUES = {
     "themeMode": ["dark", "light", "auto"],
     "barStyle": ["attached", "floating"],
+    "dockStyle": ["attached", "floating"],
     "reopenApps": ["ask", "always", "never"],
     "zoomFollow": ["smooth", "center"],
     "accent": (r"#[0-9a-fA-F]{6}", "a color like #8fb3e8"),

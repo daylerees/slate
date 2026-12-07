@@ -107,6 +107,7 @@ Singleton {
         ["Opacity", "appearance", "glass glassy liquid frosted translucent transparent see-through blur acrylic windows opacity"],
         ["Blur strength", "appearance", "glass blur strength frosted windows"],
         ["Gloss", "appearance", "glass glossy sheen shiny highlight windows"],
+        ["Style", "dock", "dock floating attached detached rounded gap lift off the edge"],
         ["Clock and weather", "dock", "dock clock time weather temperature forecast widget date"],
         ["Style", "bar", "menu bar floating attached detached rounded gap inset island"],
         ["Shadow on hover", "appearance", "menu bar shadow hover pointer drop shadow"],

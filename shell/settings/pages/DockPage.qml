@@ -16,6 +16,17 @@ Column {
             EdgePicker { accent: win.accent; bar: false; edge: Config.s.dockPosition; onPicked: e => Config.moveDock(e) }
         }
         Separator {}
+        SettingRow {
+            label: "Style"
+            settingKey: "dockStyle"
+            detail: "Attached sits against the screen's edge. Floating lifts it off the edge a little, rounded on every corner"
+            SegmentedChoice {
+                options: [{ value: "attached", label: "Attached" }, { value: "floating", label: "Floating" }]
+                value: Config.s.dockStyle === "floating" ? "floating" : "attached"
+                onPicked: v => Config.s.dockStyle = v
+            }
+        }
+        Separator {}
         ToggleSetting {
             label: "Auto-hide"
             detail: "Hide the dock while the workspace has tiled windows (floating ones leave it open, except in floating windows mode); push the pointer to the dock's edge to show it"

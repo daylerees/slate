@@ -281,6 +281,9 @@ SCENES["settings-appearance-tint"] = dict(SCENES["settings-appearance"],
                                           settings={"toneFromWallpaper": "false", "tone": "#6b3846"},
                                           do=[("settings", "find", "appearance", "Background tint")], settle=1.6)
 
+# The floating dock (Settings → Dock → Style): off its edge a little, rounded all round
+SCENES["dock-floating"] = {"settings": {"dockStyle": "floating"}, "wait": lambda st: True, "settle": 1.5}
+
 # The dock's clock and weather (Settings → Dock → Clock and weather), after the Apps button: with
 # the weather, and without a location (the date instead)
 SCENES["dock-clock"] = {"settings": {"dockShowClock": "true"}, "do": [("test", "weather", "true")],
