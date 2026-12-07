@@ -405,6 +405,19 @@ class TabBetweenBoxes(LiveCase):
 
     def test_tab_and_back(self):
         self.addCleanup(lambda: self.ipc("settings", "close"))
+        # Something in the clipboard history, as after a test that copied: its Clear button is a
+        # stop then, one more on the way (it failed now and then in full runs, never alone: it
+        # gave up after 8 Tabs, which was exactly what an empty history took)
+        index = self.s.h(".local", "state", "slate", "clipboard", "index.json")
+        self.wait(lambda st: os.path.exists(index), "the clipboard history")
+        before = open(index).read()
+        def put_back():
+            with open(index, "w") as f:
+                f.write(before)
+        self.addCleanup(put_back)
+        with open(index, "w") as f:
+            json.dump({"entries": [{"id": "1", "kind": "text", "text": "copied before"}]}, f)
+        self.wait(lambda st: st["settings"]["clipCount"] > 0, "the clipboard history to hold something")
         self.ipc("settings", "page", "general")
         self.wait(lambda st: st["settings"]["open"] and st["settings"]["section"] == "general", "Settings on General")
         self.ipc("settings", "search", "")          # (the search box takes the keyboard)
@@ -419,7 +432,9 @@ class TabBetweenBoxes(LiveCase):
             return self.wait(lambda st: st["settings"]["focusMoves"] > moves, "the keyboard to move")
         steps, st, path = 0, self.s.state(), []
         while st["settings"]["focusedBox"] != "locationSearch":
-            self.assertLess(steps, 8, "Tab didn't reach the page's own box: it went %s" % " → ".join(path))
+            # (only a guard against going round forever: how many stops there are depends on
+            # what's there, Clear only with something in the history)
+            self.assertLess(steps, 20, "Tab didn't reach the page's own box: it went %s" % " → ".join(path))
             st = tab(True)
             path.append("%s %r" % (st["settings"]["focusedBox"], st["settings"].get("focusedText", "")))
             steps += 1
