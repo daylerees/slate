@@ -229,7 +229,10 @@ PanelWindow {
     // and floating windows keep clear of it by Config.dockRoom alone
     readonly property bool reserves: Config.s.dockReserve && !Config.s.dockAutoHide
     exclusionMode: reserves ? ExclusionMode.Normal : ExclusionMode.Ignore
-    exclusiveZone: reserves ? Math.ceil(dockHeight + floatGap) : 0
+    // (its room set only while it reserves: setting exclusiveZone at all puts the window in
+    // Normal mode, and a dock in it made way for the on-screen keyboard's room and others',
+    // rather than lying under them as it does)
+    Binding { target: win; property: "exclusiveZone"; value: Math.ceil(win.dockHeight + win.floatGap); when: win.reserves; restoreMode: Binding.RestoreNone }
     WlrLayershell.namespace: "slate-dock"
     // (back on the screen after it has been away, as a monitor in standby does: ScreenKeeper.qml)
     visible: dockKeeper.ready

@@ -35,7 +35,7 @@ Column {
         Separator {}
         ToggleSetting {
             label: "Reserve space"
-            detail: "Windows keep clear of the dock, tiling up to it rather than under it, as they do with the menu bar"
+            detail: "Windows keep clear of the dock rather than going under it, as they do with the menu bar"
             key: "dockReserve"
             needsMet: !Config.s.dockAutoHide
             needs: "Needs Auto-hide to be off"
