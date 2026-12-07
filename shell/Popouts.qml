@@ -300,14 +300,14 @@ PanelWindow {
     readonly property string side: Config.barEdge
     readonly property bool sideways: side === "left" || side === "right"
     readonly property bool fromBottom: side === "bottom"
-    // (a floating bar's panels float too: the same gap again from the bar, rounded all round,
-    // and no curved joins to it)
+    // (a floating bar's panels slide out of it as an attached bar's do, from its inner edge;
+    // at its ends they keep in line with it, in from the screen's edges by its gap)
     readonly property bool floating: !!bar && bar.floating
     readonly property real gapFromBar: floating ? bar.floatGap : 0
-    margins.top: side === "top" ? bar.edgeDepth + gapFromBar : 0
-    margins.bottom: side === "bottom" ? bar.edgeDepth + gapFromBar : 0
-    margins.left: side === "left" ? bar.edgeDepth + gapFromBar : 0
-    margins.right: side === "right" ? bar.edgeDepth + gapFromBar : 0
+    margins.top: side === "top" ? bar.edgeDepth : 0
+    margins.bottom: side === "bottom" ? bar.edgeDepth : 0
+    margins.left: side === "left" ? bar.edgeDepth : 0
+    margins.right: side === "right" ? bar.edgeDepth : 0
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "slate-popout"
@@ -388,14 +388,14 @@ PanelWindow {
             // Moved by the distance like every other shadow (grown all round by it instead, it
             // spread out at the sides too), its shape carried on into the bar, so it still meets
             // the bar with no gap or curl at the joins' ends
-            attachEdge: pop.floating ? "" : pop.sideways ? pop.side : pop.fromBottom ? "bottom" : "top"
+            attachEdge: pop.sideways ? pop.side : pop.fromBottom ? "bottom" : "top"
             // (fainter than where the blur behind the panel starts, as the bar's own is under its)
             strength: Config.panelShadowShare
             // The curved joins either side of it, where it leaves the bar, as part of its shape:
             // the shadow follows them out to the bar (and, kept from under them, nothing shows
             // through them on glass). None where the panel's flush with the screen's edge, nor
             // with Rounded UI elements off (the joins below: the same shapes)
-            readonly property real jr: Config.s.roundedElements && !pop.floating ? bar.cornerRadius : 0
+            readonly property real jr: Config.s.roundedElements ? bar.cornerRadius : 0
             readonly property bool joinStart: jr > 0 && !pop.atScreenStart
             readonly property bool joinEnd: jr > 0 && !pop.atScreenEnd
             joinRadius: jr
@@ -454,10 +454,10 @@ PanelWindow {
             y: pop.sideways ? 0 : (pop.fromBottom ? 1 : -1) * height * (1 - pop.fade)
             color: pop.bg
             // Flush with the start or end of the screen: not on the corner against it
-            topLeftRadius: Config.corner(pop.floating || (pop.side === "bottom" && !pop.atScreenStart) || (pop.side === "right" && !pop.atScreenStart) ? pop.radius : 0)
-            topRightRadius: Config.corner(pop.floating || (pop.side === "bottom" && !pop.atScreenEnd) || (pop.side === "left" && !pop.atScreenStart) ? pop.radius : 0)
-            bottomLeftRadius: Config.corner(pop.floating || (pop.side === "top" && !pop.atScreenStart) || (pop.side === "right" && !pop.atScreenEnd) ? pop.radius : 0)
-            bottomRightRadius: Config.corner(pop.floating || (pop.side === "top" && !pop.atScreenEnd) || (pop.side === "left" && !pop.atScreenEnd) ? pop.radius : 0)
+            topLeftRadius: Config.corner((pop.side === "bottom" && !pop.atScreenStart) || (pop.side === "right" && !pop.atScreenStart) ? pop.radius : 0)
+            topRightRadius: Config.corner((pop.side === "bottom" && !pop.atScreenEnd) || (pop.side === "left" && !pop.atScreenStart) ? pop.radius : 0)
+            bottomLeftRadius: Config.corner((pop.side === "top" && !pop.atScreenStart) || (pop.side === "right" && !pop.atScreenEnd) ? pop.radius : 0)
+            bottomRightRadius: Config.corner((pop.side === "top" && !pop.atScreenEnd) || (pop.side === "left" && !pop.atScreenEnd) ? pop.radius : 0)
             // Fades with its movement: in as it slides out, out as it slides back
             opacity: pop.active ? Math.max(0.01, pop.fade) : 0
 
@@ -540,7 +540,7 @@ PanelWindow {
             width: bar.cornerRadius; height: bar.cornerRadius
             // None at the screen's edge, for a panel flush against it; and none at all with
             // Rounded UI elements off, when a panel meets the bar square
-            visible: Config.s.roundedElements && !pop.floating && !(pop.atScreenEnd && index === 1) && !(pop.atScreenStart && index === 0)
+            visible: Config.s.roundedElements && !(pop.atScreenEnd && index === 1) && !(pop.atScreenStart && index === 0)
             // Either side of the panel where it meets the bar (above and below it on a side bar).
             // The shape is drawn for a top bar's left join and mirrored for the others.
             x: pop.sideways ? (pop.side === "left" ? 0 : pop.width - width)

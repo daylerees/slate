@@ -392,7 +392,8 @@ PanelWindow {
     // and above the wallpaper switcher, which covers the windows, seen but taking no clicks)
     WlrLayershell.layer: Config.barArranging || Config.wallpaperSwitching ? WlrLayer.Overlay : WlrLayer.Top
     exclusionMode: ExclusionMode.Normal
-    exclusiveZone: Math.round(edgeDepth * zoneReveal)
+    // (floating: the gap again below it, so windows keep clear of it too)
+    exclusiveZone: Math.round((edgeDepth + floatGap) * zoneReveal)
     mask: Config.wallpaperSwitching ? noInput : barInput
     readonly property Region barInput: Region { item: hitArea; Region { item: scrollGrip } }
     readonly property Region noInput: Region {}
@@ -1019,13 +1020,14 @@ PanelWindow {
             }
             Rectangle {
                 id: bg
-                // (floating: in from the screen's edges along it too, and rounded all round,
-                // concentric with the containers on it)
+                // (floating: in from the screen's edges along it too, and rounded all round, a
+                // little rounder than the containers on it: truly concentric, 12.5, read as much
+                // rounder than them)
                 width: bar.vert ? bar.barHeight : parent.width - 2 * bar.floatGap
                 height: bar.vert ? parent.height - 2 * bar.floatGap : bar.barHeight
                 x: bar.vert ? bar.bgX : bar.floatGap
                 y: bar.vert ? bar.floatGap : bar.bgY
-                radius: bar.floating ? Config.corner(bar.capsuleRadius + (bar.barHeight - bar.capsuleHeight) / 2) : 0
+                radius: bar.floating ? Config.corner(bar.capsuleRadius + 2) : 0
                 color: bar.barBackground
                 // Floating: Slate's shadow all round it (the attached bar's is cast by its inner
                 // edge alone, above)
