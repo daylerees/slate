@@ -364,8 +364,10 @@ login screen even for comment-only edits, so leave them alone unless they need c
 - Before the first full run, a few `tests/run -q --shuffle --busy` in the background (a new seed
   each) shake out tests that rely on what ran before them or on a quiet computer, so they're
   fixed before the run that counts (docs/TESTING.md, Shaking them out on purpose).
-- A test that passes alone and fails in a whole run is explained the day it's seen, not at
-  release time. Every one so far has been real (a stale-position race, a watch ending too soon,
+- A test that passes alone and fails in a whole run is a flake: the run reruns it on its own and
+  logs it in `tests/flakes.log` rather than failing (docs/TESTING.md, Flakes). It still isn't
+  ignored: the log says which keep coming back, and those get a ticket and are fixed first.
+  Every one looked into so far has been real (a stale-position race, a watch ending too soon,
   a test leaving a mode on).
 - Nothing is committed between the clean full run and the tag but the tag itself. Tidying goes
   before the run or after the release.

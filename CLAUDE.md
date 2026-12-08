@@ -292,8 +292,12 @@ run. Do it efficiently:
 2. Fix whatever fails, and confirm each fix by running just those tests
    (`tests/run -q --tier live --filter <name>`, a minute or two), not the whole suite.
 3. When everything that failed passes on its own, run the full suite one final time.
-4. If that fails, go back to step 2. Tag only after a full run with no failures; a test that
-   fails now and then is a failure (find out why: it has been a real race more than once).
+4. If that fails, go back to step 2. Tag only after a full run that passes. A whole run reruns
+   each live or visual failure once on its own (docs/TESTING.md, Flakes): one that passes then is
+   a flake, logged in `tests/flakes.log`, and doesn't block the release (decided by the author
+   2026-12-08: about 900 tests drive a real desktop, so a run with none was a lottery). One that
+   fails twice blocks it. Say the flakes in the release notes, commit the log, and fix the tests
+   that show up in it most often first: each is still a real race to find.
 5. A small fix after the clean run (the short path): its own tests, run a few times, plus static
    and unit, not another full run. Offer the author that choice and say it plainly in the
    release notes; don't assume it (docs/CONVENTIONS.md, Keeping a release's test cycle short).

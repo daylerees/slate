@@ -27,6 +27,7 @@ tests/run --no-container            # static + unit straight on this machine, fo
                                     # (Slate's own work never uses it: everything runs in the container)
 tests/run --filter dock             # only tests (or scenes) whose name has "dock" in it
 tests/run --failed                  # only the tests that failed last time
+tests/run --no-retry                # a whole run's failures aren't run again (below)
 tests/run --repeat 5                # the chosen tests 5 times over: only what didn't pass every time
 tests/run --only live/test_dock,live/test_bar   # just these files, in one session (a part of a run, again)
 tests/run --shuffle [seed]          # files shared out and ordered by a seed (said, to run it again)
@@ -54,6 +55,23 @@ kept for the next `--failed`. A failed subtest (one screenshot scene, one QML fi
 whole test again: `--filter` narrows it. A failure outside any test (a class's `setUpClass`, a
 file that wouldn't load, a part of a side-by-side run that never finished) runs that whole
 class or file again. With nothing recorded, `--failed` says so and exits 0.
+
+## Flakes: a whole run's failures, run once more
+
+About 900 tests drive a real desktop, so a whole run usually has one or two that fail once and
+pass when run again, a different pair each time. After a whole run (no `--filter`, `--failed`,
+`--shuffle` or `--busy`, which are looking for exactly these), `tests/run` runs each live or
+visual failure once more, on its own (`tests/lib/retry.py`):
+
+- **Passes on its own:** a flake. It's printed as `FLAKE …`, written in `tests/flakes.log` (the
+  date, pinned or latest, and its failure) and doesn't fail the run, which ends
+  `PASS after running again: …`. Commit the log with the release: it's how the tests that keep
+  coming back are found and fixed first.
+- **Fails again:** a real failure, and the run fails.
+- Static or unit failures, or more than five live and visual ones at once, are something really
+  broken: nothing is run again and the run's result stands.
+
+`--no-retry` leaves a whole run's failures as they are.
 
 ## Finding a test that fails now and then
 
