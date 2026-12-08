@@ -62,6 +62,7 @@ PanelWindow {
     readonly property bool hasInput: action === "custom" && !!custom && !!custom.input
     property alias inputText: field.text
     readonly property bool inputHidden: field.echoMode === TextInput.Password      // (the tests)
+    readonly property int inputLength: field.text.length                            // (the tests: how much is typed, never what)
     // Any other question: spec is { title, body, button, code, danger, option?, cancelLabel?, input?, id?, long? }; onConfirm runs on
     // yes (given the option's answer), onCancel (if any) on no
     // A question asked while another is showing waits its turn (it used to replace it, and the

@@ -25,7 +25,10 @@ class BluetoothPairing(LiveCase):
     def test_a_pin_typed(self):
         power = self.ask("p1", kind="pin", device="Keychron K2")
         self.assertEqual(power["title"], "Pair with Keychron K2")
-        self.press("0000")
+        # (typed until it's all in the box, each time over what's there: on a slow machine the
+        # digits went before the box had the keyboard, and Enter on an empty PIN does nothing.
+        # It failed now and then on CI, waiting for Enter to pair)
+        self.press_until(lambda st: st["power"]["typed"] == 4, "the PIN in the box", "-M", "ctrl", "a", "-m", "ctrl", "0000")
         self.press_until(lambda st: not st["power"]["open"], "Enter to pair", "-k", "Return")
         self.assertEqual(self.answer("p1"), {"yes": True, "text": "0000"})
         self.assertEqual(self.answer("p1"), {"yes": False}, "handed back once, not kept")
