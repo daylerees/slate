@@ -50,6 +50,26 @@
 </section>
 
 <!-- New releases go here, newest first. -->
+<section id="v0.41.1" class="fp-section cl-release">
+  <h2><i class="ti">&#xEB34;</i> v0.41.1 <time datetime="2026-12-08">8 December 2026</time></h2>
+  <div class="cl-grid">
+    <article>
+      <h3>Fixes</h3>
+      <ul>
+        <li>Pressing Enter on an open window in the launcher's results now keeps asking until that window has the focus, and stops as soon as it does. It asked only once, and on a slow computer the window was now and then never reached.</li>
+      </ul>
+    </article>
+    <article>
+      <h3>Other</h3>
+      <ul>
+        <li>Steadier releases: after a whole run of Slate's tests, each test that failed is run again on its own. One that passes then is noted as a flake, kept in a log so the ones that come back most often get fixed first, and one that fails again still stops the release. About 900 of the tests drive a real desktop, and one or two of them would fail once in almost every run.</li>
+        <li>Steadier tests: the Bluetooth pairing test types its PIN until it's all in the box before pressing Enter.</li>
+        <li>Tested in a full run of the test suite, the first with the reruns: two tests failed once (a menu bar panel's opening timing and typing a Wi-Fi password) and passed when run again on their own.</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
 <section id="v0.41.0" class="fp-section cl-release">
   <h2><i class="ti">&#xEB34;</i> v0.41.0 <time datetime="2026-12-08">8 December 2026</time></h2>
   <div class="cl-grid">
