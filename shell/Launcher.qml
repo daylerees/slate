@@ -243,6 +243,10 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     // (handed to Quick Look while it shows a file from here, and back when it closes)
     WlrLayershell.keyboardFocus: shown && !releasing && !lookShown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // (the tests: how many times a window from the results has been asked for, and whether it
+    // still is: it stops once the window has the focus, rather than asking on and fighting a
+    // quick change of window)
+    readonly property var testFocusAsking: ({ tries: windowFocus.tries, running: windowFocus.running })
 
     // Every click outside the panel closes it, except on the menu bar: that's left out, so a
     // click there reaches the bar and does what it does, and closes this too (Config.barPressed)
@@ -937,12 +941,26 @@ PanelWindow {
         const a = h && h.address ? (String(h.address).startsWith("0x") ? String(h.address) : "0x" + h.address) : "";
         if (!/^0x[0-9a-fA-F]+$/.test(a)) { t.activate(); return; }
         windowTarget = a;
+        windowFocus.target = h;
+        windowFocus.tries = 0;
         windowFocus.restart();
     }
+    // Asked a moment after the launcher closes, and again until it's the focused one (about a
+    // second and a half at most), stopping as soon as it is: asked once, the window was now and
+    // then never reached on a slow test machine
     Timer {
         id: windowFocus
         interval: 60
-        onTriggered: Quickshell.execDetached(["hyprctl", "dispatch", `function() hl.dispatch(hl.dsp.focus({ window = "address:${root.windowTarget}" })) end`])
+        repeat: true
+        property int tries: 0
+        property var target: null
+        onTriggered: {
+            // (asked at least once, then judged by the window itself: Hyprland can give a new
+            // window the address of one just closed, which Slate may still have as the focused
+            // one, so a match by address stopped before asking at all)
+            if ((tries > 0 && target && target.activated) || ++tries > 25) { stop(); return; }
+            Quickshell.execDetached(["hyprctl", "dispatch", `function() hl.dispatch(hl.dsp.focus({ window = "address:${root.windowTarget}" })) end`]);
+        }
     }
 
     function capitalised(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; }

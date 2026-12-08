@@ -2,6 +2,7 @@
 (recently-used.xbel) is XML, so GLib writes "Tom's & Jerry #1.txt" as
 Tom&#39;s%20%26%20Jerry%20%231.txt and the launcher showed the escapes, or (a broken % in another entry)
 none of them at all."""
+import json
 import os
 
 from live import LiveCase
@@ -40,11 +41,12 @@ class OpenWindowResult(LiveCase):
     activate itself, which Hyprland ignores (and it won't move focus while the launcher holds
     the keyboard), so nothing happened."""
 
-    def test_enter_on_a_window_goes_to_it(self):
+    def test_enter_on_a_window_goes_to_it(self, title="slate-find-me"):
         self.keep_setting("launcherWindows")
         self.config("launcherWindows", "true")
-        title = "slate-find-me"
         self.s.hyprctl("dispatch", 'function() hl.exec_cmd("foot --title %s sleep 60", { workspace = "2 silent" }) end' % title)
+        # (and gone before the next test: one still closing came first in its results)
+        self.addCleanup(lambda: self.wait(lambda st: not any(w["title"] == title for w in st["windows"]), "the window closed", timeout=10))
         self.addCleanup(lambda: self.s.hyprctl("dispatch", "function() for _, w in ipairs(hl.get_windows()) do if w.title == '%s' then hl.dispatch(hl.dsp.window.close({ window = 'address:' .. w.address })) end end end" % title))
         self.wait(lambda st: any(w["title"] == title and w["workspace"] == 2 for w in st["windows"]), "the window on workspace 2", timeout=15)
         self.s.hyprctl("dispatch", "function() hl.dispatch(hl.dsp.focus({ workspace = 1 })) end")
@@ -54,3 +56,13 @@ class OpenWindowResult(LiveCase):
         self.s.settle(0.4)
         self.press("-k", "Return")
         self.wait(lambda st: self.s.hyprctl("activewindow", json_out=True).get("title") == title, "the window focused", timeout=8)
+        # (and it stops asking once it has it: asking on for a second and a half would pull the
+        # focus back from a window chosen straight after)
+        for _ in range(20):
+            asking = json.loads(self.ipc("test", "launcherFocusAsking"))
+            if not asking["running"]:
+                break
+            self.s.settle(0.1)
+        self.assertFalse(asking["running"], "still asking for the window after it had the focus")
+        self.assertLess(asking["tries"], 20, asking)
+

@@ -514,6 +514,7 @@ ShellRoot {
         function novaSizeReset(): void { nova.sizeAsItComes(); }
         // Scroll the launcher's list steadily from where it is to the bottom, over ms
         function launcherScroll(ms: int): void { appLauncher.testScroll(ms); }
+        function launcherFocusAsking(): string { return JSON.stringify(appLauncher.testFocusAsking); }
         function dockDrop(): void { win.testDrop(); }
         function dockDividerDrag(px: real): void { win.testDividerDrag(px); }
         function dockDividerDrop(): void { win.testDividerDrop(); }
