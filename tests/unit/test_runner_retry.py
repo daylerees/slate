@@ -63,6 +63,11 @@ class Retry(Case):
         self.assertRegex(log[0], r"^\d{4}-\d\d-\d\d\tlatest\tlive/lists › its_password: timed out$")
         self.assertEqual(self.failed_txt(), "", "nothing left to run with --failed")
 
+    def test_the_log_keeps_the_reason_not_the_state(self):
+        self.retry('FAIL live/lists › its_password: timed out waiting for Enter; state was: {"screens": ' + "x" * 5000 + "}\n"
+                   "FAIL 1/900\n", passes="its_password")
+        self.assertTrue(self.flaked()[0].endswith("live/lists › its_password: timed out waiting for Enter"), self.flaked())
+
     def test_one_failing_again_fails_the_run(self):
         code, out = self.retry("FAIL live/lists › its_password: timed out\n"
                                "FAIL live/dock › its_label: too wide\nFAIL 2/900\n", passes="its_password")

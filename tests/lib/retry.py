@@ -81,7 +81,9 @@ def main(argv=None):
         os.makedirs(os.path.dirname(os.path.abspath(a.flakes)), exist_ok=True)
         with open(a.flakes, "a", encoding="utf-8") as f:
             for line in flakes:
-                f.write(f"{datetime.date.today().isoformat()}\t{a.deps}\t{line[len('FAIL '):]}\n")
+                # (its reason only: a wait's failure goes on with the whole state, several KB)
+                said = line[len("FAIL "):].split("; state was:")[0][:300]
+                f.write(f"{datetime.date.today().isoformat()}\t{a.deps}\t{said}\n")
     if not again:
         open(failed_txt, "w").close()
         print(f"PASS after running again: {len(flakes)} failed once and passed on their own ({a.flakes})")
