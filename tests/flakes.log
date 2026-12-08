@@ -6,3 +6,5 @@
 2026-12-07	latest	live/launcher_files › enter_on_a_window_goes_to_it: timed out waiting for the window focused
 2026-12-08	pinned	live/lists › password_survives_another_networks_signal: timed out waiting for typing to reach the password field
 2026-12-08	pinned	live/lock › wrong_password_stays_locked_and_the_right_one_unlocks: "That password didn't match" != "That password didn't match · 2 tries left"
+2026-12-08	pinned	live/panel_opening › opening_waits_on_frames_not_timers: panels that waited for a fallback timer (with each step's ms)
+2026-12-08	pinned	live/network_login › a_password_typed_hidden: timed out waiting for Enter to connect
