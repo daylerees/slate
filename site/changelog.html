@@ -50,6 +50,47 @@
 </section>
 
 <!-- New releases go here, newest first. -->
+<section id="v0.41.0" class="fp-section cl-release">
+  <h2><i class="ti">&#xEB34;</i> v0.41.0 <time datetime="2026-12-08">8 December 2026</time></h2>
+  <div class="cl-grid">
+    <article>
+      <h3>Features</h3>
+      <ul>
+        <li><strong>Glass by its sliders.</strong> There's no Glass switch any more: how see-through Slate is, how much it blurs and how glossy it is are all sliders in Settings → Appearance, in three groups:
+          <ul>
+            <li><strong>Windows:</strong> Opacity, Blur strength and Gloss. Opacity at 100% is flat and solid.</li>
+            <li><strong>Menu bar:</strong> its own opacity, blur and gloss, with its panels and contents.</li>
+            <li><strong>Dock:</strong> the same for the dock.</li>
+          </ul>
+          Each part keeps its own opacity, so you can have a flat desktop with a see-through, blurred menu bar. Your look carries over as it was: with Glass off everything stays solid, and with it on your sliders are kept. The Glass tile in the control center and the menu bar's menu still turn the windows' glass off and back on. The Liquid Glass preset now sets windows at 50%.</li>
+        <li><strong>A floating menu bar.</strong> Settings → Menu Bar → Style → Floating lifts the bar in from the screen's edges with rounded corners all round, and its panels slide out from under it.</li>
+        <li><strong>A floating dock.</strong> Settings → Dock → Style → Floating lifts the dock a little off its edge, rounded all round.</li>
+        <li><strong>Reserve space for the dock.</strong> Settings → Dock → Reserve space keeps windows clear of the dock rather than going under it, as they do with the menu bar (with Auto-hide off).</li>
+        <li><strong>A clock and the weather on the dock.</strong> Settings → Dock → Clock and weather adds the time and the current weather after the Apps button.</li>
+        <li><strong>Shadow on hover.</strong> Settings → Appearance → Menu bar → Shadow on hover shows a shadow under the bar while you point at it.</li>
+        <li><strong>The shadows preview over your wallpaper.</strong> Settings → Appearance → Shadows shows its samples on your wallpaper, with Wallpaper, Dark and Light in its corner to compare.</li>
+        <li><strong>Roomier windows to start with.</strong> Window spacing is 8 px, and a window alone on its workspace now has 8 px of space around it, keeping its rounded corners. If you never changed these, you'll see the new spacing; you can change both in Settings → Windows at any time.</li>
+      </ul>
+    </article>
+    <article>
+      <h3>Fixes</h3>
+      <ul>
+        <li>The dock's labels, like the name of what's playing, stop at the same width as the menu bar's and end in "…", rather than running across the screen.</li>
+        <li>On a fresh start, before anything had been copied, Settings → General said the clipboard history was empty and kept Clear grayed out until Slate restarted. It now follows the history from the first thing you copy.</li>
+      </ul>
+    </article>
+    <article>
+      <h3>Other</h3>
+      <ul>
+        <li>Slate's login screen gets a small update for the new glass settings. Slate offers it as usual, asking for your password.</li>
+        <li>Tested against Arch's newest packages on 7 December, in the weekly check: nothing changes for you. Four tests failed there now and then on the slower test machine and passed every time when run again on those same packages; they're being looked into.</li>
+        <li>Steadier tests: the settings tests that failed now and then depending on what ran before them now check the right thing whatever runs first.</li>
+        <li>Tested in a full run of the test suite: two tests failed once in it (the Wi-Fi password field and the lock screen's tries left) and passed every time when run again on their own, four times each.</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
 <section id="v0.40.0" class="fp-section cl-release">
   <h2><i class="ti">&#xEB34;</i> v0.40.0 <time datetime="2026-12-06">6 December 2026</time></h2>
   <div class="cl-grid">
