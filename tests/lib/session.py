@@ -280,7 +280,8 @@ class Session:
         return all(p.poll() is None for p in self.procs[:1]) and bool(self.slate_pid())
 
     def slate_pid(self):
-        r = subprocess.run(["pgrep", "-f", f"qs .*-p {self.slate_dir}"], capture_output=True, text=True)
+        # (Slate itself, not an app of its own beside it: qs -p <slate>/notes)
+        r = subprocess.run(["pgrep", "-f", f"qs .*-p {self.slate_dir}( |$)"], capture_output=True, text=True)
         return r.stdout.split()[0] if r.stdout.split() else None
 
     def run(self, cmd, timeout=20, check=False):

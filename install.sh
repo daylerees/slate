@@ -109,10 +109,14 @@ code_is_yours() { [ -d "$CODE" ] && [ ! -L "$CODE" ] && [ -w "$CODE" ] && [ "$(s
 for_everyone() {
     sudo mkdir -p "$SYS/bin" "$SYS/share/applications" "$SYS/share/icons" "$SYS/share/fonts/slate"
     sudo ln -sfn "$CODE/bin/slate" "$SYS/bin/slate"
-    sed "s|@SLATE@|$CODE/bin/slate|" "$CODE/data/slate-settings.desktop" | sudo tee "$SYS/share/applications/slate-settings.desktop" >/dev/null
-    local s f
-    for s in 512 256 128 64 48 32 16; do
-        sudo install -D -m 644 "$CODE/assets/icon/settings-$s.png" "$SYS/share/icons/hicolor/${s}x${s}/apps/slate-settings.png"
+    local s f a
+    # (Settings, and Notes: an app of Slate's own that runs on its own)
+    for a in settings notes; do
+        [ -f "$CODE/data/slate-$a.desktop" ] || continue
+        sed "s|@SLATE@|$CODE/bin/slate|" "$CODE/data/slate-$a.desktop" | sudo tee "$SYS/share/applications/slate-$a.desktop" >/dev/null
+        for s in 512 256 128 64 48 32 16; do
+            sudo install -D -m 644 "$CODE/assets/icon/$a-$s.png" "$SYS/share/icons/hicolor/${s}x${s}/apps/slate-$a.png"
+        done
     done
     sudo ln -sfn "$CODE/cursors/Slate-Cursors" "$SYS/share/icons/Slate-Cursors"
     for f in "$CODE"/fonts/Geist*-Variable.ttf; do [ ! -f "$f" ] || sudo ln -sfn "$f" "$SYS/share/fonts/slate/"; done
@@ -123,8 +127,8 @@ for_everyone() {
 
 # not_for_everyone: for_everyone's, taken away (with the copy for everyone, by --uninstall)
 not_for_everyone() {
-    sudo rm -f "$SYS/bin/slate" "$SYS/share/applications/slate-settings.desktop" "$SYS/share/icons/Slate-Cursors" \
-        "$SYS"/share/icons/hicolor/*/apps/slate-settings.png
+    sudo rm -f "$SYS/bin/slate" "$SYS/share/applications/slate-settings.desktop" "$SYS/share/applications/slate-notes.desktop" \
+        "$SYS/share/icons/Slate-Cursors" "$SYS"/share/icons/hicolor/*/apps/slate-settings.png "$SYS"/share/icons/hicolor/*/apps/slate-notes.png
     sudo rm -rf "$SYS/share/fonts/slate"
 }
 
@@ -167,7 +171,8 @@ if [ "$UNINSTALL" -eq 1 ]; then
     have qs && qs kill -p "$SLATE" >/dev/null 2>&1 || true
     [ -L "$BIN_LINK" ] && rm "$BIN_LINK" && ok "Removed the slate command"
     data="${XDG_DATA_HOME:-$HOME/.local/share}"
-    rm -f "$data/applications/slate-settings.desktop" "$data"/icons/hicolor/*/apps/slate-settings.png
+    rm -f "$data/applications/slate-settings.desktop" "$data"/icons/hicolor/*/apps/slate-settings.png \
+        "$data/applications/slate-notes.desktop" "$data"/icons/hicolor/*/apps/slate-notes.png
     [ -L "$data/icons/Slate-Cursors" ] && rm "$data/icons/Slate-Cursors" && ok "Removed Slate Cursors"
     # The pointer and the code font in other apps: put back as they were, so they aren't left
     # pointing at things Slate was providing
@@ -687,15 +692,19 @@ SLATE=$(code_in_use)          # where your Slate runs from now
 sh "$SLATE/scripts/user-files.sh" "$DEST" >/dev/null && ok "Your own tweaks go in $DEST/hypr and $DEST/user (instructions inside)"
 mkdir -p "$(dirname "$BIN_LINK")"
 ln -sfn "$SLATE/bin/slate" "$BIN_LINK"; ok "The slate command: $BIN_LINK"
-# Slate Settings' window icon: a (hidden) desktop entry plus the icon in the user's icon theme
+# Slate Settings' and Notes' window icons: a (hidden) desktop entry each plus the icon in the
+# user's icon theme
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 mkdir -p "$data/applications"
-sed "s|@SLATE@|$SLATE/bin/slate|" "$SLATE/data/slate-settings.desktop" > "$data/applications/slate-settings.desktop"
-for s in 512 256 128 64 48 32 16; do
-    install -D -m 644 "$SLATE/assets/icon/settings-$s.png" "$data/icons/hicolor/${s}x${s}/apps/slate-settings.png"
+for a in settings notes; do
+    [ -f "$SLATE/data/slate-$a.desktop" ] || continue
+    sed "s|@SLATE@|$SLATE/bin/slate|" "$SLATE/data/slate-$a.desktop" > "$data/applications/slate-$a.desktop"
+    for s in 512 256 128 64 48 32 16; do
+        install -D -m 644 "$SLATE/assets/icon/$a-$s.png" "$data/icons/hicolor/${s}x${s}/apps/slate-$a.png"
+    done
 done
 have gtk-update-icon-cache && gtk-update-icon-cache -q -t "$data/icons/hicolor" 2>/dev/null || true
-ok "Settings icon and desktop entry"
+ok "Settings and Notes icons and desktop entries"
 # Slate Cursors (the session's mouse cursor): linked where Hyprland and apps look for themes
 mkdir -p "$data/icons"
 ln -sfn "$SLATE/cursors/Slate-Cursors" "$data/icons/Slate-Cursors"; ok "Slate Cursors"

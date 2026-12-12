@@ -1107,3 +1107,13 @@ for _kind, (_cmd, _title) in _PORTAL_DIALOGS.items():
             # where earlier tests had left the pointer: in a full run it was gone, alone it showed)
             "mask": [(284, 184, 1040, 640)] if _kind == "chooser" else [],
             "undo": [_PORTAL_GONE, (lambda t: lambda st: not _portal_window(st, t))(_title)]}
+# Notes (notes/shell.qml), an app of its own: its window as it first opens, empty, in the
+# theme Slate keeps for it (Config.appTheme). Started as the launcher starts it
+_NOTES_UNDO = [("!sh", "-c", 'qs -p "$SLATE_DIR/notes" ipc call notes close')]
+def _notes_open(st):
+    return any(w["cls"] == "slate-notes" and w["title"] == "Notes" for w in st["windows"])
+SCENES["notes-empty"] = {
+    "do": [("!sh", "-c", '"$SLATE_DIR/bin/slate" notes')],
+    "wait": _notes_open, "settle": 1.2, "undo": _NOTES_UNDO + [lambda st: not _notes_open(st)],
+}
+SCENES["notes-empty-light"] = dict(SCENES["notes-empty"], settings={"themeMode": "light", "lightMode": "true"}, settle=2)

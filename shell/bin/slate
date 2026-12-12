@@ -10,6 +10,7 @@
 #   slate log              follow Slate's log
 #   slate logs             save recent logs and system details to a file, for bug reports
 #   slate dir              print where Slate is installed
+#   slate notes            open Notes, Slate's notes and todo lists (or bring it forward when it's open)
 #   slate mcp              Slate's MCP server, for an agent to start (slate mcp --help: adding it to one)
 #   slate build-hyprbars   build Hyprbars, the optional title-bar plugin (again after Hyprland updates)
 # Slate's folder is the one this script lives in (bin/..), or $SLATE_DIR.
@@ -296,8 +297,22 @@ cover_down() {
     qs -p "$SLATE_DIR/reloading" ipc call cover done >/dev/null 2>&1
 }
 
+# Notes (notes/shell.qml): an app of its own, so it runs on its own, outside Slate (a restart of
+# Slate leaves it open). Open already: brought forward instead (qs ipc says "No running
+# instances" when it isn't, so its answer is checked, not only its exit status). At Slate's
+# Interface size, as everything Slate draws
+notes() {
+    [ -f "$SLATE_DIR/notes/shell.qml" ] || { echo "slate: Notes isn't installed with this Slate" >&2; exit 1; }
+    out=$(qs -p "$SLATE_DIR/notes" ipc call notes raise 2>&1) && [ -z "$out" ] && return 0
+    nscale=$(ui_scale)
+    if [ -n "$nscale" ]; then QT_SCALE_FACTOR="$nscale" setsid qs -n -p "$SLATE_DIR/notes" >/dev/null 2>&1 </dev/null &
+    else env -u QT_SCALE_FACTOR setsid qs -n -p "$SLATE_DIR/notes" >/dev/null 2>&1 </dev/null &
+    fi
+}
+
 case "${1:-start}" in
     start) start ;;
+    notes) notes ;;
     # Reload in place when running (no shutdown); start it otherwise
     restart)
         full=; cover=1
@@ -323,6 +338,6 @@ case "${1:-start}" in
     dir) echo "$SLATE_DIR" ;;
     mcp) shift; exec python3 "$SLATE_DIR/scripts/slate-mcp.py" "$@" ;;
     build-hyprbars) shift; exec "$SLATE_DIR/bin/slate-build-hyprbars" "$@" ;;
-    -h|--help|help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
+    -h|--help|help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
     *) echo "slate: unknown command '$1' (see slate --help)" >&2; exit 1 ;;
 esac

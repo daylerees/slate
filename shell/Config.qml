@@ -1686,7 +1686,8 @@ Singleton {
         "software-Game": "#e396c4", "software-Graphics": "#e3c496", "software-AudioVideo": "#a696e3",
         "software-Office": "#a6e396", "software-Network": "#96b5e3", "software-Development": "#d4e396",
         "software-Education": "#e39696", "software-Science": "#96e3e3", "software-Utility": "#96e3b5",
-        "software-System": "#d496e3"
+        "software-System": "#d496e3",
+        notes: "#f0d890"                    // Notes (notes/shell.qml), Slate's app of its own
     })
     function pageColour(id) { return colourful && pagePastels[id] ? tint(pagePastels[id]) : accent; }
     // ---- The control centre's quick switches (Settings → Control Centre) --------------------
@@ -2570,6 +2571,28 @@ Singleton {
     // (not while the wallpaper switcher is showing one: once it closes)
     onWallpaperSwitchingChanged: { if (!wallpaperSwitching) coverLater.restart(); if (!wallpaperSwitching && hyprPushHeld) hyprPush.restart(); }   // (the held-back push, hyprPush)
     Timer { id: coverLater; interval: 800; running: true; onTriggered: if (!root.isLoginScreen && !root.wallpaperSwitching && coverFile.text() !== root.coverColours) coverFile.setText(root.coverColours); }
+    // The look Slate's apps that run on their own (Notes: notes/shell.qml) draw with, kept in a
+    // file they watch, so they follow the theme as it changes without a Config of their own: the
+    // palette's colors and Slate's worked-out ones (the accent, hover, glass fills), the font,
+    // rounded corners, animations, text size and sound volumes. Written a moment after any of it
+    // changes. Not on the login screen
+    readonly property string appTheme: JSON.stringify({
+        light: !!s.lightMode, glass: glass, rounded: !!s.roundedElements, animScale: animScale,
+        textScale: textScale, font: s.fontFamily || "", colourful: colourful,
+        colors: {
+            window: "" + surface(palette.base), base: "" + palette.base, well: "" + palette.panel,
+            card: "" + raised(palette.capsule), control: "" + raised(palette.control),
+            controlHover: "" + palette.edge, popup: "" + palette.card, divider: "" + palette.divider,
+            ring: "" + palette.ring, text: "" + palette.text, dim: "" + palette.dim, faint: "" + palette.faint,
+            accent: "" + accent, accentLit: "" + accentLit, accentText: "" + palette.accentText,
+            hover: "" + hover, hoverDanger: "" + hoverDanger, danger: "" + palette.danger,
+            shadow: "" + shadowColour, notes: "" + pageColour("notes")
+        },
+        sounds: { click: soundVolume("click") / 100, attention: soundVolume("attention") / 100 }
+    }) + "\n"
+    onAppThemeChanged: appThemeLater.restart()
+    Timer { id: appThemeLater; interval: 300; running: true; onTriggered: if (!root.isLoginScreen && appThemeFile.text() !== root.appTheme) appThemeFile.setText(root.appTheme); }
+    FileView { id: appThemeFile; path: root.cacheHome + "/slate/app-theme.json"; blockLoading: true; printErrors: false }
     FileView {
         id: coverFile
         path: root.cacheHome + "/slate/cover.json"

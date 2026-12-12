@@ -460,6 +460,15 @@ PreviewHold.qml               singleton: every live preview holds still for a mo
                               closes, and a closing window is never captured again (see Workarounds below)
 reloading/              the "Reloading Slate" cover `slate restart` shows: a small Quickshell
                         setup of its own, so it outlives the Slate it covers for
+notes/                  Notes, Slate's notes and todo lists: an app of its own (app id slate-notes),
+                        started by `slate notes` as a Quickshell setup of its own, beside Slate
+                        rather than inside it, so a restart of Slate leaves it open
+  notes/shell.qml       the window and its `notes` IPC target (raise, close, state)
+  notes/NotesWindow.qml the window: sidebar and content pane, in Settings' layout
+  notes/Theme.qml       singleton: Slate's look for Notes, read from ~/.cache/slate/app-theme.json
+                        (Config.appTheme) and watched, with Config's names (corner, ms, hover…)
+  notes/HoverFill.qml, notes/FocusRing.qml, notes/ClickTap.qml, notes/IconButton.qml
+                        Slate's own of the same names, drawing with Theme rather than Config
 greeter/                the login screen (see LOCK-AND-LOGIN.md); greeter/files lists
                         everything it's installed with, greeter/emergency/ is its fallback
 ```
@@ -554,6 +563,11 @@ opening any of them closes bar panels (wired in `shell.qml`).
   `shell.qml`), matched by `data/slate-settings.desktop` (hidden) and the icon
   `assets/icon/settings-*.png` (rendered by `tools/render-settings-icon.py`), which the
   installer puts in `~/.local/share/applications` and the hicolor icon theme.
+  Notes (`notes/`) is an app of Slate's that runs on its own, with an app id of its own,
+  `slate-notes` (`data/slate-notes.desktop`, `assets/icon/notes-*.png`, rendered by the same
+  tool with `--notes`), installed the same way. It can't load Config (which starts processes
+  and changes Hyprland's settings as it loads), so Config writes the look it needs to
+  `~/.cache/slate/app-theme.json` (`Config.appTheme`) and `notes/Theme.qml` watches it.
   Nova's window has the same app id and the title "Nova": `Config.isNova()` (and `slateIsNova`
   in windowrules.lua, `is_nova` in scripts/spaces.py) tells it apart, so it's kept out of the
   switcher, the overview, the dock, the bar's title and workspace counts.

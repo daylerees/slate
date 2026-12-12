@@ -268,7 +268,7 @@ PanelWindow {
         const seen = new Set();
         return DesktopEntries.applications.values
             .filter(a => !a.noDisplay && a.name && !seen.has(a.id) && seen.add(a.id))
-            .concat([slateSettingsApp, slateSoftwareApp])
+            .concat([slateSettingsApp, slateSoftwareApp, slateNotesApp])
             .sort((a, b) => a.name.localeCompare(b.name));
     }
     // Lock / suspend / log out / restart / shut down: found by searching, ranked with apps
@@ -292,6 +292,13 @@ PanelWindow {
         setting: true, app: true, software: true, id: "slate-software", name: "Software", page: "updates",
         genericName: "Software", comment: "Install, remove and update apps, and update the system",
         keywords: ["software", "store", "app store", "install", "flatpak", "flathub", "updates", "apps", "slate"]
+    })
+
+    // Notes (notes/shell.qml), the same way: an app of its own that runs on its own
+    readonly property var slateNotesApp: ({
+        setting: true, app: true, notes: true, id: "slate-notes", name: "Notes", page: "",
+        genericName: "Notes", comment: "Notes and todo lists, kept as files in your Notes folder",
+        keywords: ["notes", "note", "todo", "to do", "todos", "checklist", "list", "markdown", "notebook", "slate"]
     })
 
     function score(a, q) {
@@ -826,6 +833,7 @@ PanelWindow {
         if (entry.setting) {       // a Slate setting: open Settings on its page
             // Straight to the setting on its page (just the page for the Slate Settings app itself)
             if (entry.software) Config.slateCall("software", "open");
+            else if (entry.notes) Quickshell.execDetached([Config.slateCommand, "notes"]);
             else if (entry.app) Config.slateCall("settings", "page", entry.page);
             else Config.slateCall("settings", "find", entry.page, entry.name);
             closeLauncher();
@@ -1279,7 +1287,7 @@ PanelWindow {
                 Image {
                     visible: row.setting && !!row.modelData.app
                     anchors.fill: tile
-                    source: visible ? "file://" + Quickshell.shellPath(row.modelData.software ? "assets/icon/software-128.png" : "assets/icon/settings-128.png") : ""
+                    source: visible ? "file://" + Quickshell.shellPath(row.modelData.software ? "assets/icon/software-128.png" : row.modelData.notes ? "assets/icon/notes-128.png" : "assets/icon/settings-128.png") : ""
                     // Shrunk once to the size it's drawn at, rather than mipmapped: drawing it
                     // mipmapped held up a frame the first time it scrolled into view, at the
                     // bottom of the list (tests/live/test_launcher_scroll.py)

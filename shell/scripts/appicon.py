@@ -403,11 +403,13 @@ def colours(tile_dir, out):
     os.replace(tmp, out)
 
 
-# Slate's own windows (Settings, Nova): their icon is Slate's, in Slate's own folder, so it's
-# never looked for in the icon themes (where only the person who installed Slate had a copy)
+# Slate's own windows (Settings, Nova, Software, Notes): their icon is Slate's, in Slate's own
+# folder, so it's never looked for in the icon themes (where only the person who installed
+# Slate had a copy)
 _ICONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "icon")
 OWN_ICONS = {"slate-settings": os.path.join(_ICONS, "settings-512.png"),
-             "slate-software": os.path.join(_ICONS, "software-512.png")}
+             "slate-software": os.path.join(_ICONS, "software-512.png"),
+             "slate-notes": os.path.join(_ICONS, "notes-512.png")}
 
 
 def icon_for(cls):

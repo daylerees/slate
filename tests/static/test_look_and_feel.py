@@ -409,7 +409,10 @@ class TextSize(Case):
                 path = os.path.join(dirpath, name)
                 lines = open(path, encoding="utf-8").read().split("\n")
                 for i, line in enumerate(lines):
+                    # (Notes runs without Config: its Theme.textSize is the same, from the setting)
                     if "font.pixelSize:" not in line or "Config.text(" in line or line.strip().startswith("//"):
+                        continue
+                    if os.path.basename(dirpath) == "notes" and "Theme.textSize(" in line:
                         continue
                     ind = indent(line)
                     if "{" in line and line.rstrip().endswith("}"):

@@ -176,8 +176,8 @@ class Docs(Case):
 
 def shipped_files():
     """What docs/ARCHITECTURE.md's list has to name: [(the name to look for, the file)]. Slate's
-    own QML (and the script beside it) by file name, helpers as bin/<name> and scripts as
-    scripts/<name>, the way the list writes them."""
+    own QML (and the script beside it) by file name, helpers as bin/<name>, scripts as
+    scripts/<name> and Notes' files as notes/<name>, the way the list writes them."""
     out = []
     for f in sorted(os.listdir(slate.SHELL)):
         if f.endswith((".qml", ".js")):
@@ -187,7 +187,7 @@ def shipped_files():
         for f in sorted(os.listdir(os.path.join(slate.SHELL, folder))):
             if f.endswith(".qml"):
                 out.append((f, f"shell/{folder}/{f}"))
-    for folder in ("bin", "scripts", "panels"):
+    for folder in ("bin", "scripts", "panels", "notes"):
         for f in sorted(os.listdir(os.path.join(slate.SHELL, folder))):
             if os.path.isfile(os.path.join(slate.SHELL, folder, f)):
                 out.append((folder + "/" + f, f"shell/{folder}/{f}"))
@@ -230,7 +230,7 @@ class Architecture(Case):
         """And the other way: nothing the list names as a QML file, helper or script has gone."""
         doc = slate.read("docs", "ARCHITECTURE.md")
         have = {name for name, _ in shipped_files()}
-        named = set(re.findall(r"(?<![\w/.-])((?:bin|scripts|panels)/[\w.-]*\w)", doc))
+        named = set(re.findall(r"(?<![\w/.-])((?:bin|scripts|panels|notes)/[\w.-]*\w)", doc))
         named |= set(re.findall(r"(?<![\w/.-])([A-Z]\w+\.qml)\b", doc))
         for name in sorted(named - have - {"LoginWindow.qml"}):      # greeter/LoginWindow.qml: the login screen's own
             with self.subTest(name):

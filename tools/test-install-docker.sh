@@ -77,6 +77,7 @@ sudo "$L" restore && [ "$(sudo cat /etc/security/faillock.conf 2>/dev/null || ec
 useradd -m newbie
 echo "for someone new: slate dir = $(sudo -u newbie -H /usr/local/bin/slate dir 2>&1)"
 [ -f /usr/local/share/applications/slate-settings.desktop ] && echo "for someone new: Settings entry ok" || echo "for someone new: Settings entry MISSING"
+[ -f /usr/local/share/applications/slate-notes.desktop ] && echo "for someone new: Notes entry ok" || echo "for someone new: Notes entry MISSING"
 [ -f /usr/local/share/icons/Slate-Cursors/index.theme ] && echo "for someone new: cursors ok" || echo "for someone new: cursors MISSING"
 sudo -u newbie -H fc-list : family | grep -qi "^Geist" && echo "for someone new: Geist font ok" || echo "for someone new: Geist font MISSING"
 echo "--- QML modules Slate imports (no display here, so windows are not created) ---"

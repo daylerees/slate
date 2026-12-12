@@ -331,6 +331,16 @@ class AppIcon(Case):
         self.ok([sys.executable, SCRIPT, "--tile-all", out, str(PX)], env=self.h.env)
         self.assertEqual(Image.open(os.path.join(out, "slate-settings.png")).size, (PX, PX))
 
+    def test_slates_own_apps_have_their_own_icons(self):
+        """Software's and Notes' icons are Slate's own files too, each found without a desktop
+        entry: Notes, an app of its own with its own app id, once showed in the dock as a blank tile."""
+        out = os.path.join(self.h.cache, "slate", "tiles")
+        for app in ("slate-software", "slate-notes"):
+            with self.subTest(app):
+                self.ok([sys.executable, SCRIPT, "--tile", app, os.path.join(out, app + ".png"), str(PX)], env=self.h.env)
+                self.assertFalse(os.path.exists(os.path.join(out, app + ".png.placeholder")), "drawn as a placeholder")
+                self.assertEqual(Image.open(os.path.join(out, app + ".png")).size, (PX, PX))
+
     def test_an_icon_that_arrives_later_is_drawn_then(self):
         """An app whose icon wasn't there when its tile was first drawn (Slate Settings' icon,
         put in /usr/local by the installer after someone new first logged in): the placeholder

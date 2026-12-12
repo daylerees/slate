@@ -230,6 +230,8 @@ hl.layer_rule({ name = "slate-titlebar-blur", match = { namespace = "^slate-titl
 alwaysFloats({ match = { class = "^(slate-settings)$", title = "^(Settings)$" }, float = true, center = true, pin = true })
 -- Software, Slate's: floats in the middle too, at its own size, but stays on its workspace (an app)
 alwaysFloats({ match = { class = "^(slate-settings)$", title = "^(Software)$" }, float = true, center = true })
+-- Notes, Slate's app of its own (notes/shell.qml, its own app id): the same as Software
+alwaysFloats({ match = { class = "^(slate-notes)$" }, float = true, center = true })
 -- One of Slate's own windows, by its title ("Settings", "Software"), as a window to hand a
 -- dispatcher ("address:…"), or nil: a title alone would also find another app's "Settings"
 function slateWindowAddress(title)

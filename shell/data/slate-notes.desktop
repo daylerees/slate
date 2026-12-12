@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+Comment=Notes and todo lists, kept as files in your Notes folder
+Icon=slate-notes
+Exec=@SLATE@ notes
+Categories=Office;Utility;
+Keywords=notes;todo;checklist;markdown;slate;
+StartupWMClass=slate-notes
+# The launcher has its own entry for Notes; this one gives the window its name and icon
+NoDisplay=true
