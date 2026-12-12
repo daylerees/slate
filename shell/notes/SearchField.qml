@@ -12,7 +12,7 @@ Rectangle {
     color: Theme.faint
     border.width: input.activeFocus ? 1 : 0; border.color: Theme.accent
     HoverHandler { cursorShape: Qt.IBeamCursor }
-    TapHandler { onTapped: input.forceActiveFocus() }
+    TapHandler { onTapped: input.forceActiveFocus(); property bool keyboardExempt: true }     // (the words take Tab themselves)
     Text {
         id: glass
         anchors { left: parent.left; leftMargin: 11; verticalCenter: parent.verticalCenter }
@@ -47,6 +47,7 @@ Rectangle {
         Accessible.role: Accessible.Button
         Accessible.name: "Clear"
         HoverHandler { id: clearHover }
-        ClickTap { onTapped: { input.text = ""; input.forceActiveFocus(); } }
+        // (by keyboard: Escape clears the words)
+        ClickTap { onTapped: { input.text = ""; input.forceActiveFocus(); } property bool keyboardExempt: true }
     }
 }

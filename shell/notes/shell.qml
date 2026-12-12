@@ -27,6 +27,7 @@ ShellRoot {
             const st = notesWindow.store;
             return JSON.stringify({ shown: notesWindow.visible, width: notesWindow.width, height: notesWindow.height,
                                     accent: "" + Theme.accent, window: "" + Theme.window, rounded: Theme.corner(10) > 0,
+                                    textScale: Theme.textScale, animScale: Theme.animScale, glass: Theme.glass, text: "" + Theme.text,
                                     sounds: Theme.testSounds,
                                     root: st.root, ready: st.ready, watching: st.watching, items: st.items.map(i => i.path), rows: st.rows.map(i => i.path),
                                     current: st.current, selected: st.selected, draft: st.draft, dirty: st.dirty, saving: st.saving,
@@ -34,7 +35,8 @@ ShellRoot {
                                     hideDone: !!st.hideDone[st.current], counts: st.items.filter(i => i.list).map(i => i.path + ":" + i.left), blocks: notesWindow.readerBlocks, message: st.message, found: st.found.map(i => i.path),
                                     renaming: notesWindow.renaming, asking: notesWindow.asking ? notesWindow.asking.title : "",
                                     choosingFolder: notesWindow.choosingFolder, menu: notesWindow.menuShown,
-                                    focus: notesWindow.focusName(), active: notesWindow.hasKeyboard });
+                                    focus: notesWindow.focusName(), active: notesWindow.hasKeyboard,
+                                    unreachable: notesWindow.unreachable() });
         }
         // (the tests: what a person would do, without the pointer)
         function open(path: string): void { notesWindow.store.open(path); }
@@ -43,5 +45,9 @@ ShellRoot {
         function search(text: string): void { notesWindow.searchFor(text); }
         function useFolder(path: string): void { notesWindow.store.chooseFolder(path); }
         function tick(line: int): void { notesWindow.store.tick(line); }
+        // (the tests: the menu for a row, the folder browser, the question, as a person opens them)
+        function menu(path: string): void { notesWindow.menuFor(notesWindow.store.items.find(i => i.path === path) || null, 300, 200); }
+        function chooseFolder(): void { notesWindow.openFolderBrowser(); }
+        function ask(path: string): void { notesWindow.askToTrash(notesWindow.store.items.find(i => i.path === path) || null); }
     }
 }

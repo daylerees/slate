@@ -15,6 +15,7 @@ Flickable {
     signal ticked(int line)                  // a box clicked: the note's line it's on
     contentWidth: width
     contentHeight: col.implicitHeight + 24
+    FocusRing { round: 8 }          // (the note itself, while its keys scroll it)
     clip: true
     boundsBehavior: Flickable.StopAtBounds
 

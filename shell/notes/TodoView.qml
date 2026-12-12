@@ -162,6 +162,7 @@ Flickable {
                         font.family: Theme.iconFont; font.pixelSize: 14
                         MouseArea {
                             id: dragArea
+                            property bool keyboardExempt: true      // (a drag: Alt+Up and Alt+Down move it by keyboard)
                             anchors { fill: parent; margins: -4 }
                             cursorShape: Qt.SizeVerCursor
                             property real startY: 0
@@ -246,6 +247,7 @@ Flickable {
                             else if (e.key === Qt.Key_Up && k > 0) view.focusRow(items[k - 1], cursorPosition);
                             else if (e.key === Qt.Key_Down && k < items.length - 1) view.focusRow(items[k + 1], cursorPosition);
                             else if (e.key === Qt.Key_Down) addField.forceActiveFocus();
+                            else if (e.key === Qt.Key_Escape && view.host) view.host.toSidebar();
                             else if (e.modifiers & Qt.ControlModifier && view.host && view.host.shortcut(e)) {}
                             else return;
                             e.accepted = true;
@@ -296,6 +298,9 @@ Flickable {
                     if ((e.key === Qt.Key_Return || e.key === Qt.Key_Enter) && addField.text.trim() !== "") {
                         view.addAfter(-1, addField.text.trim(), true);   // (the keyboard stays here, for the next)
                         addField.text = "";
+                        e.accepted = true;
+                    } else if (e.key === Qt.Key_Escape && view.host) {
+                        view.host.toSidebar();
                         e.accepted = true;
                     } else if (e.key === Qt.Key_Up) {
                         const items = view.itemIndexes();

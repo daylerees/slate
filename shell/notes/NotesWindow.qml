@@ -51,9 +51,41 @@ FloatingWindow {
         return !f ? "" : f === editor ? "editor" : f === reader ? "reader" : f === todo.addInput ? "add" : tree.activeFocus ? "tree" : f === search.input ? "search" : String(f.Accessible.name || f.objectName || "");
     }
     function searchFor(t) { search.text = t; }
+    // (the tests: everything showing that takes a click but can't take the keyboard, a line each
+    // saying what it is and where, as Settings' and the panels' checks do. A click is a tap
+    // handler or a mouse area; it's reached when it, or something it's inside, is a stop for Tab.
+    // Right-click ones are the menu key's; a drag or a catcher that needs no keyboard says so
+    // (keyboardExempt))
+    function unreachable() {
+        const out = [];
+        const kind = o => {
+            const s = String(o);
+            return /^(ClickTap|QQuickTapHandler)/.test(s) ? "click" : /^(ClickArea|QQuickMouseArea)/.test(s) ? "area" : "";
+        };
+        const reached = it => {
+            for (let a = it; a; a = a.parent) if (a.activeFocusOnTab) return true;
+            return false;
+        };
+        const walk = it => {
+            for (const o of it.data || []) {
+                const k = kind(o);
+                if (k === "" || !o.enabled || o.keyboardExempt) continue;
+                if (k === "click" && o.acceptedButtons === Qt.RightButton) continue;
+                const owner = o.parent;
+                if (owner && owner.enabled && !reached(k === "area" ? o : owner)) {
+                    const p = owner.mapToItem(null, 0, 0);
+                    out.push((owner.Accessible.name || owner.text || String(owner).split("(")[0]) + " @" + Math.round(p.x) + "," + Math.round(p.y));
+                }
+            }
+            for (const c of it.children) if (c.visible) walk(c);
+        };
+        walk(body);
+        return out;
+    }
     // The window's shortcuts, wherever the keyboard is (the editor asks first: it keeps
     // Ctrl+letters for itself): Ctrl+W or Ctrl+Q closes, Ctrl+N a new note, Ctrl+Shift+N a new
-    // folder, Ctrl+T a new todo list, Ctrl+F the search, Ctrl+S saves now, Ctrl+E writes or reads. True when it was one
+    // folder, Ctrl+T a new todo list, Ctrl+F the search, Ctrl+S saves now, Ctrl+E writes or reads,
+    // Ctrl+L to the sidebar. True when it was one
     function shortcut(e) {
         if (!(e.modifiers & Qt.ControlModifier)) return false;
         if (e.key === Qt.Key_W || e.key === Qt.Key_Q) win.closeWindow();
@@ -63,15 +95,20 @@ FloatingWindow {
         else if (e.key === Qt.Key_F) search.input.forceActiveFocus();
         else if (e.key === Qt.Key_S) store.saveNow();
         else if (e.key === Qt.Key_E) win.switchView();
+        else if (e.key === Qt.Key_L) win.toSidebar();
         else return false;
         return true;
     }
+    // The keyboard to the sidebar's list (Ctrl+L, or Escape from the note): the editor keeps Tab
+    // for indenting, so this is the way out of it
+    function toSidebar() { tree.forceActiveFocus(); if (tree.at < 0) tree.choose(0); }
     // Writing ⇄ reading (Ctrl+E, or Write | Read by the note's title), for every note; the keyboard follows
     function switchView() {
         if (store.current === "" || store.currentIsList) return;
         store.setReading(!store.reading);
         Qt.callLater(() => { if (store.reading) reader.forceActiveFocus(); else editor.forceActiveFocus(); });
     }
+    function openFolderBrowser() { folderBrowser.dir = store.root; choosingFolder = true; }
     function newNote() { store.newNote(store.targetFolder()); }
     function newList() { store.newList(store.targetFolder()); }
     function newFolder() { store.newFolder(store.targetFolder()); }
@@ -141,7 +178,7 @@ FloatingWindow {
                         Text { text: "Notes and todo lists"; color: Theme.dim; font.family: Theme.font; font.pixelSize: Theme.textSize(12) }
                     }
                 }
-                MouseArea { anchors.fill: parent; onPressed: win.startSystemMove() }
+                MouseArea { anchors.fill: parent; onPressed: win.startSystemMove(); property bool keyboardExempt: true }   // (moving the window: a drag)
             }
 
             SearchField {
@@ -192,6 +229,7 @@ FloatingWindow {
                     if (store.items.some(x => x.path === it.path && x.kind === "folder")) store.toggle(it.path);
                     else { store.open(it.path); Qt.callLater(() => { if (store.currentIsList) todo.addInput.forceActiveFocus(); else editor.forceActiveFocus(); }); }
                 }
+                onActiveFocusChanged: if (activeFocus && at < 0 && count > 0) choose(0)
                 function itemOf(row) { return row ? store.items.find(x => x.path === row.path) || null : null; }
                 Keys.onPressed: e => {
                     const m = model, it = at >= 0 ? m[at] : null;
@@ -391,7 +429,7 @@ FloatingWindow {
                     id: changeBtn
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     label: "Change…"
-                    onClicked: { folderBrowser.dir = store.root; win.choosingFolder = true; }
+                    onClicked: win.openFolderBrowser()
                 }
             }
         }
@@ -402,7 +440,7 @@ FloatingWindow {
             anchors { top: parent.top; bottom: parent.bottom; left: sidebar.right; right: parent.right }
             color: Theme.well
             // The empty space moves the window, as a title bar would
-            MouseArea { anchors.fill: parent; onPressed: win.startSystemMove() }
+            MouseArea { anchors.fill: parent; onPressed: win.startSystemMove(); property bool keyboardExempt: true }   // (moving the window: a drag)
 
             // The note's title, and whether it's saved
             Item {
@@ -527,6 +565,8 @@ FloatingWindow {
                         else if (e.key === Qt.Key_I) { wrap("*"); e.accepted = true; }
                         else if (win.shortcut(e)) e.accepted = true;
                     }
+                    // (Tab indents here, as Markdown wants: Escape, or Ctrl+L, is the way out)
+                    Keys.onEscapePressed: win.toSidebar()
                     onTextChanged: if (!store.loading && text !== store.draft) store.edit(text)
                     Connections {
                         target: store
@@ -556,6 +596,7 @@ FloatingWindow {
                     else if (e.key === Qt.Key_Up) { contentY = Math.max(0, contentY - 40); e.accepted = true; }
                     else if (e.key === Qt.Key_PageDown || e.key === Qt.Key_Space) { contentY = Math.min(Math.max(0, contentHeight - height), contentY + height * 0.9); e.accepted = true; }
                     else if (e.key === Qt.Key_PageUp) { contentY = Math.max(0, contentY - height * 0.9); e.accepted = true; }
+                    else if (e.key === Qt.Key_Escape) { win.toSidebar(); e.accepted = true; }
                 }
             }
 
@@ -646,7 +687,7 @@ FloatingWindow {
             color: Qt.rgba(0, 0, 0, 0.35)
             z: 50
             property string dir: ""
-            MouseArea { anchors.fill: parent; onPressed: win.choosingFolder = false }
+            MouseArea { anchors.fill: parent; onPressed: win.choosingFolder = false; property bool keyboardExempt: true }   // (Escape, or Cancel)
             onVisibleChanged: if (visible) folderList.forceActiveFocus()
             Rectangle {
                 anchors.centerIn: parent
@@ -654,7 +695,7 @@ FloatingWindow {
                 radius: Theme.corner(14)
                 color: Theme.base
                 border.width: 1; border.color: Theme.ring
-                MouseArea { anchors.fill: parent }
+                MouseArea { anchors.fill: parent; property bool keyboardExempt: true }   // (a press inside stays inside)
                 Accessible.role: Accessible.Dialog
                 Accessible.name: "Where your notes are kept"
                 Column {
@@ -753,7 +794,7 @@ FloatingWindow {
             anchors.fill: parent
             color: Qt.rgba(0, 0, 0, 0.35)
             z: 60
-            MouseArea { anchors.fill: parent; onPressed: win.asking = null }
+            MouseArea { anchors.fill: parent; onPressed: win.asking = null; property bool keyboardExempt: true }   // (Escape, or Cancel)
             onVisibleChanged: if (visible) confirmBtn.forceActiveFocus()
             Rectangle {
                 anchors.centerIn: parent
@@ -762,7 +803,7 @@ FloatingWindow {
                 radius: Theme.corner(14)
                 color: Theme.base
                 border.width: 1; border.color: Theme.ring
-                MouseArea { anchors.fill: parent }
+                MouseArea { anchors.fill: parent; property bool keyboardExempt: true }   // (a press inside stays inside)
                 Accessible.role: Accessible.Dialog
                 Accessible.name: win.asking ? win.asking.title : ""
                 Column {

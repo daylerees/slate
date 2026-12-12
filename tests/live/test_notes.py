@@ -121,6 +121,24 @@ class Notes(NotesBase):
         self.config("accent", "#8fd0c8")
         self.wait(lambda _: (self.state() or {}).get("accent") not in (None, before["accent"]), "Notes' accent to follow Slate's")
 
+    def test_it_follows_the_accessibility_settings(self):
+        """Settings → Accessibility reaches Notes through the theme file: Text size, Reduce motion,
+        Reduce transparency and High contrast."""
+        for k in ("textScale", "reduceMotion", "reduceTransparency", "highContrast", "glassOpacity"):
+            self.keep_setting(k)
+        self.config("glassOpacity", "0.8")
+        self.open()
+        # (Slate writes the theme a moment after a setting changes: Notes may open just before)
+        self.wait(lambda _: (self.state() or {}).get("glass"), "glass on to start with")
+        before = self.state()
+        self.config("textScale", "1.3")
+        self.config("reduceMotion", "true")
+        self.config("reduceTransparency", "true")
+        self.wait(lambda _: (self.state() or {}).get("textScale") == 1.3 and self.state()["animScale"] == 0
+                  and not self.state()["glass"], "larger text, no motion and no see-through in Notes")
+        self.config("highContrast", "true")
+        self.wait(lambda _: (self.state() or {}).get("text") != before["text"], "Notes' words in high contrast")
+
     def test_closing_it_leaves_slate_running(self):
         self.open()
         pid = self.s.slate_pid()
@@ -439,3 +457,66 @@ class NotesLists(NotesFolder):
         self.notes_call("type", "- [ ] only boxes now\n")
         self.until(lambda st: "Draft.md:1" in st.get("counts", []), "the sidebar seeing a list")
         self.assertFalse(self.st()["list"], "the note turned into a checklist while it was being written")
+
+
+class NotesKeyboard(NotesFolder):
+    """Everything in Notes works by keyboard: anything that takes a click takes the keyboard too,
+    in every view (NotesWindow.unreachable, as Settings' and the panels' checks do), Tab walks the
+    window, and Escape or Ctrl+L leaves the editor (which keeps Tab for indenting)."""
+
+    def fill(self):
+        self.put("Work/Plan.md", "# Plan\n\nWords, and [a link](https://example.org).\n\n- [ ] a box\n")
+        self.put("Shopping.md", "- [ ] milk\n- [x] bread\n")
+        self.until(lambda st: {"Work", "Work/Plan.md", "Shopping.md"} <= set(st.get("items", [])), "the notes listed")
+
+    def test_everything_that_takes_a_click_takes_the_keyboard(self):
+        self.fill()
+        views = [
+            ("the sidebar, a note being written", lambda: self.notes_call("open", "Work/Plan.md"), lambda st: st.get("current") == "Work/Plan.md" and not st.get("reading")),
+            ("a note being read", lambda: self.keys("ctrl+e"), lambda st: st.get("reading") and st.get("blocks", 0) >= 3),
+            ("a todo list", lambda: self.notes_call("open", "Shopping.md"), lambda st: st.get("list") and len(st.get("todo", [])) == 2),
+            ("a row's menu", lambda: self.notes_call("menu", "Shopping.md"), lambda st: st.get("menu")),
+            ("the folder browser", lambda: (self.keys("Escape"), self.notes_call("chooseFolder")), lambda st: st.get("choosingFolder")),
+            ("a question", lambda: (self.keys("Escape"), self.notes_call("ask", "Shopping.md")), lambda st: st.get("asking")),
+        ]
+        problems = {}
+        for name, do, shown in views:
+            do()
+            st = self.until(shown, name)
+            if st.get("unreachable"):
+                problems[name] = st["unreachable"]
+        self.assertEqual(problems, {}, "things that take a click but not the keyboard")
+
+    def test_tab_walks_the_window(self):
+        self.fill()
+        self.notes_call("open", "Work/Plan.md")
+        self.until(lambda st: st.get("current") == "Work/Plan.md", "the note open")
+        self.keys("ctrl+f")
+        self.until(lambda st: st.get("focus") == "search", "the search with the keyboard")
+        seen = []
+        for _ in range(12):
+            self.keys("Tab")
+            f = self.st().get("focus")
+            seen.append(f)
+            if f == "editor":
+                break
+        self.assertEqual(seen[-1], "editor", f"Tab didn't reach the note: {seen}")
+        for stop in ("New note", "New list", "New folder", "tree", "Change…", "Write", "Read", "Close"):
+            self.assertIn(stop, seen, f"Tab passed {stop} by: {seen}")
+
+    def test_escape_and_ctrl_l_leave_the_note(self):
+        self.fill()
+        self.notes_call("select", "Work")
+        self.keys("ctrl+l")
+        self.until(lambda st: st.get("focus") == "tree", "Ctrl+L to the sidebar")
+        self.keys("Right", "Down", "Return")
+        self.until(lambda st: st.get("current") == "Work/Plan.md" and st.get("focus") == "editor", "the note open, by keyboard")
+        self.keys("Tab")
+        self.until(lambda st: st.get("focus") == "editor" and "\t" in st.get("draft", ""), "Tab indenting in the note, not leaving it")
+        self.keys("Escape")
+        self.until(lambda st: st.get("focus") == "tree" and st.get("selected") == "Work/Plan.md", "Escape out of the note, to its row")
+        self.notes_call("open", "Shopping.md")
+        self.keys("ctrl+l", "Return")
+        self.until(lambda st: st.get("list") and st.get("focus") == "add", "a list open, by keyboard")
+        self.keys("Escape")
+        self.until(lambda st: st.get("focus") == "tree", "Escape out of the list")

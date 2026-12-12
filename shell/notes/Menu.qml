@@ -49,7 +49,7 @@ Item {
     }
 
     // (a press anywhere else closes it, and goes no further)
-    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: menu.close() }
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: menu.close(); property bool keyboardExempt: true }   // (Escape closes it)
 
     Item {
         id: keys
@@ -89,7 +89,7 @@ Item {
         color: Theme.base
         border.width: 1; border.color: Theme.ring
         Accessible.role: Accessible.PopupMenu
-        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }     // (a press on its padding stays in it)
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; property bool keyboardExempt: true }     // (a press on its padding stays in it)
         Column {
             id: col
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
@@ -141,7 +141,8 @@ Item {
                             font.family: Theme.iconFont; font.pixelSize: 15
                         }
                         HoverHandler { id: rowHover; onHoveredChanged: if (hovered) c.pointed(row.index) }
-                        TapHandler { cursorShape: Qt.ArrowCursor; onTapped: c.chose(row.modelData, row.index) }
+                        // (by keyboard: Up, Down and Enter, from the menu's own keyboard)
+                        TapHandler { cursorShape: Qt.ArrowCursor; onTapped: c.chose(row.modelData, row.index); property bool keyboardExempt: true }
                     }
                 }
             }

@@ -304,6 +304,8 @@ cover_down() {
 notes() {
     [ -f "$SLATE_DIR/notes/shell.qml" ] || { echo "slate: Notes isn't installed with this Slate" >&2; exit 1; }
     out=$(qs -p "$SLATE_DIR/notes" ipc call notes raise 2>&1) && [ -z "$out" ] && return 0
+    # (Settings → Accessibility → Screen reader: readable from the start, as Slate is)
+    if [ "$(screen_reader)" = 1 ]; then export QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1; else unset QT_LINUX_ACCESSIBILITY_ALWAYS_ON; fi
     nscale=$(ui_scale)
     if [ -n "$nscale" ]; then QT_SCALE_FACTOR="$nscale" setsid qs -n -p "$SLATE_DIR/notes" >/dev/null 2>&1 </dev/null &
     else env -u QT_SCALE_FACTOR setsid qs -n -p "$SLATE_DIR/notes" >/dev/null 2>&1 </dev/null &
