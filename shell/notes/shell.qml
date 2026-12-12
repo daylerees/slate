@@ -30,7 +30,8 @@ ShellRoot {
                                     sounds: Theme.testSounds,
                                     root: st.root, ready: st.ready, watching: st.watching, items: st.items.map(i => i.path), rows: st.rows.map(i => i.path),
                                     current: st.current, selected: st.selected, draft: st.draft, dirty: st.dirty, saving: st.saving,
-                                    conflict: st.conflict, reading: st.reading, blocks: notesWindow.readerBlocks, message: st.message, found: st.found.map(i => i.path),
+                                    conflict: st.conflict, reading: st.reading, list: st.currentIsList, todo: notesWindow.todoItems, left: notesWindow.todoLeft,
+                                    hideDone: !!st.hideDone[st.current], counts: st.items.filter(i => i.list).map(i => i.path + ":" + i.left), blocks: notesWindow.readerBlocks, message: st.message, found: st.found.map(i => i.path),
                                     renaming: notesWindow.renaming, asking: notesWindow.asking ? notesWindow.asking.title : "",
                                     choosingFolder: notesWindow.choosingFolder, menu: notesWindow.menuShown,
                                     focus: notesWindow.focusName(), active: notesWindow.hasKeyboard });

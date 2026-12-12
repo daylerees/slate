@@ -8,15 +8,23 @@ on disk, so nothing outside that folder is ever read, written or removed.
     notes.py read <root> <note>             a note's text
     notes.py write <root> <note> [mtime]    save stdin as the note (atomically); with mtime, only if
                                             it hasn't changed since (exit 3 if it has)
-    notes.py new <root> <folder> note|folder <title>      a new note or folder; prints its path
+    notes.py new <root> <folder> note|list|folder <title> a new note, todo list or folder; prints its path
     notes.py rename <root> <path> <title>   prints the new path
     notes.py move <root> <path> <folder>    into another folder ("" is the top); prints the new path
     notes.py trash <root> <path>            to the Waste Basket (gio trash)
     notes.py search <root> <words>          notes whose title or text has them, as JSON
     notes.py watch <root>                   a line ("changed") whenever anything in it changes
+    notes.py todo < text                    the text as a todo list, as JSON: {"list": bool, "eol",
+                                            "lines": [{"item": true, "indent", "marker", "done", "text",
+                                            "raw"} | {"item": false, "raw"}]} (Notes writes it back
+                                            itself: a line it hasn't changed, as it was)
     notes.py tick <line> < text             the text with the box on that line (from 0) ticked or
                                             unticked ("- [ ] milk" ⇄ "- [x] milk"); any other line
                                             leaves it as it was
+
+A todo list is a note of checkboxes ("- [ ] milk", "- [x] bread"): at least one, and nothing else
+but headings and blank lines. `tree` says which notes are, with how many are left; `new … list`
+makes one (one empty item, so it is one from the start).
 
 Paths are relative to the root, with "/" between folders. A path that leaves the root (an
 absolute path, "..", a link) is refused. New folders are 0700 and new notes 0600, whatever the
@@ -121,10 +129,19 @@ def tree(root):
             walk(d.path, depth + 1)
         for n in notes:
             st = n.stat(follow_symlinks=False)
+            kind = {}
+            if st.st_size <= MAX_LIST_READ:
+                try:
+                    with open(n.path, encoding="utf-8", errors="replace", newline="") as f:
+                        t = todo(f.read())
+                    if t["list"]:
+                        kind = {"list": True, "left": sum(1 for l in t["lines"] if l["item"] and not l["done"])}
+                except OSError:
+                    pass
             # (the time as text: in nanoseconds it's too big for QML's numbers, which rounded it,
             # and every save then looked like a change made elsewhere)
             out.append({"path": rel_of(root, n.path), "name": n.name[: -len(EXT)], "kind": "note", "depth": depth,
-                        "mtime": str(st.st_mtime_ns), "size": st.st_size})
+                        "mtime": str(st.st_mtime_ns), "size": st.st_size, **kind})
 
     walk(root, 0)
     return out
@@ -169,13 +186,15 @@ def new(root, folder_rel, kind, title):
     if kind == "folder":
         path = free_name(folder, title, "")
         private_dir(path)
-    elif kind == "note":
+    elif kind in ("note", "list"):
         path = free_name(folder, title, EXT)
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         os.fchmod(fd, 0o600)
+        if kind == "list":
+            os.write(fd, NEW_LIST.encode())
         os.close(fd)
     else:
-        raise Refused("Notes can make a note or a folder.")
+        raise Refused("Notes can make a note, a todo list or a folder.")
     return {"path": rel_of(root, path)}
 
 
@@ -254,6 +273,32 @@ def search(root, words):
     return out
 
 
+# ---- Todo lists --------------------------------------------------------------------------------
+ITEM = re.compile(r"^([ \t]*)([-*+]|\d{1,9}[.)])[ \t]+\[([ xX])\](?:[ \t](.*))?$")
+LIST_HEADING = re.compile(r"^[ \t]{0,3}#{1,6}([ \t]|$)")
+NEW_LIST = "- [ ] \n"
+MAX_LIST_READ = 512 * 1024
+
+
+def todo(text):
+    """The note as a todo list: each line an item (its indent, marker, done, words) or kept as
+    it is; and whether it is a list (a box at least, and only headings and blank lines besides)."""
+    eol = "\r\n" if "\r\n" in text else "\n"
+    body = text[:-len(eol)] if text.endswith(eol) else text
+    lines, items, others = [], 0, 0
+    for raw in body.split(eol) if body else []:
+        m = ITEM.match(raw)
+        if m:
+            lines.append({"item": True, "indent": m.group(1), "marker": m.group(2), "done": m.group(3) != " ",
+                          "text": m.group(4) or "", "raw": raw})
+            items += 1
+        else:
+            lines.append({"item": False, "raw": raw})
+            if raw.strip() and not LIST_HEADING.match(raw):
+                others += 1
+    return {"list": items > 0 and others == 0, "eol": eol, "lines": lines}
+
+
 # ---- Ticking a box -----------------------------------------------------------------------------
 BOX = re.compile(r"^(\s*(?:[-*+]|\d{1,9}[.)])[ \t]+\[)([ xX])(\])")
 
@@ -327,10 +372,13 @@ def stdin_text():
 
 # ---- Running it -------------------------------------------------------------------------------
 def main(argv):
-    if len(argv) < 2:
+    if len(argv) < 2 and argv[:1] != ["todo"]:
         print(__doc__.strip(), file=sys.stderr)
         return 2
     cmd, args = argv[0], argv[1:]
+    if cmd == "todo":
+        print(json.dumps(todo(stdin_text()), ensure_ascii=False))
+        return 0
     if cmd == "tick":
         try:
             line = int(args[0])

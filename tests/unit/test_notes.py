@@ -272,3 +272,63 @@ class Tick(Case):
     def test_a_line_that_isnt_a_number(self):
         code, out = run([sys.executable, SCRIPT, "tick", "two"], input="- [ ] a")
         self.assertEqual(code, 1)
+
+
+class TodoLists(Case):
+    """notes.py todo: what a todo list is (a note of checkboxes: at least one, and only headings
+    and blank lines besides), each line as an item or kept as it is, with the line as typed so a
+    line Notes doesn't change is written back exactly; tree's list flag and count; new … list."""
+    scratch = True
+
+    def todo(self, text):
+        r = subprocess.run([sys.executable, SCRIPT, "todo"], input=text.encode(), capture_output=True, timeout=20)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def test_what_is_a_list(self):
+        for text, want in [("- [ ] milk\n", True), ("# Shopping\n\n- [ ] milk\n- [x] bread\n", True),
+                           ("## Today\n- [ ] a\n\n## Later\n* [X] b\n1. [ ] c\n", True), ("- [ ]\n", True),
+                           ("- [ ] milk\nand some words\n", False), ("- milk\n- bread\n", False), ("", False),
+                           ("# Only a heading\n", False), ("words - [ ] not at the start\n", False)]:
+            with self.subTest(text):
+                self.assertEqual(self.todo(text)["list"], want)
+
+    def test_items_and_other_lines(self):
+        t = self.todo("# Shopping\n\n- [ ] milk\n  - [x] oat\n1. [ ] bread\n- [ ]\n")
+        self.assertEqual(t["eol"], "\n")
+        self.assertEqual([(l["item"], l.get("indent"), l.get("marker"), l.get("done"), l.get("text"), l["raw"]) for l in t["lines"]], [
+            (False, None, None, None, None, "# Shopping"), (False, None, None, None, None, ""),
+            (True, "", "-", False, "milk", "- [ ] milk"), (True, "  ", "-", True, "oat", "  - [x] oat"),
+            (True, "", "1.", False, "bread", "1. [ ] bread"), (True, "", "-", False, "", "- [ ]")])
+
+    def test_lines_rejoin_as_they_were(self):
+        """Every line's raw, joined with its line ending, is the note again: what Notes writes when
+        nothing's changed (TodoView.serialize)."""
+        for text in ("# A\r\n\r\n- [ ] one\r\n- [x] two\r\n", "- [ ]  two spaces\n\t- [ ] tab\n", "- [ ] no ending"):
+            with self.subTest(text):
+                t = self.todo(text)
+                ends = text.endswith(t["eol"])
+                self.assertEqual(t["eol"].join(l["raw"] for l in t["lines"]) + (t["eol"] if ends else ""), text)
+
+    def test_tree_says_which_notes_are_lists_and_whats_left(self):
+        root = self.h("Notes")
+        run([sys.executable, SCRIPT, "ensure", root], env=self.h.env)
+        for name, text in (("Shopping.md", "- [ ] milk\n- [x] bread\n- [ ] eggs\n"), ("Done.md", "- [x] all\n"), ("Plain.md", "words\n")):
+            with open(os.path.join(root, name), "w") as f:
+                f.write(text)
+        code, out = run([sys.executable, SCRIPT, "tree", root], env=self.h.env)
+        items = {i["path"]: i for i in json.loads(out)}
+        self.assertEqual((items["Shopping.md"]["list"], items["Shopping.md"]["left"]), (True, 2))
+        self.assertEqual((items["Done.md"]["list"], items["Done.md"]["left"]), (True, 0))
+        self.assertNotIn("list", items["Plain.md"])
+
+    def test_a_new_list_is_one_from_the_start(self):
+        root = self.h("Notes")
+        run([sys.executable, SCRIPT, "ensure", root], env=self.h.env)
+        code, out = run([sys.executable, SCRIPT, "new", root, "", "list", "Shopping"], env=self.h.env)
+        self.assertEqual(json.loads(out)["path"], "Shopping.md")
+        with open(os.path.join(root, "Shopping.md")) as f:
+            text = f.read()
+        self.assertEqual(text, "- [ ] \n")
+        self.assertTrue(self.todo(text)["list"])
+        self.assertEqual(stat.S_IMODE(os.stat(os.path.join(root, "Shopping.md")).st_mode), 0o600)

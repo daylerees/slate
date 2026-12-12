@@ -44,19 +44,22 @@ FloatingWindow {
     readonly property bool menuShown: menu.visible
     readonly property bool hasKeyboard: body.Window.active
     readonly property int readerBlocks: reader.blocks.length
+    readonly property var todoItems: { todo.changes; return todo.itemsText(); }
+    readonly property int todoLeft: todo.remaining
     function focusName() {
         const f = body.Window.activeFocusItem;
-        return !f ? "" : f === editor ? "editor" : f === reader ? "reader" : tree.activeFocus ? "tree" : f === search.input ? "search" : String(f.Accessible.name || f.objectName || "");
+        return !f ? "" : f === editor ? "editor" : f === reader ? "reader" : f === todo.addInput ? "add" : tree.activeFocus ? "tree" : f === search.input ? "search" : String(f.Accessible.name || f.objectName || "");
     }
     function searchFor(t) { search.text = t; }
     // The window's shortcuts, wherever the keyboard is (the editor asks first: it keeps
     // Ctrl+letters for itself): Ctrl+W or Ctrl+Q closes, Ctrl+N a new note, Ctrl+Shift+N a new
-    // folder, Ctrl+F the search, Ctrl+S saves now, Ctrl+E writes or reads. True when it was one
+    // folder, Ctrl+T a new todo list, Ctrl+F the search, Ctrl+S saves now, Ctrl+E writes or reads. True when it was one
     function shortcut(e) {
         if (!(e.modifiers & Qt.ControlModifier)) return false;
         if (e.key === Qt.Key_W || e.key === Qt.Key_Q) win.closeWindow();
         else if (e.key === Qt.Key_N && (e.modifiers & Qt.ShiftModifier)) win.newFolder();
         else if (e.key === Qt.Key_N) win.newNote();
+        else if (e.key === Qt.Key_T) win.newList();
         else if (e.key === Qt.Key_F) search.input.forceActiveFocus();
         else if (e.key === Qt.Key_S) store.saveNow();
         else if (e.key === Qt.Key_E) win.switchView();
@@ -65,11 +68,12 @@ FloatingWindow {
     }
     // Writing ⇄ reading (Ctrl+E, or Write | Read by the note's title), for every note; the keyboard follows
     function switchView() {
-        if (store.current === "") return;
+        if (store.current === "" || store.currentIsList) return;
         store.setReading(!store.reading);
         Qt.callLater(() => { if (store.reading) reader.forceActiveFocus(); else editor.forceActiveFocus(); });
     }
     function newNote() { store.newNote(store.targetFolder()); }
+    function newList() { store.newList(store.targetFolder()); }
     function newFolder() { store.newFolder(store.targetFolder()); }
     function askToTrash(it) {
         if (!it) return;
@@ -86,6 +90,7 @@ FloatingWindow {
         const here = !it ? "" : it.kind === "folder" ? it.path : store.folderOf(it.path);
         const list = [
             { label: "New note", icon: 0xEAA0, run: () => store.newNote(here) },
+            { label: "New todo list", icon: 0xF074, run: () => store.newList(here) },
             { label: "New folder", icon: 0xEAAB, run: () => store.newFolder(here) }
         ];
         if (it) {
@@ -153,9 +158,11 @@ FloatingWindow {
             Row {
                 id: makeRow
                 anchors { top: search.bottom; topMargin: 10; left: parent.left; leftMargin: 14 }
-                spacing: 8
-                Button { label: "New note"; icon: 0xEAA0; onClicked: win.newNote() }
-                Button { label: "New folder"; icon: 0xEAAB; compactLabel: win.compact; onClicked: win.newFolder() }
+                // (three, in the sidebar's width: a little less room round their words)
+                spacing: 6
+                Button { label: "New note"; icon: 0xEAA0; pad: 20; onClicked: win.newNote() }
+                Button { label: "New list"; icon: 0xF074; pad: 20; onClicked: win.newList() }
+                Button { label: "New folder"; icon: 0xEAAB; compactLabel: true; pad: 18; onClicked: win.newFolder() }
             }
 
             // Your folders and notes (or, while searching, what was found)
@@ -183,7 +190,7 @@ FloatingWindow {
                 function activate(it) {
                     if (!it) return;
                     if (store.items.some(x => x.path === it.path && x.kind === "folder")) store.toggle(it.path);
-                    else { store.open(it.path); editor.forceActiveFocus(); }
+                    else { store.open(it.path); Qt.callLater(() => { if (store.currentIsList) todo.addInput.forceActiveFocus(); else editor.forceActiveFocus(); }); }
                 }
                 function itemOf(row) { return row ? store.items.find(x => x.path === row.path) || null : null; }
                 Keys.onPressed: e => {
@@ -222,6 +229,10 @@ FloatingWindow {
                     readonly property bool folder: modelData.kind === "folder"
                     readonly property bool chosen: store.selected === modelData.path
                     readonly property bool isOpen: folder && !!store.expanded[modelData.path]
+                    // (a todo list: its own icon, and how many are left)
+                    readonly property var listItem: tree.searching ? store.items.find(x => x.path === modelData.path) : modelData
+                    readonly property bool list: !!(listItem && listItem.list)
+                    readonly property int remaining: list ? (listItem.left || 0) : 0
                     readonly property bool editing: win.renaming === modelData.path
                     readonly property int depth: tree.searching ? 0 : (modelData.depth || 0)
                     width: tree.width
@@ -234,7 +245,7 @@ FloatingWindow {
                     readonly property color fg: chosen ? Theme.accentText : Theme.text
                     readonly property color fgDim: chosen ? Theme.accentText : Theme.dim
                     Accessible.role: tree.searching ? Accessible.ListItem : Accessible.TreeItem
-                    Accessible.name: (folder ? "Folder " : "") + modelData.name
+                    Accessible.name: (folder ? "Folder " : list ? "Todo list " : "") + modelData.name + (list ? ", " + remaining + " left" : "")
                     Accessible.selected: chosen
                     Accessible.expanded: isOpen
                     Accessible.onPressAction: tree.activate(modelData)
@@ -252,15 +263,24 @@ FloatingWindow {
                         id: icon
                         x: 24 + row.depth * 16
                         y: 8
-                        text: Theme.glyph(row.folder ? (row.isOpen ? 0xFAF7 : 0xEAAD) : 0xEB6D)
+                        text: Theme.glyph(row.folder ? (row.isOpen ? 0xFAF7 : 0xEAAD) : row.list ? 0xF074 : 0xEB6D)
                         color: row.chosen ? Theme.accentText : row.folder && Theme.colourful ? Theme.pageColour : Theme.dim
                         Behavior on color { ColorAnimation { duration: Theme.ms(100) } }
                         font.family: Theme.iconFont; font.pixelSize: 16
                     }
                     Text {
+                        id: leftCount
+                        visible: row.list && row.remaining > 0 && !row.editing
+                        anchors { right: parent.right; rightMargin: 10; verticalCenter: icon.verticalCenter }
+                        text: row.remaining
+                        color: row.fgDim
+                        font.family: Theme.font; font.pixelSize: Theme.textSize(12); font.weight: Font.Medium
+                        Accessible.ignored: true
+                    }
+                    Text {
                         id: name
                         visible: !row.editing
-                        anchors { left: icon.right; leftMargin: 8; right: parent.right; rightMargin: 8 }
+                        anchors { left: icon.right; leftMargin: 8; right: leftCount.visible ? leftCount.left : parent.right; rightMargin: 8 }
                         y: 7
                         text: row.modelData.name
                         textFormat: Text.PlainText
@@ -303,7 +323,9 @@ FloatingWindow {
                                 const t = text.trim();
                                 win.renaming = "";
                                 if (keep && t !== "" && t !== row.modelData.name) store.rename(row.modelData.path, t);
-                                tree.forceActiveFocus();
+                                // (a list just named: on to its first item; anything else, back to the list)
+                                if (row.modelData.path === store.current && store.currentIsList) todo.focusFirst();
+                                else tree.forceActiveFocus();
                             }
                             Keys.onReturnPressed: finish(true)
                             Keys.onEnterPressed: finish(true)
@@ -400,16 +422,28 @@ FloatingWindow {
                 }
                 Text {
                     id: savedText
-                    anchors { right: viewBtn.left; rightMargin: 12; verticalCenter: parent.verticalCenter; verticalCenterOffset: 3 }
+                    anchors { right: store.currentIsList ? hideBtn.left : viewBtn.left; rightMargin: 12; verticalCenter: parent.verticalCenter; verticalCenterOffset: 3 }
                     visible: store.current !== "" && !store.loading
-                    text: store.conflict ? "Not saved yet" : store.saving || store.dirty ? "Saving…" : "Saved"
+                    // (a list: how many are left first)
+                    text: (store.currentIsList ? (todo.total === 0 ? "" : todo.remaining === 0 ? "All done · " : todo.remaining + " left · ") : "")
+                          + (store.conflict ? "Not saved yet" : store.saving || store.dirty ? "Saving…" : "Saved")
                     color: Theme.dim
                     font.family: Theme.font; font.pixelSize: Theme.textSize(12)
                 }
                 // Write (its Markdown) | Read (the note drawn): one choice for every note
+                // A list: Hide done (or Show done), remembered for each list
+                Button {
+                    id: hideBtn
+                    visible: store.current !== "" && store.currentIsList
+                    anchors { right: closeBtn.left; rightMargin: 10; verticalCenter: closeBtn.verticalCenter }
+                    readonly property bool hiding: !!store.hideDone[store.current]
+                    label: hiding ? "Show done" : "Hide done"
+                    icon: hiding ? 0xEA9A : 0xECF0
+                    onClicked: store.setHideDone(store.current, !hiding)
+                }
                 SegmentedChoice {
                     id: viewBtn
-                    visible: store.current !== ""
+                    visible: store.current !== "" && !store.currentIsList
                     anchors { right: closeBtn.left; rightMargin: 10; verticalCenter: closeBtn.verticalCenter }
                     options: [{ value: false, label: "Write", icon: 0xEB04 }, { value: true, label: "Read", icon: 0xEA39 }]
                     value: store.readingChosen
@@ -454,7 +488,7 @@ FloatingWindow {
             // The note, as you write it
             Flickable {
                 id: editorScroll
-                visible: store.current !== "" && !store.reading
+                visible: store.current !== "" && !store.reading && !store.currentIsList
                 anchors { top: conflictBar.bottom; topMargin: conflictBar.visible ? 10 : 0; bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 28; rightMargin: 20; bottomMargin: 16 }
                 contentWidth: width
                 contentHeight: editor.implicitHeight
@@ -510,7 +544,7 @@ FloatingWindow {
             // The note, read: its Markdown drawn (boxes ticked here change the note)
             Reader {
                 id: reader
-                visible: store.current !== "" && store.reading
+                visible: store.current !== "" && store.reading && !store.currentIsList
                 anchors { top: conflictBar.bottom; topMargin: conflictBar.visible ? 10 : 0; bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 28; rightMargin: 20; bottomMargin: 16 }
                 text: store.draft
                 onTicked: line => store.tick(line)
@@ -523,6 +557,16 @@ FloatingWindow {
                     else if (e.key === Qt.Key_PageDown || e.key === Qt.Key_Space) { contentY = Math.min(Math.max(0, contentHeight - height), contentY + height * 0.9); e.accepted = true; }
                     else if (e.key === Qt.Key_PageUp) { contentY = Math.max(0, contentY - height * 0.9); e.accepted = true; }
                 }
+            }
+
+            // A todo list: the checklist, worked in
+            TodoView {
+                id: todo
+                store: win.store
+                host: win
+                visible: store.current !== "" && store.currentIsList && !store.loading
+                hideDone: !!store.hideDone[store.current]
+                anchors { top: conflictBar.bottom; topMargin: conflictBar.visible ? 10 : 0; bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 20; rightMargin: 20; bottomMargin: 16 }
             }
 
             // No note open: a gentle nudge

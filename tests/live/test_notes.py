@@ -137,9 +137,9 @@ class Notes(NotesBase):
         self.assertEqual(bad, [], "Notes logged problems")
 
 
-class NotesFiles(NotesBase):
-    """Notes' folders and notes (scripts/notes.py does the file work: tests/unit/test_notes.py).
-    Each test has a Notes folder of its own, chosen the way Change… chooses one."""
+class NotesFolder(NotesBase):
+    """A Notes folder of the test's own, chosen the way Change… chooses one, and what the tests
+    of folders, reading and lists share."""
 
     def setUp(self):
         super().setUp()
@@ -197,7 +197,11 @@ class NotesFiles(NotesBase):
             self.until(lambda st: st.get("active"), "Notes' window with the keyboard")
         args = ["wtype", "-s", "1000"]          # (a moment for its keymap, as the keyboard tests wait)
         for k in keys:
-            if k.startswith("ctrl+"):
+            if k.startswith("alt+"):
+                args += ["-M", "alt", "-k", k[4:], "-m", "alt", "-s", str(gap)]
+            elif k.startswith("ctrl+") and k[5:] in self.KEYS:
+                args += ["-M", "ctrl", "-k", k[5:], "-m", "ctrl", "-s", str(gap)]
+            elif k.startswith("ctrl+"):
                 args += ["-M", "ctrl", "-k", k[5:], "-m", "ctrl", "-s", str(gap)]
             elif k in self.KEYS:
                 args += ["-k", k, "-s", str(gap)]
@@ -210,6 +214,11 @@ class NotesFiles(NotesBase):
 
     def st(self):
         return self.state() or {}
+
+
+
+class NotesFiles(NotesFolder):
+    """Notes' folders and notes (scripts/notes.py does the file work: tests/unit/test_notes.py)."""
 
     def test_the_folder_is_made_private_and_chosen_for_next_time(self):
         self.assertEqual(self.mode(""), "700")
@@ -249,7 +258,7 @@ class NotesFiles(NotesBase):
         self.until(lambda st: st.get("focus") == "tree", "the list with the keyboard")
         self.keys("Menu")
         self.until(lambda st: st.get("menu"), "the list's menu open")
-        self.keys("Down", "Down", "Return")
+        self.keys("Down", "Down", "Down", "Return")     # (New note, New todo list, New folder)
         self.until(lambda st: st.get("renaming") == "New folder", "the new folder's name ready to type")
         self.keys("Work", "Return")
         self.until(lambda st: "Work" in st.get("items", []), "the folder renamed")
@@ -324,7 +333,7 @@ class NotesFiles(NotesBase):
         self.assertEqual(out.strip(), "755", "Notes changed the permissions of a folder it didn't make")
 
 
-class NotesReading(NotesFiles):
+class NotesReading(NotesFolder):
     """Writing in Markdown and reading it drawn (notes/Reader.qml, through safe_markdown.py
     --notes: tests/unit/test_safe_markdown.py ForNotes)."""
 
@@ -339,7 +348,7 @@ class NotesReading(NotesFiles):
     def test_ctrl_e_switches_and_it_stays_for_every_note(self):
         """Write | Read is one choice for all of Notes: it stays as you move between notes, and
         the next time Notes opens."""
-        self.open_note("Plan.md", "# Plan\n\n- [ ] milk\n- [x] bread\n")
+        self.open_note("Plan.md", "# Plan\n\nSome words, so it's a note rather than a list.\n\n- [ ] milk\n- [x] bread\n")
         self.keys("ctrl+e")
         self.until(lambda st: st.get("reading") and st.get("blocks", 0) >= 2 and st.get("focus") == "reader", "the note drawn")
         self.put("Other.md", "plain\n")
@@ -370,3 +379,63 @@ class NotesReading(NotesFiles):
         self.open_note("Bold.md", "")
         self.keys("ctrl+b", "hi")
         self.until(lambda _: self.cat("Bold.md") == "**hi**", "the words between bold marks, saved", timeout=6)
+
+
+class NotesLists(NotesFolder):
+    """Todo lists (notes/TodoView.qml; notes.py todo: tests/unit/test_notes.py TodoLists): a note
+    of checkboxes, worked in as a checklist, written back as plain Markdown."""
+
+    def new_list(self, name):
+        self.keys("ctrl+t")
+        self.until(lambda st: st.get("renaming") == "Todo list.md" and st.get("list"), "a new list, its name ready to type")
+        self.keys(name, "Return")
+        self.until(lambda st: st.get("current") == name + ".md" and st.get("focus") == "Something to do"
+                   or (st.get("current") == name + ".md" and st.get("focus") == "Empty item"), "the list named, the keyboard in its first item")
+
+    def test_a_new_list_is_typed_into_and_saved_as_markdown(self):
+        self.new_list("Shopping")
+        # (Enter finishes an item and leaves the keyboard in Add an item, for the next)
+        self.keys("milk", "Return")
+        self.until(lambda st: st.get("focus") == "add", "Enter going on to Add an item")
+        self.keys("bread", "Return", "eggs", "Return")
+        self.until(lambda _: self.cat("Shopping.md") == "- [ ] milk\n- [ ] bread\n- [ ] eggs\n", "the list saved as Markdown", timeout=6)
+        self.until(lambda st: st.get("focus") == "add", "the keyboard still in Add an item after adding")
+        self.until(lambda st: st.get("todo") == ["- milk", "- bread", "- eggs"] and "Shopping.md:3" in st.get("counts", []),
+                   "three left, in the sidebar too")
+        self.assertEqual(self.mode("Shopping.md"), "600")
+
+    def test_tick_hide_done_and_whats_left(self):
+        self.put("Jobs.md", "# Today\n\n- [ ] wash up\n- [ ] post\n- [x] bins\n")
+        self.until(lambda st: "Jobs.md:2" in st.get("counts", []), "the list and its count")
+        self.notes_call("select", "Jobs.md")
+        self.keys("ctrl+f", "Escape", "Escape", "Return")
+        self.until(lambda st: st.get("list") and st.get("todo") == ["- wash up", "- post", "x bins"] and st.get("focus") == "add",
+                   "the list open, the keyboard in Add an item")
+        self.keys("Up", "Up", "ctrl+Return")          # (to "post", then Ctrl+Enter ticks it)
+        self.until(lambda _: self.cat("Jobs.md") == "# Today\n\n- [ ] wash up\n- [x] post\n- [x] bins\n", "post ticked in the file", timeout=6)
+        self.until(lambda st: st.get("left") == 1 and "Jobs.md:1" in st.get("counts", []), "one left")
+        self.keys("Down", "Down", "add this")          # (Add an item, at the end)
+        self.keys("Return")
+        self.until(lambda _: self.cat("Jobs.md") == "# Today\n\n- [ ] wash up\n- [x] post\n- [x] bins\n- [ ] add this\n",
+                   "the new item at the end", timeout=6)
+        self.assertEqual(self.st()["focus"], "add", "adding an item took the keyboard out of Add an item")
+
+    def test_reorder_and_remove_by_keyboard(self):
+        self.put("Order.md", "- [ ] one\n- [ ] two\n- [ ] three\n")
+        self.until(lambda st: "Order.md" in st.get("items", []), "the list listed")
+        self.notes_call("select", "Order.md")
+        self.keys("ctrl+f", "Escape", "Escape", "Return")
+        self.until(lambda st: st.get("focus") == "add", "the list open")
+        self.keys("Up", "Up", "Up", "alt+Down")        # (on "one", moved down past "two")
+        self.until(lambda _: self.cat("Order.md") == "- [ ] two\n- [ ] one\n- [ ] three\n", "one moved down", timeout=6)
+        self.keys("End", "BackSpace", "BackSpace", "BackSpace", "BackSpace")   # (emptied, then taken away)
+        self.until(lambda _: self.cat("Order.md") == "- [ ] two\n- [ ] three\n", "the emptied item removed", timeout=6)
+
+    def test_a_note_doesnt_turn_into_a_list_while_its_written(self):
+        self.put("Draft.md", "words\n")
+        self.until(lambda st: "Draft.md" in st.get("items", []), "the note listed")
+        self.notes_call("open", "Draft.md")
+        self.until(lambda st: st.get("current") == "Draft.md" and not st.get("list"), "the note open as a note")
+        self.notes_call("type", "- [ ] only boxes now\n")
+        self.until(lambda st: "Draft.md:1" in st.get("counts", []), "the sidebar seeing a list")
+        self.assertFalse(self.st()["list"], "the note turned into a checklist while it was being written")

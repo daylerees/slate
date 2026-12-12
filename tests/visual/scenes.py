@@ -1147,3 +1147,14 @@ SCENES["notes-reading"] = dict(SCENES["notes-writing"], do=[
                   'printf \'{"expanded": {"Work": true}, "last": "Work/Launch plan.md", "reading": true}\' > ' + _NOTES_STATE, _NOTES_DIR),
     ("!sh", "-c", '"$SLATE_DIR/bin/slate" notes')])
 SCENES["notes-reading-light"] = dict(SCENES["notes-reading"], settings={"themeMode": "light", "lightMode": "true"})
+# A todo list: its checklist, a heading over its items, two ticked, and the count in the sidebar
+_NOTES_LIST = (
+    'printf "%s\\n" "# This week" "- [ ] Oat milk" "- [x] Bread" "- [ ] Coffee beans" "" "# For the weekend" '
+    '"- [ ] Flowers for Sam" "- [x] Birthday card" > "$0/Home/Shopping.md"')
+SCENES["notes-list"] = dict(SCENES["notes-writing"], do=[
+    ("!sh", "-c", _NOTES_MAKE, _NOTES_DIR), ("!sh", "-c", _NOTES_LIST, _NOTES_DIR),
+    ("!sh", "-c", 'mkdir -p "$(dirname ' + _NOTES_CONF + ')" "$(dirname ' + _NOTES_STATE + ')" && '
+                  'printf \'{"folder": "%s"}\' "$0" > ' + _NOTES_CONF + ' && '
+                  'printf \'{"expanded": {"Home": true}, "last": "Home/Shopping.md"}\' > ' + _NOTES_STATE, _NOTES_DIR),
+    ("!sh", "-c", '"$SLATE_DIR/bin/slate" notes')])
+SCENES["notes-list-light"] = dict(SCENES["notes-list"], settings={"themeMode": "light", "lightMode": "true"})

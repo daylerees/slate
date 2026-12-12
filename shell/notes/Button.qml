@@ -14,7 +14,8 @@ Rectangle {
     Accessible.role: Accessible.Button
     Accessible.name: label
     Accessible.onPressAction: clicked()
-    width: btnRow.implicitWidth + 28; height: 32; radius: Theme.corner(8)
+    property int pad: 28                // (the room either side of its words, together)
+    width: btnRow.implicitWidth + pad; height: 32; radius: Theme.corner(8)
     opacity: enabled ? 1 : 0.4
     color: primary && enabled ? Theme.accentFor(btnHover.hovered) : "transparent"
     HoverFill { base: Theme.control; hover: btn.destructive ? Theme.hoverDanger : Theme.hover; hovered: btnHover.hovered && btn.enabled; gone: btn.primary && btn.enabled; radius: btn.radius }

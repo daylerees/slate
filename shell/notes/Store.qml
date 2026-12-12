@@ -55,6 +55,9 @@ Item {
     property bool conflict: false         // changed in another app while you have changes of your own
     property bool loading: false
     readonly property var currentItem: items.find(i => i.path === current) || null
+    // A todo list (notes.py: a note of checkboxes), shown as a checklist: decided as it opens, so
+    // a note can't turn into a list under you while you're writing it
+    property bool currentIsList: false
     readonly property string currentName: currentItem ? currentItem.name : ""
     property string selected: ""          // the sidebar's chosen row (a note or a folder)
     readonly property var selectedItem: items.find(i => i.path === selected) || null
@@ -114,10 +117,10 @@ Item {
         path: store.stateFile
         blockLoading: true
         printErrors: false
-        adapter: JsonAdapter { id: state; property var expanded: ({}); property string last: ""; property bool reading: false }
-        onLoaded: { store.expanded = state.expanded || {}; store.readingChosen = !!state.reading; }
+        adapter: JsonAdapter { id: state; property var expanded: ({}); property string last: ""; property bool reading: false; property var hideDone: ({}) }
+        onLoaded: { store.expanded = state.expanded || {}; store.readingChosen = !!state.reading; store.hideDone = state.hideDone || {}; }
     }
-    Timer { id: stateSave; interval: 500; onTriggered: { state.expanded = store.expanded; state.reading = store.readingChosen; state.last = store.current; stateView.writeAdapter(); } }
+    Timer { id: stateSave; interval: 500; onTriggered: { state.expanded = store.expanded; state.reading = store.readingChosen; state.hideDone = store.hideDone; state.last = store.current; stateView.writeAdapter(); } }
 
     // Another folder (Change… in the sidebar): saved, and everything read from there
     function chooseFolder(path) {
@@ -218,6 +221,8 @@ Item {
         if (path === current) return;
         saveNow();
         current = path; selected = path;
+        const it = items.find(i => i.path === path);
+        currentIsList = !!(it && it.list);
         conflict = false;
         loading = true;
         text = ""; draft = "";
@@ -236,7 +241,7 @@ Item {
             conflict = false;
         });
     }
-    function closeNote() { current = ""; text = ""; draft = ""; mtime = ""; conflict = false; stateSave.restart(); }
+    function closeNote() { current = ""; currentIsList = false; text = ""; draft = ""; mtime = ""; conflict = false; stateSave.restart(); }
     function edit(t) { draft = t; if (dirty && !conflict) saveSoon.restart(); }
     // A moment after you stop typing
     Timer { id: saveSoon; interval: 800; onTriggered: store.save() }
@@ -266,6 +271,23 @@ Item {
             refresh(() => { open(v.path); store.made(v.path); });
         });
     }
+    // A new todo list: a note with one empty item, opened as a checklist
+    function newList(folder) {
+        saveNow();
+        runJson("new", [folder, "list", "Todo list"], v => {
+            if (!v) return;
+            if (folder !== "") toggle(folder, true);
+            refresh(() => { open(v.path); store.made(v.path); });
+        });
+    }
+    // Each list's Hide done, remembered
+    property var hideDone: ({})
+    function setHideDone(path, on) {
+        const h = Object.assign({}, hideDone);
+        if (on) h[path] = true; else delete h[path];
+        hideDone = h;
+        stateSave.restart();
+    }
     function newFolder(folder) {
         runJson("new", [folder, "folder", "New folder"], v => {
             if (!v) return;
@@ -291,6 +313,9 @@ Item {
         const e = {};
         for (const k in expanded) e[under(k) ? swap(k) : k] = true;
         expanded = e;
+        const h = {};
+        for (const k in hideDone) h[under(k) ? swap(k) : k] = true;
+        hideDone = h;
         stateSave.restart();
         refresh();
     }

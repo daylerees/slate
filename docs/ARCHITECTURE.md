@@ -473,6 +473,9 @@ notes/                  Notes, Slate's notes and todo lists: an app of its own (
   notes/Reader.qml      a note read: its Markdown drawn with Slate's own items from
                         scripts/safe_markdown.py --notes (never Qt's Markdown or rich text of the
                         note's own), boxes to tick (notes.py tick), web and mail links only
+  notes/TodoView.qml    a todo list (a note of checkboxes) as a checklist: items typed into, Enter
+                        adds and goes on to Add an item, Backspace on an empty one removes, Alt+Up/Down or the grip moves,
+                        Hide done; written back as Markdown, unchanged lines exactly as they were
   notes/Menu.qml        the right-click menu, DesktopMenu's look and items, inside Notes' window
   notes/HoverFill.qml, notes/FocusRing.qml, notes/ClickTap.qml, notes/IconButton.qml,
   notes/Button.qml, notes/SearchField.qml, notes/SegmentedChoice.qml
@@ -480,7 +483,8 @@ notes/                  Notes, Slate's notes and todo lists: an app of its own (
                         than Config; SegmentedChoice is Write | Read, one choice for every note
 scripts/notes.py        Notes' files: tree, read, write (atomic, refusing a change made
                         elsewhere), new, rename, move, trash (gio), search, watch (inotify),
-                        tick (a box in the reading view, that line alone changed).
+                        tick (a box in the reading view, that line alone changed), todo (a note
+                        as a todo list, and whether it is one; tree marks lists with what's left).
                         Refuses any path that leaves the Notes folder; what it makes is 0700/0600
 greeter/                the login screen (see LOCK-AND-LOGIN.md); greeter/files lists
                         everything it's installed with, greeter/emergency/ is its fallback
