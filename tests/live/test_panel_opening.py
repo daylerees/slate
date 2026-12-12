@@ -20,3 +20,16 @@ class PanelOpening(LiveCase):
                 self.s.settle(0.4)
         slow = [(n, ms, fb, steps) for n, ms, fb, steps in report if fb]
         self.assertEqual(slow, [], "panels that waited for a fallback timer (with each step's ms)")
+
+    def test_opening_keeps_hold_of_the_keyboard(self):
+        """It asks for the keyboard as the opening starts and lets go only as it closes: never in
+        between. Moving from being prepared to sliding in let go for a moment, and on a slow
+        machine the keyboard went to the window beneath and stayed there."""
+        self.ipc("popout", "close")
+        self.wait(lambda st: st["popout"] == "", "closed")
+        before = self.s.state()["popoutLetGo"]
+        self.ipc("popout", "toggle", "control", "700")
+        self.wait(lambda st: st["popout"] == "control" and st["popoutOpen"]["ms"] >= 0, "control open")
+        self.assertEqual(self.s.state()["popoutLetGo"], before, "the panel let go of the keyboard while opening")
+        self.ipc("popout", "close")
+        self.wait(lambda st: st["popoutLetGo"] == before + 1, "closing lets go once")

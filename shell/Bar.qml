@@ -595,9 +595,10 @@ PanelWindow {
             } else if (e.key === Qt.Key_Home || e.key === Qt.Key_End) {
                 bar.keySeg = stops[e.key === Qt.Key_Home ? 0 : stops.length - 1] || null;
             } else if (seg && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space)) {
-                bar.keyNav = false;             // (the keyboard to whatever it opens)
                 if (bar.popouts) bar.popouts.fromKeys = true;     // (its first control chosen as it opens)
                 seg.clicked();
+                // (the keyboard to whatever it opened: let go of only once that has asked for it)
+                bar.keyNav = false;
                 keysAgain.restart();
             } else if (seg && (e.key === Qt.Key_Menu || (e.key === Qt.Key_F10 && (e.modifiers & Qt.ShiftModifier)))) {
                 bar.stopKeys();

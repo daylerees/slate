@@ -547,7 +547,7 @@ ShellRoot {
                                               dots: b.dotsState(), bell: b.bellText, shot: b.shotState(), clock: b.clockText, controlIcon: b.controlIcon() })),
                 wakes: Config.wakes, dockRoom: Math.round(Config.dockRoom * Config.uiScale), dockRoomSent: hyprLook.dockRoomSent,
                 storage: { checks: storageWatch.checks, said: storageWatch.said, warned: Object.keys(storageWatch.warned) },
-                popout: popouts.current, popoutOpen: popouts.testOpen, popoutKeyFocus: popouts.keyFocusText, popoutKeyPath: popouts.keyFocusPath, popoutActive: popouts.windowActive,
+                popout: popouts.current, popoutOpen: popouts.testOpen, popoutKeyFocus: popouts.keyFocusText, popoutKeyPath: popouts.keyFocusPath, popoutActive: popouts.windowActive, popoutLetGo: popouts.testLetGo,
                 popoutScreen: popouts.screen ? popouts.screen.name : "", popoutAnchor: Math.round(popouts.anchorX),
                 popoutBox: popouts.panelBox(),
                 // What's in effect after game mode and Accessibility have had their say
@@ -560,7 +560,7 @@ ShellRoot {
                 recording: { on: Config.recording, file: Config.recordingFile, seconds: Config.recordingSeconds, started: screenRecorder.started },
                 captureKind: Config.captureKind,
                 keys: { bar: Config.bars.some(b => b.keyNav), dock: win.keyNav, dockIndex: win.keyIndex,
-                        barFocus: (Config.bars.find(b => b.keyNav) || { keyAt: "" }).keyAt, barPath: topBar.keyPath, dockPath: win.keyPath },
+                        barFocus: (Config.bars.find(b => b.keyNav) || { keyAt: "" }).keyAt, barPath: topBar.keyPath, barActive: topBar.windowActive, dockPath: win.keyPath },
                 locatePointer: { shows: locatePointer.shows, showing: locatePointer.showing, screen: locatePointer.target ? locatePointer.target.name : "",
                                  x: Math.round(locatePointer.at.x), y: Math.round(locatePointer.at.y) },
                 look: { glass: Config.glass, barSeeThrough: Config.barSeeThrough, dockSeeThrough: Config.dockSeeThrough,

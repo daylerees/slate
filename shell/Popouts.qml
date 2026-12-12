@@ -207,8 +207,10 @@ PanelWindow {
     function startOpening() {
         if (pending === "") return;
         const name = pending;
-        pending = "";
+        // (current first: cleared first, engaged was false for a moment between the two, and the
+        // keyboard was let go of in the middle of opening)
         current = name;
+        pending = "";
         revealWaiting = true;
         askFrame();
         testStep("opening");
@@ -319,6 +321,9 @@ PanelWindow {
     // held the slide up
     readonly property bool engaged: shown || pending !== ""
     WlrLayershell.keyboardFocus: engaged ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // (the tests: how many times it has let go of the keyboard; once per close, never while opening)
+    property int testLetGo: 0
+    onEngagedChanged: if (!engaged && Config.testMode) testLetGo++
     // While closing, let clicks through so the desktop is usable straight away
     // (less the dock, which stays in use: pressing on it closes the panel, from the dock's side)
     mask: Region {

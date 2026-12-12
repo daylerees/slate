@@ -31,8 +31,10 @@ class KeyboardNavigation(LiveCase):
             return self.wait(cond, what, timeout=timeout)
         except AssertionError:
             st = self.s.state()
+            # (where the keyboard went instead: the window Hyprland has given it to, if any)
+            active = self.s.hyprctl("activewindow").strip().splitlines()[:1]
             self.fail(f"{what}: keys {st['keys']}, panel {st['popout']!r} (has the keyboard: {st.get('popoutActive')}), "
-                      f"panel keys {st.get('popoutKeyPath')}")
+                      f"panel keys {st.get('popoutKeyPath')}, Hyprland's active window {active}")
 
     def setUp(self):
         super().setUp()
@@ -239,7 +241,10 @@ class ScreenCapturePanel(LiveCase):
             self.type_keys("Right", gap=200).wait(timeout=10)
             self.s.settle(0.3)          # (for Slate to have moved it)
         else:
-            self.fail("Right didn't reach the screenshot button: %s" % self.s.state()["keys"]["barPath"])
+            keys = self.s.state()["keys"]
+            active = self.s.hyprctl("activewindow").strip().splitlines()[:1]
+            self.fail(f"Right didn't reach the screenshot button: {keys['barPath']} (the bar has the keyboard: "
+                      f"{keys['barActive']}; Hyprland's active window {active})")
         self.type_keys("Return", gap=200).wait(timeout=10)
         self.until(lambda st: st["popout"] == "screenshot" and st["popoutKeyPath"][-1:] == ["0:Screenshot, Record"],
                    "the panel open with its choice chosen")
