@@ -114,10 +114,10 @@ Item {
         path: store.stateFile
         blockLoading: true
         printErrors: false
-        adapter: JsonAdapter { id: state; property var expanded: ({}); property string last: ""; property var modes: ({}) }
-        onLoaded: { store.expanded = state.expanded || {}; store.modes = state.modes || {}; }
+        adapter: JsonAdapter { id: state; property var expanded: ({}); property string last: ""; property bool reading: false }
+        onLoaded: { store.expanded = state.expanded || {}; store.readingChosen = !!state.reading; }
     }
-    Timer { id: stateSave; interval: 500; onTriggered: { state.expanded = store.expanded; state.modes = store.modes; state.last = store.current; stateView.writeAdapter(); } }
+    Timer { id: stateSave; interval: 500; onTriggered: { state.expanded = store.expanded; state.reading = store.readingChosen; state.last = store.current; stateView.writeAdapter(); } }
 
     // Another folder (Change… in the sidebar): saved, and everything read from there
     function chooseFolder(path) {
@@ -291,9 +291,6 @@ Item {
         const e = {};
         for (const k in expanded) e[under(k) ? swap(k) : k] = true;
         expanded = e;
-        const m = {};
-        for (const k in modes) m[under(k) ? swap(k) : k] = modes[k];
-        modes = m;
         stateSave.restart();
         refresh();
     }
@@ -308,14 +305,12 @@ Item {
     }
 
     // ---- Writing or reading -------------------------------------------------------------------------
-    // Each note remembers which it was in (Ctrl+E or Write / Read switches)
-    property var modes: ({})
-    readonly property bool reading: current !== "" && modes[current] === "read"
+    // One choice for every note (Write | Read, or Ctrl+E): it stays as you move between notes,
+    // and next time Notes opens
+    property bool readingChosen: false
+    readonly property bool reading: current !== "" && readingChosen
     function setReading(on) {
-        if (current === "") return;
-        const m = Object.assign({}, modes);
-        if (on) m[current] = "read"; else delete m[current];
-        modes = m;
+        readingChosen = on;
         stateSave.restart();
     }
     // A box ticked in the reading view: that line of the note turned over, then saved as if typed

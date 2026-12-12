@@ -475,8 +475,9 @@ notes/                  Notes, Slate's notes and todo lists: an app of its own (
                         note's own), boxes to tick (notes.py tick), web and mail links only
   notes/Menu.qml        the right-click menu, DesktopMenu's look and items, inside Notes' window
   notes/HoverFill.qml, notes/FocusRing.qml, notes/ClickTap.qml, notes/IconButton.qml,
-  notes/Button.qml, notes/SearchField.qml
-                        Slate's own of the same names, drawing with Theme rather than Config
+  notes/Button.qml, notes/SearchField.qml, notes/SegmentedChoice.qml
+                        Slate's own (and Settings') of the same names, drawing with Theme rather
+                        than Config; SegmentedChoice is Write | Read, one choice for every note
 scripts/notes.py        Notes' files: tree, read, write (atomic, refusing a change made
                         elsewhere), new, rename, move, trash (gio), search, watch (inotify),
                         tick (a box in the reading view, that line alone changed).

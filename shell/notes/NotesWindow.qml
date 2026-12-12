@@ -63,7 +63,7 @@ FloatingWindow {
         else return false;
         return true;
     }
-    // Writing ⇄ reading the open note (Ctrl+E, or Write / Read by its title); the keyboard follows
+    // Writing ⇄ reading (Ctrl+E, or Write | Read by the note's title), for every note; the keyboard follows
     function switchView() {
         if (store.current === "") return;
         store.setReading(!store.reading);
@@ -406,14 +406,14 @@ FloatingWindow {
                     color: Theme.dim
                     font.family: Theme.font; font.pixelSize: Theme.textSize(12)
                 }
-                // Read (the note drawn) or Write (its Markdown), whichever it isn't showing
-                Button {
+                // Write (its Markdown) | Read (the note drawn): one choice for every note
+                SegmentedChoice {
                     id: viewBtn
                     visible: store.current !== ""
                     anchors { right: closeBtn.left; rightMargin: 10; verticalCenter: closeBtn.verticalCenter }
-                    label: store.reading ? "Write" : "Read"
-                    icon: store.reading ? 0xEB04 : 0xEA39
-                    onClicked: win.switchView()
+                    options: [{ value: false, label: "Write", icon: 0xEB04 }, { value: true, label: "Read", icon: 0xEA39 }]
+                    value: store.readingChosen
+                    onPicked: v => { if (v !== store.readingChosen) win.switchView(); }
                 }
                 IconButton {
                     id: closeBtn

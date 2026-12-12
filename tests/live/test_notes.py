@@ -41,13 +41,17 @@ class NotesBase(LiveCase):
         self.addCleanup(self.quit)
 
     def keep_notes_config(self):
-        """Notes' own setting (where its folder is) put back as it was."""
+        """Notes' own setting (where its folder is) and its state (open folders, the last note,
+        Write or Read) put back as they were; the test starts with no state."""
         conf = os.path.join(self.s.env.get("XDG_CONFIG_HOME") or os.path.join(self.s.env["HOME"], ".config"), "slate", "notes.json")
-        code, old = self.s.run(["cat", conf])
-        if code == 0:
-            self.addCleanup(self.s.run, ["sh", "-c", 'printf %s "$1" > "$0"', conf, old])
-        else:
-            self.addCleanup(self.s.run, ["rm", "-f", conf])
+        state = os.path.join(self.s.env.get("XDG_STATE_HOME") or os.path.join(self.s.env["HOME"], ".local", "state"), "slate", "notes.json")
+        for f in (conf, state):
+            code, old = self.s.run(["cat", f])
+            if code == 0:
+                self.addCleanup(self.s.run, ["sh", "-c", 'printf %s "$1" > "$0"', f, old])
+            else:
+                self.addCleanup(self.s.run, ["rm", "-f", f])
+        self.s.run(["rm", "-f", state])
         self.conf = conf
 
     def quit(self):
@@ -332,18 +336,25 @@ class NotesReading(NotesFiles):
         self.until(lambda st: st.get("current") == rel and st.get("draft") == text and st.get("focus") == "editor",
                    "the note open, with the keyboard in it")
 
-    def test_ctrl_e_switches_and_each_note_remembers(self):
+    def test_ctrl_e_switches_and_it_stays_for_every_note(self):
+        """Write | Read is one choice for all of Notes: it stays as you move between notes, and
+        the next time Notes opens."""
         self.open_note("Plan.md", "# Plan\n\n- [ ] milk\n- [x] bread\n")
         self.keys("ctrl+e")
         self.until(lambda st: st.get("reading") and st.get("blocks", 0) >= 2 and st.get("focus") == "reader", "the note drawn")
         self.put("Other.md", "plain\n")
         self.until(lambda st: "Other.md" in st.get("items", []), "the other note listed")
         self.notes_call("open", "Other.md")
-        self.until(lambda st: st.get("current") == "Other.md" and not st.get("reading"), "the other note as it was: writing")
-        self.notes_call("open", "Plan.md")
-        self.until(lambda st: st.get("current") == "Plan.md" and st.get("reading"), "the first note still being read")
+        self.until(lambda st: st.get("current") == "Other.md" and st.get("reading"), "the other note read too")
+        # (closed and opened again: still reading, on the note it was on)
+        self.s.settle(0.8)                                    # (its state saved, half a second after a change)
+        self.quit()
+        self.open()
+        self.until(lambda st: st.get("current") == "Other.md" and st.get("reading"), "still reading after opening again")
         self.keys("ctrl+e")
         self.until(lambda st: not st.get("reading") and st.get("focus") == "editor", "back to writing")
+        self.notes_call("open", "Plan.md")
+        self.until(lambda st: st.get("current") == "Plan.md" and not st.get("reading"), "every note written again")
 
     def test_a_box_ticked_in_the_reading_view_changes_the_note(self):
         self.open_note("Shopping.md", "Shopping\n\n- [ ] milk\n- [x] bread\n")

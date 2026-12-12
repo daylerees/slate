@@ -1144,6 +1144,6 @@ SCENES["notes-reading"] = dict(SCENES["notes-writing"], do=[
     ("!sh", "-c", _NOTES_MAKE, _NOTES_DIR), ("!sh", "-c", _NOTES_READ, _NOTES_DIR),
     ("!sh", "-c", 'mkdir -p "$(dirname ' + _NOTES_CONF + ')" "$(dirname ' + _NOTES_STATE + ')" && '
                   'printf \'{"folder": "%s"}\' "$0" > ' + _NOTES_CONF + ' && '
-                  'printf \'{"expanded": {"Work": true}, "last": "Work/Launch plan.md", "modes": {"Work/Launch plan.md": "read"}}\' > ' + _NOTES_STATE, _NOTES_DIR),
+                  'printf \'{"expanded": {"Work": true}, "last": "Work/Launch plan.md", "reading": true}\' > ' + _NOTES_STATE, _NOTES_DIR),
     ("!sh", "-c", '"$SLATE_DIR/bin/slate" notes')])
 SCENES["notes-reading-light"] = dict(SCENES["notes-reading"], settings={"themeMode": "light", "lightMode": "true"})
