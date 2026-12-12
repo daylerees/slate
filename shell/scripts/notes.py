@@ -14,6 +14,9 @@ on disk, so nothing outside that folder is ever read, written or removed.
     notes.py trash <root> <path>            to the Waste Basket (gio trash)
     notes.py search <root> <words>          notes whose title or text has them, as JSON
     notes.py watch <root>                   a line ("changed") whenever anything in it changes
+    notes.py tick <line> < text             the text with the box on that line (from 0) ticked or
+                                            unticked ("- [ ] milk" ⇄ "- [x] milk"); any other line
+                                            leaves it as it was
 
 Paths are relative to the root, with "/" between folders. A path that leaves the root (an
 absolute path, "..", a link) is refused. New folders are 0700 and new notes 0600, whatever the
@@ -129,7 +132,7 @@ def tree(root):
 
 def read(root, rel):
     path = inside(root, rel)
-    with open(path, encoding="utf-8", errors="replace") as f:
+    with open(path, encoding="utf-8", errors="replace", newline="") as f:
         return f.read()
 
 
@@ -143,7 +146,7 @@ def write(root, rel, text, expect=None):
     mode = (os.stat(path).st_mode & 0o777) if exists else 0o600
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".notes-", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())
@@ -251,6 +254,23 @@ def search(root, words):
     return out
 
 
+# ---- Ticking a box -----------------------------------------------------------------------------
+BOX = re.compile(r"^(\s*(?:[-*+]|\d{1,9}[.)])[ \t]+\[)([ xX])(\])")
+
+
+def tick(text, line):
+    """The text with the checkbox on that line turned over; everything else, line endings
+    included, exactly as it was."""
+    lines = text.split("\n")
+    if not (0 <= line < len(lines)):
+        return text
+    m = BOX.match(lines[line])
+    if not m:
+        return text
+    lines[line] = m.group(1) + (" " if m.group(2) != " " else "x") + lines[line][m.end(2):]
+    return "\n".join(lines)
+
+
 # ---- Watching: inotify, every folder inside -------------------------------------------------
 IN_MODIFY, IN_ATTRIB, IN_CLOSE_WRITE = 0x2, 0x4, 0x8
 IN_MOVED_FROM, IN_MOVED_TO, IN_CREATE, IN_DELETE = 0x40, 0x80, 0x100, 0x200
@@ -299,12 +319,26 @@ def watch(root, quiet=0.3):
             pending = True
 
 
+def stdin_text():
+    """What came in, exactly: text-mode stdin turns \\r\\n into \\n, and a note written elsewhere
+    then had every line ending changed by a save or a tick."""
+    return sys.stdin.buffer.read().decode("utf-8", "replace")
+
+
 # ---- Running it -------------------------------------------------------------------------------
 def main(argv):
     if len(argv) < 2:
         print(__doc__.strip(), file=sys.stderr)
         return 2
     cmd, args = argv[0], argv[1:]
+    if cmd == "tick":
+        try:
+            line = int(args[0])
+        except ValueError:
+            raise Refused("Notes couldn't tell which box that was.")
+        out = tick(stdin_text(), line)
+        sys.stdout.buffer.write(out.encode("utf-8"))
+        return 0
     root = root_of(args[0])
     if cmd == "ensure":
         out = ensure(root)
@@ -313,10 +347,10 @@ def main(argv):
     elif cmd == "tree":
         out = tree(root)
     elif cmd == "read" and len(args) == 2:
-        sys.stdout.write(read(root, args[1]))
+        sys.stdout.buffer.write(read(root, args[1]).encode("utf-8"))
         return 0
     elif cmd == "write" and len(args) in (2, 3):
-        out = write(root, args[1], sys.stdin.read(), args[2] if len(args) == 3 and args[2] != "" else None)
+        out = write(root, args[1], stdin_text(), args[2] if len(args) == 3 and args[2] != "" else None)
         if out is None:
             print(json.dumps({"conflict": True}))
             return 3

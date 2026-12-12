@@ -1066,6 +1066,50 @@ class NovaAnswers(Case):
             self.assertNotIn(opens, src)
 
 
+class NotesReading(Case):
+    """Notes' reading view draws a note the way Nova's answers are drawn: a note may have come
+    from anywhere (a synced folder, another app), so it never reaches Qt's Markdown, styled or
+    rich text of its own. scripts/safe_markdown.py --notes reads it; the one rich text item
+    (Words) is given only what rich() writes, around words it has escaped; and the only address
+    it can carry is a web or mail link, checked again when clicked."""
+    def src(self):
+        return slate.read("shell", "notes", "Reader.qml")
+
+    def test_no_markup_of_the_notes(self):
+        src = self.src()
+        self.assertNotRegex(src, r"\b(Text|TextEdit)\.(MarkdownText|StyledText|AutoText)\b")
+        self.assertNotRegex(src, r"\bText\.RichText\b")
+        self.assertEqual(len(re.findall(r"textFormat:\s*TextEdit\.RichText", src)), 1, "rich text other than Words")
+        words = re.search(r"component Words: TextEdit \{(.*?)\n    \}", src, re.S)
+        self.assertTrue(words, "Words has moved")
+        self.assertIn("text: reader.rich(runs, strong)", words.group(1))
+        self.assertIn('command: ["python3", reader.script, "--notes"]', src)
+        for f in os.listdir(os.path.join(slate.SHELL, "notes")):
+            if f.endswith(".qml") and f != "Reader.qml":
+                with self.subTest(f):
+                    self.assertNotRegex(slate.read("shell", "notes", f), r"\b(Text|TextEdit)\.(MarkdownText|StyledText|AutoText|RichText)\b")
+
+    def test_rich_escapes_the_words(self):
+        src = self.src()
+        esc = re.search(r"function esc\(s\) \{ return String\(s\)(.*?) \}\n", src)
+        self.assertTrue(esc, "esc() has moved")
+        self.assertEqual(esc.group(1), '.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");')
+        rich = re.search(r"function rich\(runs, strong\) \{(.*?)\n    \}", src, re.S)
+        self.assertTrue(rich, "rich() has moved")
+        self.assertIn("let t = esc(r.text);", rich.group(1))
+        self.assertEqual(set(re.findall(r"<(/?\w+)", rich.group(1))), {"b", "/b", "i", "/i", "span", "/span", "a", "/a"})
+        self.assertNotRegex(rich.group(1), r"url\(|src=")
+        # (the one address: a link, only when openable() says it's a web or mail one)
+        self.assertIn('if (r.link && openable(r.link)) t = "<a href=\\"" + esc(r.link) + "\\"', rich.group(1))
+
+    def test_a_link_opens_only_when_its_a_web_or_mail_one(self):
+        src = self.src()
+        self.assertIn("function openable(link) { return /^(?:https?:\\/\\/|mailto:)[^\\s<>\"'`]+$/i.test(String(link || \"\")); }", src)
+        self.assertIn("onLinkActivated: link => { if (reader.openable(link)) Qt.openUrlExternally(link); }", src)
+        self.assertEqual(src.count("openUrlExternally"), 1)
+        self.assertNotRegex(src, r"\b(Image|AnimatedImage|BorderImage)\s*\{", "a picture in the reading view")
+
+
 class CopiedTextIsNeverAnOption(Case):
     """Text handed to wl-copy as an argument comes after "--", so words that start with a dash
     are still the words: the launcher's answer to 2-7 is "-5", which wl-copy took for an option

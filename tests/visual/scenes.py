@@ -1135,3 +1135,15 @@ SCENES["notes-writing"] = {
     "undo": _NOTES_UNDO + [lambda st: not _notes_open(st),
                            ("!sh", "-c", 'rm -rf "$0" ' + _NOTES_CONF + ' ' + _NOTES_STATE, _NOTES_DIR)],
 }
+# The same note read: its Markdown drawn (a heading, boxes ticked and not, a link, code)
+_NOTES_READ = (
+    'printf "%s\\n" "# Spring launch" "" "A calmer start for people new to Slate. See [the brief](https://example.org/brief)." "" '
+    '"## Before Friday" "" "- [x] Draft the welcome copy" "- [ ] Shorter onboarding" "- [ ] Ask the team" "" '
+    '"\\`\\`\\`" "slate notes" "\\`\\`\\`" > "$0/Work/Launch plan.md"')
+SCENES["notes-reading"] = dict(SCENES["notes-writing"], do=[
+    ("!sh", "-c", _NOTES_MAKE, _NOTES_DIR), ("!sh", "-c", _NOTES_READ, _NOTES_DIR),
+    ("!sh", "-c", 'mkdir -p "$(dirname ' + _NOTES_CONF + ')" "$(dirname ' + _NOTES_STATE + ')" && '
+                  'printf \'{"folder": "%s"}\' "$0" > ' + _NOTES_CONF + ' && '
+                  'printf \'{"expanded": {"Work": true}, "last": "Work/Launch plan.md", "modes": {"Work/Launch plan.md": "read"}}\' > ' + _NOTES_STATE, _NOTES_DIR),
+    ("!sh", "-c", '"$SLATE_DIR/bin/slate" notes')])
+SCENES["notes-reading-light"] = dict(SCENES["notes-reading"], settings={"themeMode": "light", "lightMode": "true"})

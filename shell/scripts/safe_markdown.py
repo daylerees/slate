@@ -22,11 +22,19 @@ blocks, -, * , + and 1. lists with one level of nesting, # headings. Not: an ima
 address in dim text, never something to click; raw HTML and entities stay as typed; a table
 stays its rows; quotes, rules, footnotes and deeper nesting are tidied to plain text.
 
+For Notes (parse(text, notes=True), the reading view of notes/: a note is your own writing, but
+it may have come from anywhere), the same, with three things more: a heading keeps its "level"
+(1-6); a list item that starts with [ ] or [x] has "check": false | true and the "line" it's on
+(counting from 0, for ticking it in the note); and a link to a web or mail address (http, https,
+mailto, nothing else) marks its runs with "link": that address, to open when clicked, the address
+still shown after its words when they differ. Notes' limits are far larger than an answer's.
+
 While an answer is still arriving, an unclosed mark (**bol) is plain characters and an
 unclosed fence is a code box still being filled. Past LIMIT characters or BLOCKS blocks it
 stops, with "…".
 
     safe_markdown.py < answer.md     the blocks, as JSON (for trying it by hand)
+    safe_markdown.py --notes < note.md   the same, as Notes reads a note
 """
 import bisect
 import json
@@ -35,6 +43,10 @@ import sys
 
 LIMIT = 20000          # characters read
 BLOCKS = 200           # blocks (each list item counts as one)
+NOTES_LIMIT = 1000000  # (a note's: far longer than an answer)
+NOTES_BLOCKS = 20000
+TASK = re.compile(r"^\[([ xX])\](?:[ \t]+|$)")
+LINKABLE = re.compile(r"^(?:https?://|mailto:)[^\s<>\"'`]+$", re.I)
 MORE = "…"
 
 FENCE = re.compile(r"^(\s*)(`{3,}|~{3,})\s*([^`\s]*)[^`]*$")
@@ -48,12 +60,13 @@ PUNCT = set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")
 
 # ---- Blocks ------------------------------------------------------------------
 
-def parse(text):
-    """The blocks of an answer (see the top of this file)."""
+def parse(text, notes=False):
+    """The blocks of an answer, or with notes, of a note (see the top of this file)."""
     text = str(text or "")
-    cut = len(text) > LIMIT
-    text = text[:LIMIT].replace("\r\n", "\n").replace("\r", "\n").replace("\t", "    ")
-    blocks, budget = [], [BLOCKS]
+    limit = NOTES_LIMIT if notes else LIMIT
+    cut = len(text) > limit
+    text = text[:limit].replace("\r\n", "\n").replace("\r", "\n").replace("\t", "    ")
+    blocks, budget = [], [NOTES_BLOCKS if notes else BLOCKS]
     lines = text.split("\n")
     i, para, items = 0, [], []
 
@@ -65,7 +78,7 @@ def parse(text):
 
     def end_para():
         if para and room():
-            blocks.append({"type": "paragraph", "runs": inline("\n".join(para))})
+            blocks.append({"type": "paragraph", "runs": inline("\n".join(para), notes)})
             spend()
         elif para:
             budget[0] = -1          # (words left out: "…" says so)
@@ -119,7 +132,9 @@ def parse(text):
         if m:
             end()
             if (m.group(2) or "").strip():
-                blocks.append({"type": "heading", "runs": inline(m.group(2))})
+                blocks.append({"type": "heading", "runs": inline(m.group(2), notes)})
+                if notes:
+                    blocks[-1]["level"] = len(m.group(1))
                 spend()
             i += 1
             continue
@@ -156,13 +171,20 @@ def parse(text):
                 counters[level] = 0
                 marker = "•"
             body = [m.group(3) or ""]
+            at = i
             i += 1
             # Its next lines: the rest of its words
             while i < len(lines) and lines[i].strip() and not ITEM.match(lines[i]) and not FENCE.match(lines[i]) \
                     and not HEADING.match(lines[i]) and not RULE.match(lines[i]):
                 body.append(QUOTE.sub("", lines[i], count=1).strip())
                 i += 1
-            items.append({"level": level, "marker": marker, "runs": inline("\n".join(body))})
+            item = {"level": level, "marker": marker}
+            task = TASK.match(body[0]) if notes else None
+            if task:
+                body[0] = body[0][task.end():]
+                item.update(check=task.group(1) != " ", line=at)
+            item["runs"] = inline("\n".join(body), notes)
+            items.append(item)
             spend()
             continue
         if items:
@@ -343,8 +365,9 @@ def _emphasis(toks):
     return found
 
 
-def _runs(toks):
-    """The tokens as runs of text with their marks, adjacent alike runs joined."""
+def _runs(toks, notes=False):
+    """The tokens as runs of text with their marks, adjacent alike runs joined. (With notes, a
+    link to a web or mail address marks its runs with "link": the address.)"""
     n = len(toks)
     bold, italic = [0] * (n + 1), [0] * (n + 1)
     for a, b, use in _emphasis(toks):
@@ -357,7 +380,7 @@ def _runs(toks):
         if not text:
             return
         run = {"text": text}
-        run.update({k: True for k, v in marks.items() if v})
+        run.update({k: (v if isinstance(v, str) else True) for k, v in marks.items() if v})
         if out and {k: v for k, v in out[-1].items() if k != "text"} == {k: v for k, v in run.items() if k != "text"}:
             out[-1]["text"] += text
         else:
@@ -377,21 +400,22 @@ def _runs(toks):
             add("[image: %s]" % tok[1] if tok[1] else "[image]", **marks)
         elif kind == "link":
             words = "".join(r["text"] for r in tok[1])
+            address = tok[2]
+            link = address if notes and address and LINKABLE.match(address) else ""
             for r in tok[1]:
                 add(r["text"], bold=marks["bold"] or r.get("bold"), italic=marks["italic"] or r.get("italic"),
-                    code=r.get("code"), dim=r.get("dim"))
-            address = tok[2]
+                    code=r.get("code"), dim=r.get("dim"), link=link)
             if address and address != words.strip():
                 add(" ", **marks)
-                add(address, dim=True)
+                add(address, dim=True, link=link)
     return out
 
 
-def inline(s):
+def inline(s, notes=False):
     """One block's words as runs."""
-    return _runs(_tokens(s))
+    return _runs(_tokens(s), notes)
 
 
 if __name__ == "__main__":
-    json.dump(parse(sys.stdin.read()), sys.stdout, ensure_ascii=False, indent=1)
+    json.dump(parse(sys.stdin.read(), notes="--notes" in sys.argv[1:]), sys.stdout, ensure_ascii=False, indent=1)
     sys.stdout.write("\n")

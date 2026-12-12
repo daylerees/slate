@@ -101,6 +101,18 @@ class Notes(Case):
         self.assertEqual(self.mode("Hello.md"), 0o600)
         self.assertEqual([n for n in os.listdir(self.root) if n.startswith(".")], [], "a temporary file was left")
 
+    def test_line_endings_kept_as_written(self):
+        """A note written on Windows (\\r\\n) saves and reads back with its own line endings."""
+        self.js("ensure", self.root)
+        self.js("new", self.root, "", "note", "Windows")
+        subprocess.run([sys.executable, SCRIPT, "write", self.root, "Windows.md"], env=self.h.env, input=b"one\r\ntwo\r\n",
+                       capture_output=True, timeout=20, check=True)
+        with open(os.path.join(self.root, "Windows.md"), "rb") as f:
+            self.assertEqual(f.read(), b"one\r\ntwo\r\n")
+        # (as bytes: the test's own helper reads output as text, which turns \\r\\n into \\n)
+        r = subprocess.run([sys.executable, SCRIPT, "read", self.root, "Windows.md"], env=self.h.env, capture_output=True, timeout=20)
+        self.assertEqual(r.stdout, b"one\r\ntwo\r\n")
+
     def test_a_save_doesnt_overwrite_a_change_made_elsewhere(self):
         self.js("ensure", self.root)
         self.js("new", self.root, "", "note", "Shared")
@@ -226,4 +238,37 @@ class Notes(Case):
         self.assertEqual(code, 1)
         self.assertIn("Notes folder isn't there", out)
         code, out = self.notes("tree", "relative/path", ok=False)
+        self.assertEqual(code, 1)
+
+
+class Tick(Case):
+    """notes.py tick <line>: a box in the reading view ticked or unticked, that line alone changed."""
+
+    def tick(self, text, line):
+        code, out = run([sys.executable, SCRIPT, "tick", str(line)], input=text)
+        self.assertEqual(code, 0, out)
+        return out
+
+    def test_each_kind_of_box(self):
+        text = "- [ ] milk\n  - [x] nested\n* [ ] star\n+ [X] plus\n1. [ ] one\n2) [x] two\n"
+        want = ["- [x] milk", "  - [ ] nested", "* [x] star", "+ [ ] plus", "1. [x] one", "2) [ ] two"]
+        for n, line in enumerate(want):
+            with self.subTest(line):
+                out = self.tick(text, n).split("\n")
+                self.assertEqual(out[n], line)
+                self.assertEqual(out[:n] + out[n + 1:], text.split("\n")[:n] + text.split("\n")[n + 1:], "another line changed")
+
+    def test_other_lines_are_left_alone(self):
+        text = "Title\n\nnot - [ ] a box\n- buy [ ] later\n```\n- [ ] in code? still a line\n```"
+        for n in (0, 1, 2, 3, 99, -1):
+            with self.subTest(n):
+                self.assertEqual(self.tick(text, n), text)
+
+    def test_line_endings_and_words_kept(self):
+        text = "- [ ] ünïcödé  **bold**  \r\n- [x] b\r\n".encode()
+        r = subprocess.run([sys.executable, SCRIPT, "tick", "0"], input=text, capture_output=True, timeout=20)
+        self.assertEqual(r.stdout, "- [x] ünïcödé  **bold**  \r\n- [x] b\r\n".encode())
+
+    def test_a_line_that_isnt_a_number(self):
+        code, out = run([sys.executable, SCRIPT, "tick", "two"], input="- [ ] a")
         self.assertEqual(code, 1)

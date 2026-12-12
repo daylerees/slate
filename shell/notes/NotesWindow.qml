@@ -43,11 +43,32 @@ FloatingWindow {
     // (the tests: whether the menu's open, what has the keyboard, and the search typed)
     readonly property bool menuShown: menu.visible
     readonly property bool hasKeyboard: body.Window.active
+    readonly property int readerBlocks: reader.blocks.length
     function focusName() {
         const f = body.Window.activeFocusItem;
-        return !f ? "" : f === editor ? "editor" : tree.activeFocus ? "tree" : f === search.input ? "search" : String(f.Accessible.name || f.objectName || "");
+        return !f ? "" : f === editor ? "editor" : f === reader ? "reader" : tree.activeFocus ? "tree" : f === search.input ? "search" : String(f.Accessible.name || f.objectName || "");
     }
     function searchFor(t) { search.text = t; }
+    // The window's shortcuts, wherever the keyboard is (the editor asks first: it keeps
+    // Ctrl+letters for itself): Ctrl+W or Ctrl+Q closes, Ctrl+N a new note, Ctrl+Shift+N a new
+    // folder, Ctrl+F the search, Ctrl+S saves now, Ctrl+E writes or reads. True when it was one
+    function shortcut(e) {
+        if (!(e.modifiers & Qt.ControlModifier)) return false;
+        if (e.key === Qt.Key_W || e.key === Qt.Key_Q) win.closeWindow();
+        else if (e.key === Qt.Key_N && (e.modifiers & Qt.ShiftModifier)) win.newFolder();
+        else if (e.key === Qt.Key_N) win.newNote();
+        else if (e.key === Qt.Key_F) search.input.forceActiveFocus();
+        else if (e.key === Qt.Key_S) store.saveNow();
+        else if (e.key === Qt.Key_E) win.switchView();
+        else return false;
+        return true;
+    }
+    // Writing ⇄ reading the open note (Ctrl+E, or Write / Read by its title); the keyboard follows
+    function switchView() {
+        if (store.current === "") return;
+        store.setReading(!store.reading);
+        Qt.callLater(() => { if (store.reading) reader.forceActiveFocus(); else editor.forceActiveFocus(); });
+    }
     function newNote() { store.newNote(store.targetFolder()); }
     function newFolder() { store.newFolder(store.targetFolder()); }
     function askToTrash(it) {
@@ -85,16 +106,7 @@ FloatingWindow {
         focus: true
         // Ctrl+W or Ctrl+Q closes it, Ctrl+N a new note, Ctrl+Shift+N a new folder, Ctrl+F the
         // search, Ctrl+S saves now
-        Keys.onPressed: e => {
-            if (!(e.modifiers & Qt.ControlModifier)) return;
-            if (e.key === Qt.Key_W || e.key === Qt.Key_Q) win.closeWindow();
-            else if (e.key === Qt.Key_N && (e.modifiers & Qt.ShiftModifier)) win.newFolder();
-            else if (e.key === Qt.Key_N) win.newNote();
-            else if (e.key === Qt.Key_F) search.input.forceActiveFocus();
-            else if (e.key === Qt.Key_S) store.saveNow();
-            else return;
-            e.accepted = true;
-        }
+        Keys.onPressed: e => { if (win.shortcut(e)) e.accepted = true; }
 
         // ---- Sidebar ---------------------------------------------------------------------
         Item {
@@ -388,11 +400,20 @@ FloatingWindow {
                 }
                 Text {
                     id: savedText
-                    anchors { right: closeBtn.left; rightMargin: 12; verticalCenter: parent.verticalCenter; verticalCenterOffset: 3 }
+                    anchors { right: viewBtn.left; rightMargin: 12; verticalCenter: parent.verticalCenter; verticalCenterOffset: 3 }
                     visible: store.current !== "" && !store.loading
                     text: store.conflict ? "Not saved yet" : store.saving || store.dirty ? "Saving…" : "Saved"
                     color: Theme.dim
                     font.family: Theme.font; font.pixelSize: Theme.textSize(12)
+                }
+                // Read (the note drawn) or Write (its Markdown), whichever it isn't showing
+                Button {
+                    id: viewBtn
+                    visible: store.current !== ""
+                    anchors { right: closeBtn.left; rightMargin: 10; verticalCenter: closeBtn.verticalCenter }
+                    label: store.reading ? "Write" : "Read"
+                    icon: store.reading ? 0xEB04 : 0xEA39
+                    onClicked: win.switchView()
                 }
                 IconButton {
                     id: closeBtn
@@ -433,7 +454,7 @@ FloatingWindow {
             // The note, as you write it
             Flickable {
                 id: editorScroll
-                visible: store.current !== ""
+                visible: store.current !== "" && !store.reading
                 anchors { top: conflictBar.bottom; topMargin: conflictBar.visible ? 10 : 0; bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 28; rightMargin: 20; bottomMargin: 16 }
                 contentWidth: width
                 contentHeight: editor.implicitHeight
@@ -458,6 +479,20 @@ FloatingWindow {
                     Accessible.name: store.currentName
                     Accessible.multiLine: true
                     onCursorRectangleChanged: editorScroll.follow(cursorRectangle)
+                    // Ctrl+B and Ctrl+I: the chosen words made bold or italic (in Markdown), or the marks put in to type between
+                    function wrap(mark) {
+                        const a = selectionStart, b = selectionEnd, words = selectedText;
+                        remove(a, b);
+                        insert(a, mark + words + mark);
+                        if (words === "") cursorPosition = a + mark.length;
+                        else select(a + mark.length, a + mark.length + words.length);
+                    }
+                    Keys.onPressed: e => {
+                        if (!(e.modifiers & Qt.ControlModifier)) return;
+                        if (e.key === Qt.Key_B) { wrap("**"); e.accepted = true; }
+                        else if (e.key === Qt.Key_I) { wrap("*"); e.accepted = true; }
+                        else if (win.shortcut(e)) e.accepted = true;
+                    }
                     onTextChanged: if (!store.loading && text !== store.draft) store.edit(text)
                     Connections {
                         target: store
@@ -469,6 +504,24 @@ FloatingWindow {
                         color: Theme.dim
                         font: editor.font
                     }
+                }
+            }
+
+            // The note, read: its Markdown drawn (boxes ticked here change the note)
+            Reader {
+                id: reader
+                visible: store.current !== "" && store.reading
+                anchors { top: conflictBar.bottom; topMargin: conflictBar.visible ? 10 : 0; bottom: parent.bottom; left: parent.left; right: parent.right; leftMargin: 28; rightMargin: 20; bottomMargin: 16 }
+                text: store.draft
+                onTicked: line => store.tick(line)
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Document
+                Accessible.name: store.currentName
+                Keys.onPressed: e => {
+                    if (e.key === Qt.Key_Down) { contentY = Math.min(Math.max(0, contentHeight - height), contentY + 40); e.accepted = true; }
+                    else if (e.key === Qt.Key_Up) { contentY = Math.max(0, contentY - 40); e.accepted = true; }
+                    else if (e.key === Qt.Key_PageDown || e.key === Qt.Key_Space) { contentY = Math.min(Math.max(0, contentHeight - height), contentY + height * 0.9); e.accepted = true; }
+                    else if (e.key === Qt.Key_PageUp) { contentY = Math.max(0, contentY - height * 0.9); e.accepted = true; }
                 }
             }
 

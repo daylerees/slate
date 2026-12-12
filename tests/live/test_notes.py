@@ -318,3 +318,44 @@ class NotesFiles(NotesBase):
         self.assertEqual(self.mode(""), "700")
         code, out = self.s.run(["stat", "-c", "%a", other])
         self.assertEqual(out.strip(), "755", "Notes changed the permissions of a folder it didn't make")
+
+
+class NotesReading(NotesFiles):
+    """Writing in Markdown and reading it drawn (notes/Reader.qml, through safe_markdown.py
+    --notes: tests/unit/test_safe_markdown.py ForNotes)."""
+
+    def open_note(self, rel, text):
+        self.put(rel, text)
+        self.until(lambda st: rel in st.get("items", []), "the note listed")
+        self.notes_call("select", rel)
+        self.keys("ctrl+f", "Escape", "Escape", "Return")       # (to the list, then Enter opens it)
+        self.until(lambda st: st.get("current") == rel and st.get("draft") == text and st.get("focus") == "editor",
+                   "the note open, with the keyboard in it")
+
+    def test_ctrl_e_switches_and_each_note_remembers(self):
+        self.open_note("Plan.md", "# Plan\n\n- [ ] milk\n- [x] bread\n")
+        self.keys("ctrl+e")
+        self.until(lambda st: st.get("reading") and st.get("blocks", 0) >= 2 and st.get("focus") == "reader", "the note drawn")
+        self.put("Other.md", "plain\n")
+        self.until(lambda st: "Other.md" in st.get("items", []), "the other note listed")
+        self.notes_call("open", "Other.md")
+        self.until(lambda st: st.get("current") == "Other.md" and not st.get("reading"), "the other note as it was: writing")
+        self.notes_call("open", "Plan.md")
+        self.until(lambda st: st.get("current") == "Plan.md" and st.get("reading"), "the first note still being read")
+        self.keys("ctrl+e")
+        self.until(lambda st: not st.get("reading") and st.get("focus") == "editor", "back to writing")
+
+    def test_a_box_ticked_in_the_reading_view_changes_the_note(self):
+        self.open_note("Shopping.md", "Shopping\n\n- [ ] milk\n- [x] bread\n")
+        self.keys("ctrl+e")
+        self.until(lambda st: st.get("reading") and st.get("blocks", 0) >= 2, "the note drawn")
+        # (by keyboard: Tab to the first box, Space ticks it)
+        self.keys("Tab", "space")
+        self.until(lambda _: self.cat("Shopping.md") == "Shopping\n\n- [x] milk\n- [x] bread\n", "milk ticked in the file", timeout=6)
+        self.notes_call("tick", 3)
+        self.until(lambda _: self.cat("Shopping.md") == "Shopping\n\n- [x] milk\n- [ ] bread\n", "bread unticked in the file", timeout=6)
+
+    def test_ctrl_b_makes_words_bold(self):
+        self.open_note("Bold.md", "")
+        self.keys("ctrl+b", "hi")
+        self.until(lambda _: self.cat("Bold.md") == "**hi**", "the words between bold marks, saved", timeout=6)

@@ -84,8 +84,9 @@ Item {
         }
     }
     // notes.py <cmd> <root> <args…>, then then(code, out, err)
-    function run(cmd, args, then, input) {
-        const p = jobMaker.createObject(store, { command: [script, cmd, root].concat(args || []), input: input === undefined ? null : input, then: then });
+    function run(cmd, args, then, input) { runArgs([cmd, root].concat(args || []), then, input); }
+    function runArgs(args, then, input) {
+        const p = jobMaker.createObject(store, { command: [script].concat(args), input: input === undefined ? null : input, then: then });
         p.running = true;
     }
     // JSON from it, or a message in Slate's words (its own, or what to do next)
@@ -113,10 +114,10 @@ Item {
         path: store.stateFile
         blockLoading: true
         printErrors: false
-        adapter: JsonAdapter { id: state; property var expanded: ({}); property string last: "" }
-        onLoaded: store.expanded = state.expanded || {}
+        adapter: JsonAdapter { id: state; property var expanded: ({}); property string last: ""; property var modes: ({}) }
+        onLoaded: { store.expanded = state.expanded || {}; store.modes = state.modes || {}; }
     }
-    Timer { id: stateSave; interval: 500; onTriggered: { state.expanded = store.expanded; state.last = store.current; stateView.writeAdapter(); } }
+    Timer { id: stateSave; interval: 500; onTriggered: { state.expanded = store.expanded; state.modes = store.modes; state.last = store.current; stateView.writeAdapter(); } }
 
     // Another folder (Change… in the sidebar): saved, and everything read from there
     function chooseFolder(path) {
@@ -290,6 +291,9 @@ Item {
         const e = {};
         for (const k in expanded) e[under(k) ? swap(k) : k] = true;
         expanded = e;
+        const m = {};
+        for (const k in modes) m[under(k) ? swap(k) : k] = modes[k];
+        modes = m;
         stateSave.restart();
         refresh();
     }
@@ -301,6 +305,26 @@ Item {
             if (selected === path) selected = "";
             refresh();
         });
+    }
+
+    // ---- Writing or reading -------------------------------------------------------------------------
+    // Each note remembers which it was in (Ctrl+E or Write / Read switches)
+    property var modes: ({})
+    readonly property bool reading: current !== "" && modes[current] === "read"
+    function setReading(on) {
+        if (current === "") return;
+        const m = Object.assign({}, modes);
+        if (on) m[current] = "read"; else delete m[current];
+        modes = m;
+        stateSave.restart();
+    }
+    // A box ticked in the reading view: that line of the note turned over, then saved as if typed
+    function tick(line) {
+        const path = current, from = draft;
+        runArgs(["tick", String(line)], (code, out, err) => {
+            if (code !== 0) { message = err || "Notes couldn't tick that."; return; }
+            if (path === current && draft === from && out !== from) edit(out);
+        }, from);
     }
 
     // ---- Search ------------------------------------------------------------------------------------

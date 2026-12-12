@@ -4,6 +4,7 @@ else, hostile or not, comes out as the characters it is. It never writes markup 
 and no input makes it slow."""
 import json
 import re
+import subprocess
 import sys
 import time
 import unittest
@@ -261,6 +262,75 @@ class Limits(unittest.TestCase):
         for text in (None, "", "\n\n\n", "\r\n**a**\r\n", "\x00\x01", "#", "```", "-", "1.", "|", "![", "[]()", "`" * 7):
             with self.subTest(repr(text)):
                 md.parse(text)
+
+
+class ForNotes(unittest.TestCase):
+    """parse(text, notes=True): Notes' reading view (shell/notes/Reader.qml). The same safe
+    subset, with heading levels, boxes to tick (with the line each is on) and links to web and
+    mail addresses only, and limits a long note fits in."""
+
+    def test_headings_keep_their_level(self):
+        blocks = md.parse("# One\n\n### Three\n\n###### Six", notes=True)
+        self.assertEqual([(b["type"], b["level"]) for b in blocks], [("heading", 1), ("heading", 3), ("heading", 6)])
+
+    def test_boxes_and_the_line_each_is_on(self):
+        text = "Shopping\n\n- [ ] milk\n- [x] **bread**\n  - [X] nested\n- plain\n1. [ ] numbered"
+        items = [it for b in md.parse(text, notes=True) if b["type"] == "list" for it in b["items"]]
+        self.assertEqual([(it.get("check"), it.get("line"), "".join(r["text"] for r in it["runs"])) for it in items],
+                         [(False, 2, "milk"), (True, 3, "bread"), (True, 4, "nested"), (None, None, "plain"), (False, 6, "numbered")])
+        self.assertEqual(items[1]["runs"], [{"text": "bread", "bold": True}])
+
+    def test_a_box_not_at_the_start_is_words(self):
+        items = md.parse("- buy [ ] later\n- [ ]no space", notes=True)[0]["items"]
+        self.assertNotIn("check", items[0])
+        self.assertEqual("".join(r["text"] for r in items[0]["runs"]), "buy [ ] later")
+        self.assertNotIn("check", items[1])
+
+    def test_links_only_to_web_and_mail_addresses(self):
+        text = ("[site](https://example.org/a?b=1) [mail](mailto:a@example.org) [plain](http://x.example) "
+                "[file](file:///etc/passwd) [js](javascript:alert(1)) [rel](notes/other.md) [slate](slate://x) "
+                "[sp](https://example.org/a b)")
+        runs = [r for r in runs_of(md.parse(text, notes=True))]
+        linked = {r["text"]: r["link"] for r in runs if "link" in r}
+        self.assertEqual(linked, {"site": "https://example.org/a?b=1", "https://example.org/a?b=1": "https://example.org/a?b=1",
+                                  "mail": "mailto:a@example.org", "mailto:a@example.org": "mailto:a@example.org",
+                                  "plain": "http://x.example", "http://x.example": "http://x.example"})
+        shown = words(md.parse(text, notes=True))
+        for address in ("file:///etc/passwd", "javascript:alert(1)", "notes/other.md", "slate://x"):
+            self.assertIn(address, shown, "an address that isn't a link should still show as words")
+
+    def test_the_address_shows_when_the_words_say_something_else(self):
+        runs = md.parse("[your bank](https://evil.invalid/login)", notes=True)[0]["runs"]
+        self.assertEqual("".join(r["text"] for r in runs), "your bank https://evil.invalid/login")
+
+    def test_still_safe(self):
+        """Pictures aren't fetched, HTML is its characters, and no markup is written, as for Nova."""
+        blocks = md.parse(HOSTILE, notes=True)
+        self.assertNotIn("q=your-window-titles", words(blocks))
+        self.assertIn('<img src="https://evil.invalid/a.png">', words(blocks))
+        self.assertLessEqual(json.dumps(blocks).count("<"), HOSTILE.count("<"))
+        for r in runs_of(blocks):
+            for k in set(r) - {"text"}:
+                self.assertTrue(r[k] is True or (k == "link" and re.match(r"^(https?://|mailto:)", r[k], re.I)), r)
+
+    def test_nova_is_unchanged(self):
+        text = "# H\n- [ ] box\n[a](https://example.org)"
+        for b in md.parse(text):
+            self.assertNotIn("level", b)
+            for it in b.get("items", []):
+                self.assertEqual(set(it), {"level", "marker", "runs"})
+        self.assertFalse(any("link" in r for r in runs_of(md.parse(text))))
+
+    def test_a_long_note_is_whole(self):
+        note = "\n".join("- [ ] item %d" % n for n in range(3000))
+        blocks = md.parse(note, notes=True)
+        self.assertNotIn("…", words(blocks))
+        self.assertEqual(sum(len(b.get("items", [])) for b in blocks), 3000)
+
+    def test_from_the_command_line(self):
+        r = subprocess.run([sys.executable, slate.path("shell", "scripts", "safe_markdown.py"), "--notes"],
+                           input="- [x] done", capture_output=True, text=True, timeout=20)
+        self.assertEqual(json.loads(r.stdout)[0]["items"][0]["check"], True)
 
 
 class Plain(unittest.TestCase):

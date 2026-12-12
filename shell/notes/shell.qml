@@ -30,7 +30,7 @@ ShellRoot {
                                     sounds: Theme.testSounds,
                                     root: st.root, ready: st.ready, watching: st.watching, items: st.items.map(i => i.path), rows: st.rows.map(i => i.path),
                                     current: st.current, selected: st.selected, draft: st.draft, dirty: st.dirty, saving: st.saving,
-                                    conflict: st.conflict, message: st.message, found: st.found.map(i => i.path),
+                                    conflict: st.conflict, reading: st.reading, blocks: notesWindow.readerBlocks, message: st.message, found: st.found.map(i => i.path),
                                     renaming: notesWindow.renaming, asking: notesWindow.asking ? notesWindow.asking.title : "",
                                     choosingFolder: notesWindow.choosingFolder, menu: notesWindow.menuShown,
                                     focus: notesWindow.focusName(), active: notesWindow.hasKeyboard });
@@ -41,5 +41,6 @@ ShellRoot {
         function type(text: string): void { notesWindow.store.edit(text); }
         function search(text: string): void { notesWindow.searchFor(text); }
         function useFolder(path: string): void { notesWindow.store.chooseFolder(path); }
+        function tick(line: int): void { notesWindow.store.tick(line); }
     }
 }
