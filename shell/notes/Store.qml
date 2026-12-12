@@ -2,8 +2,8 @@
 // folder's tree, the note that's open, saving it a moment after you stop typing (and before
 // anything else happens to it), and changes made in other apps, watched as they happen.
 //
-// Where the Notes folder is: ~/.config/slate/notes.json ({ "folder": … }, ~/Notes until you
-// choose another). Which folders are open and the note you were on: ~/.local/state/slate/notes.json.
+// Where the Notes folder is: ~/.config/slate/notes.json ({ "folder": … }; until you choose
+// another, Notes in your Documents folder, as your system names it: ~/Documents/Notes). Which folders are open and the note you were on: ~/.local/state/slate/notes.json.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -18,7 +18,27 @@ Item {
 
     // ---- The folder ----------------------------------------------------------------------------
     property string root: ""
-    readonly property string defaultRoot: home + "/Notes"
+    // Notes in your Documents folder (xdg-user-dir DOCUMENTS, which follows your language), else
+    // ~/Documents/Notes. Worked out as Notes opens; "" until then
+    property string defaultRoot: ""
+    property bool configRead: false
+    Process {
+        running: true
+        command: ["sh", "-c", 'd=$(xdg-user-dir DOCUMENTS 2>/dev/null); [ -n "$d" ] && [ "$d" != "$HOME" ] && echo "$d" || echo "$HOME/Documents"']
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const d = text.trim();
+                store.defaultRoot = (d.indexOf("/") === 0 ? d : store.home + "/Documents").replace(/\/+$/, "") + "/Notes";
+                store.begin();
+            }
+        }
+    }
+    // Once both are known: the folder you chose, or the default
+    function begin() {
+        if (!configRead || root !== "") return;
+        if (config.folder !== "") useFolder(config.folder);
+        else if (defaultRoot !== "") useFolder(defaultRoot);
+    }
     readonly property string rootShown: root.indexOf(home + "/") === 0 ? "~" + root.slice(home.length) : root
     property bool ready: false            // the folder's there and its tree has been read
     property var items: []                // notes.py tree: { path, name, kind, depth, mtime }
@@ -85,8 +105,8 @@ Item {
         blockLoading: true
         printErrors: false
         adapter: JsonAdapter { id: config; property string folder: "" }
-        onLoaded: store.useFolder(config.folder || store.defaultRoot)
-        onLoadFailed: store.useFolder(store.defaultRoot)
+        onLoaded: { store.configRead = true; store.begin(); }
+        onLoadFailed: { store.configRead = true; store.begin(); }
     }
     FileView {
         id: stateView
@@ -114,21 +134,29 @@ Item {
         root = path;
         ready = false;
         watcher.running = false;
+        // (only the latest folder counts: one chosen while another was still being read, the
+        // first's answers came after and started the watcher on the wrong folder)
+        const turn = ++folderTurn;
         // (made if it isn't there, private; one you already have is left as it is)
         runJson("ensure", [], v => {
-            if (!v) return;
+            if (!v || turn !== folderTurn) return;
             refresh(() => {
+                if (turn !== folderTurn) return;
                 ready = true;
+                watcher.command = [store.script, "watch", store.root];
                 watcher.running = true;
                 if (current === "" && state.last !== "" && items.some(i => i.path === state.last)) open(state.last);
             });
         });
     }
+    property int folderTurn: 0
+    property bool watching: false         // changes made elsewhere are being watched
 
     // ---- The tree ----------------------------------------------------------------------------------
     function refresh(then) {
+        const from = root;
         runJson("tree", [], v => {
-            if (!v) return;
+            if (!v || from !== root) return;          // (a tree of a folder no longer in use)
             items = v;
             // the open note: gone (removed or moved elsewhere), or changed in another app
             if (current !== "") {
@@ -145,8 +173,11 @@ Item {
     // Changes made anywhere in the folder: Notes' own and other apps'
     Process {
         id: watcher
-        command: [store.script, "watch", store.root]
-        stdout: SplitParser { onRead: line => { if (line === "changed") store.refresh(); } }
+        // (set as it starts, for the folder in use then)
+        // (once it's watching, the folder's read again: anything made while it was starting
+        // would otherwise wait for the next change to show)
+        stdout: SplitParser { onRead: line => { if (line === "ready") { store.watching = true; store.refresh(); } else if (line === "changed") store.refresh(); } }
+        onRunningChanged: if (!running) store.watching = false
     }
     // The rows to show: everything whose folders are all open
     readonly property var rows: {

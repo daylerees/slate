@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Notes' files (notes/shell.qml): every note is a Markdown file and every folder a real folder,
-in your Notes folder (~/Notes unless you chose another). Notes asks this for everything it does
+in your Notes folder (~/Documents/Notes unless you chose another). Notes asks this for everything it does
 on disk, so nothing outside that folder is ever read, written or removed.
 
     notes.py ensure <root>                  make the folder (only you can open it) if it's missing

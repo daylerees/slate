@@ -467,7 +467,7 @@ notes/                  Notes, Slate's notes and todo lists: an app of its own (
   notes/NotesWindow.qml the window: sidebar and content pane, in Settings' layout
   notes/Theme.qml       singleton: Slate's look for Notes, read from ~/.cache/slate/app-theme.json
                         (Config.appTheme) and watched, with Config's names (corner, ms, hover…)
-  notes/Store.qml       the Notes folder (~/.config/slate/notes.json, ~/Notes unless chosen), its
+  notes/Store.qml       the Notes folder (~/.config/slate/notes.json; Notes in your Documents folder, xdg-user-dir DOCUMENTS, unless chosen), its
                         tree, the open note saved a moment after typing stops, changes made in
                         other apps (watched) and a clash between the two; all through scripts/notes.py
   notes/Menu.qml        the right-click menu, DesktopMenu's look and items, inside Notes' window

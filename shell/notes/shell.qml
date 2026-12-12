@@ -28,7 +28,7 @@ ShellRoot {
             return JSON.stringify({ shown: notesWindow.visible, width: notesWindow.width, height: notesWindow.height,
                                     accent: "" + Theme.accent, window: "" + Theme.window, rounded: Theme.corner(10) > 0,
                                     sounds: Theme.testSounds,
-                                    root: st.root, ready: st.ready, items: st.items.map(i => i.path), rows: st.rows.map(i => i.path),
+                                    root: st.root, ready: st.ready, watching: st.watching, items: st.items.map(i => i.path), rows: st.rows.map(i => i.path),
                                     current: st.current, selected: st.selected, draft: st.draft, dirty: st.dirty, saving: st.saving,
                                     conflict: st.conflict, message: st.message, found: st.found.map(i => i.path),
                                     renaming: notesWindow.renaming, asking: notesWindow.asking ? notesWindow.asking.title : "",

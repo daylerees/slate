@@ -40,6 +40,16 @@ class NotesBase(LiveCase):
         super().setUp()
         self.addCleanup(self.quit)
 
+    def keep_notes_config(self):
+        """Notes' own setting (where its folder is) put back as it was."""
+        conf = os.path.join(self.s.env.get("XDG_CONFIG_HOME") or os.path.join(self.s.env["HOME"], ".config"), "slate", "notes.json")
+        code, old = self.s.run(["cat", conf])
+        if code == 0:
+            self.addCleanup(self.s.run, ["sh", "-c", 'printf %s "$1" > "$0"', conf, old])
+        else:
+            self.addCleanup(self.s.run, ["rm", "-f", conf])
+        self.conf = conf
+
     def quit(self):
         self.s.run(["qs", "-p", self.notes_dir(), "ipc", "call", "notes", "close"])
         self.wait(lambda _: self.instances() == 0, "Notes to quit")
@@ -52,6 +62,21 @@ class NotesBase(LiveCase):
 
 
 class Notes(NotesBase):
+    def test_your_notes_go_in_documents_unless_you_choose(self):
+        """With no folder chosen, Notes in your Documents folder (as your system names it, else
+        ~/Documents), made private; Documents made too when it isn't there."""
+        self.keep_notes_config()
+        self.s.run(["rm", "-f", self.conf])
+        code, docs = self.s.run(["sh", "-c", 'd=$(xdg-user-dir DOCUMENTS 2>/dev/null); [ -n "$d" ] && [ "$d" != "$HOME" ] && echo "$d" || echo "$HOME/Documents"'])
+        want = docs.strip().rstrip("/") + "/Notes"
+        code, before = self.s.run(["test", "-e", want])
+        if code != 0:
+            self.addCleanup(self.s.run, ["rm", "-rf", want])
+        self.open()
+        self.wait(lambda _: (self.state() or {}).get("root") == want and self.state()["ready"], f"Notes using {want}")
+        code, out = self.s.run(["stat", "-c", "%a", want])
+        self.assertEqual(out.strip(), "700")
+
     def test_it_opens_on_its_own_floating_in_the_middle(self):
         self.open()
         w = self.window()
@@ -120,17 +145,7 @@ class NotesFiles(NotesBase):
         self.keep_notes_config()
         self.open()
         self.notes_call("useFolder", self.root)
-        self.until(lambda st: (self.state() or {}).get("root") == self.root and self.state()["ready"], "the test's Notes folder in use")
-
-    def keep_notes_config(self):
-        """Notes' own setting (where its folder is) put back as it was."""
-        conf = os.path.join(self.s.env.get("XDG_CONFIG_HOME") or os.path.join(self.s.env["HOME"], ".config"), "slate", "notes.json")
-        code, old = self.s.run(["cat", conf])
-        if code == 0:
-            self.addCleanup(self.s.run, ["sh", "-c", 'printf %s "$1" > "$0"', conf, old])
-        else:
-            self.addCleanup(self.s.run, ["rm", "-f", conf])
-        self.conf = conf
+        self.until(lambda st: st.get("root") == self.root and st.get("ready") and st.get("watching"), "the test's Notes folder in use, and watched")
 
     def notes_call(self, fn, *args):
         code, out = self.s.run(["qs", "-p", self.notes_dir(), "ipc", "call", "notes", fn, *[str(a) for a in args]])
