@@ -1117,3 +1117,21 @@ SCENES["notes-empty"] = {
     "wait": _notes_open, "settle": 1.2, "undo": _NOTES_UNDO + [lambda st: not _notes_open(st)],
 }
 SCENES["notes-empty-light"] = dict(SCENES["notes-empty"], settings={"themeMode": "light", "lightMode": "true"}, settle=2)
+# Notes with folders and notes in its sidebar, one folder open and a note being written
+_NOTES_DIR = "/tmp/slate-scene-notes"
+_NOTES_MAKE = (
+    'rm -rf "$0" && mkdir -p "$0/Work" "$0/Home" "$0/Recipes" && chmod 700 "$0" && '
+    'printf "%s\\n" "Ideas for the spring launch" "" "- A calmer welcome screen" "- Shorter onboarding" "- Ask the team on Friday" > "$0/Work/Launch plan.md" && '
+    'printf "x" > "$0/Work/Meeting notes.md" && printf "x" > "$0/Home/Shopping.md" && printf "x" > "$0/Reading list.md"')
+_NOTES_CONF = '"${XDG_CONFIG_HOME:-$HOME/.config}/slate/notes.json"'
+_NOTES_STATE = '"${XDG_STATE_HOME:-$HOME/.local/state}/slate/notes.json"'
+SCENES["notes-writing"] = {
+    "do": [("!sh", "-c", _NOTES_MAKE, _NOTES_DIR),
+           ("!sh", "-c", 'mkdir -p "$(dirname ' + _NOTES_CONF + ')" "$(dirname ' + _NOTES_STATE + ')" && '
+                         'printf \'{"folder": "%s"}\' "$0" > ' + _NOTES_CONF + ' && '
+                         'printf \'{"expanded": {"Work": true}, "last": "Work/Launch plan.md"}\' > ' + _NOTES_STATE, _NOTES_DIR),
+           ("!sh", "-c", '"$SLATE_DIR/bin/slate" notes')],
+    "wait": _notes_open, "settle": 2.5,
+    "undo": _NOTES_UNDO + [lambda st: not _notes_open(st),
+                           ("!sh", "-c", 'rm -rf "$0" ' + _NOTES_CONF + ' ' + _NOTES_STATE, _NOTES_DIR)],
+}

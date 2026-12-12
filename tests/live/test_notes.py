@@ -6,11 +6,13 @@ forward rather than starting another. It draws in Slate's look from the theme fi
 import json
 import os
 import re
+import shutil
+import subprocess
 
 from live import LiveCase
 
 
-class Notes(LiveCase):
+class NotesBase(LiveCase):
     def notes_dir(self):
         return os.path.join(self.s.slate_dir, "notes")
 
@@ -47,6 +49,9 @@ class Notes(LiveCase):
         self.wait(lambda _: (self.state() or {}).get("shown") and self.window(), "Notes open")
         return self.state()
 
+
+
+class Notes(NotesBase):
     def test_it_opens_on_its_own_floating_in_the_middle(self):
         self.open()
         w = self.window()
@@ -101,3 +106,200 @@ class Notes(LiveCase):
         code, out = self.s.run(["qs", "log", "-p", self.notes_dir()])
         bad = [l for l in out.splitlines() if re.search(r"\b(ERROR|WARN)\b", l) and "qml" in l.lower()]
         self.assertEqual(bad, [], "Notes logged problems")
+
+
+class NotesFiles(NotesBase):
+    """Notes' folders and notes (scripts/notes.py does the file work: tests/unit/test_notes.py).
+    Each test has a Notes folder of its own, chosen the way Change… chooses one."""
+
+    def setUp(self):
+        super().setUp()
+        code, out = self.s.run(["mktemp", "-d", "-t", "notes-test.XXXXXX"])
+        self.root = os.path.join(out.strip(), "My notes")
+        self.addCleanup(self.s.run, ["rm", "-rf", out.strip()])
+        self.keep_notes_config()
+        self.open()
+        self.notes_call("useFolder", self.root)
+        self.until(lambda st: (self.state() or {}).get("root") == self.root and self.state()["ready"], "the test's Notes folder in use")
+
+    def keep_notes_config(self):
+        """Notes' own setting (where its folder is) put back as it was."""
+        conf = os.path.join(self.s.env.get("XDG_CONFIG_HOME") or os.path.join(self.s.env["HOME"], ".config"), "slate", "notes.json")
+        code, old = self.s.run(["cat", conf])
+        if code == 0:
+            self.addCleanup(self.s.run, ["sh", "-c", 'printf %s "$1" > "$0"', conf, old])
+        else:
+            self.addCleanup(self.s.run, ["rm", "-f", conf])
+        self.conf = conf
+
+    def notes_call(self, fn, *args):
+        code, out = self.s.run(["qs", "-p", self.notes_dir(), "ipc", "call", "notes", fn, *[str(a) for a in args]])
+        self.assertNotIn("not found", out.lower(), out)
+        return out
+
+    def path(self, *parts):
+        return os.path.join(self.root, *parts)
+
+    def put(self, rel, text):
+        """A note written by another app."""
+        self.s.run(["sh", "-c", 'mkdir -p "$(dirname "$0")" && printf %s "$1" > "$0"', self.path(rel), text])
+
+    def cat(self, rel):
+        code, out = self.s.run(["cat", self.path(rel)])
+        return out if code == 0 else None
+
+    def mode(self, rel):
+        code, out = self.s.run(["stat", "-c", "%a", self.path(rel)])
+        return out.strip()
+
+    KEYS = {"Return", "Escape", "Right", "Left", "Up", "Down", "Delete", "Tab", "Home", "End", "F2", "BackSpace", "space", "Menu"}
+
+    def until(self, cond, what, timeout=8):
+        """Wait for cond() on Notes' own state, saying what that was if it doesn't come."""
+        import time
+        end = time.time() + timeout
+        while time.time() < end:
+            if cond(self.st()):
+                return self.st()
+            self.s.settle(0.15)
+        st = self.st()
+        st.pop("sounds", None)
+        code, log = self.s.run(["qs", "log", "-p", self.notes_dir()])
+        tail = "\n".join(l for l in log.splitlines()[-12:])
+        self.fail(f"timed out waiting for {what}; Notes' state was: {json.dumps(st)[:900]}\nNotes' log ends:\n{tail}")
+
+    def keys(self, *keys, gap=150):
+        """The keys typed for real (wtype), into whichever window has the keyboard: Notes'."""
+        if not shutil.which("wtype"):
+            self.skipTest("wtype isn't installed")
+        # (into Notes: its window given the keyboard first, as it is when you click it)
+        if not self.st().get("active"):
+            self.s.hyprctl("dispatch", 'function() hl.dispatch(hl.dsp.focus({ window = "class:^(slate-notes)$" })) end')
+            self.until(lambda st: st.get("active"), "Notes' window with the keyboard")
+        args = ["wtype", "-s", "1000"]          # (a moment for its keymap, as the keyboard tests wait)
+        for k in keys:
+            if k.startswith("ctrl+"):
+                args += ["-M", "ctrl", "-k", k[5:], "-m", "ctrl", "-s", str(gap)]
+            elif k in self.KEYS:
+                args += ["-k", k, "-s", str(gap)]
+            else:
+                args += [k, "-s", str(gap)]           # (words, typed)
+        p = subprocess.Popen(args, env=self.s.env, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(p.kill)
+        _, err = p.communicate(timeout=30)
+        self.assertEqual(p.returncode, 0, f"wtype {args}: {err}")
+
+    def st(self):
+        return self.state() or {}
+
+    def test_the_folder_is_made_private_and_chosen_for_next_time(self):
+        self.assertEqual(self.mode(""), "700")
+        code, out = self.s.run(["cat", self.conf])
+        self.assertEqual(json.loads(out)["folder"], self.root, "the chosen folder wasn't remembered")
+
+    def test_a_note_made_in_another_app_shows_up(self):
+        self.put("From elsewhere.md", "hello\n")
+        self.until(lambda st: "From elsewhere.md" in st.get("items", []), "the note in the sidebar")
+        self.put("Deep/er/Nested.md", "x")
+        self.until(lambda st: "Deep/er/Nested.md" in st.get("items", []), "a note made in new folders")
+
+    def test_writing_saves_by_itself(self):
+        self.put("Diary.md", "Day one\n")
+        self.until(lambda st: "Diary.md" in st.get("items", []), "the note listed")
+        self.notes_call("open", "Diary.md")
+        self.until(lambda st: st.get("draft") == "Day one\n", "the note open")
+        self.notes_call("type", "Day one\nDay two\n")
+        self.until(lambda st: self.cat("Diary.md") == "Day one\nDay two\n", "what was typed saved to the file", timeout=6)
+        self.until(lambda st: not st["dirty"] and not st["saving"], "saved")
+        self.assertEqual(self.mode("Diary.md"), "644", "Notes changed the permissions of a note it didn't make")
+
+    def test_a_new_note_by_keyboard_is_a_private_file_named_as_typed(self):
+        self.keys("ctrl+n")
+        self.until(lambda st: st.get("renaming") == "Untitled.md", "the new note's name ready to type")
+        self.assertEqual(self.mode("Untitled.md"), "600")
+        self.keys("Groceries", "Return")
+        self.until(lambda st: "Groceries.md" in st.get("items", []), "the note renamed as typed")
+        self.until(lambda st: st.get("current") == "Groceries.md", "the open note following its new name")
+        self.assertIsNone(self.cat("Untitled.md"))
+        self.assertEqual(self.mode("Groceries.md"), "600")
+
+    def test_a_new_folder_and_a_note_inside_it(self):
+        # (New folder from the list's menu, by keyboard: the menu key, then Down to it. Its own
+        # shortcut, Ctrl+Shift+N, can't be typed here: wtype's keymap gives Shift and a letter no key)
+        self.keys("ctrl+f", "Escape", "Escape")
+        self.until(lambda st: st.get("focus") == "tree", "the list with the keyboard")
+        self.keys("Menu")
+        self.until(lambda st: st.get("menu"), "the list's menu open")
+        self.keys("Down", "Down", "Return")
+        self.until(lambda st: st.get("renaming") == "New folder", "the new folder's name ready to type")
+        self.keys("Work", "Return")
+        self.until(lambda st: "Work" in st.get("items", []), "the folder renamed")
+        self.assertEqual(self.mode("Work"), "700")
+        self.notes_call("select", "Work")
+        self.keys("ctrl+n")
+        self.until(lambda st: st.get("renaming") == "Work/Untitled.md", "a new note inside the chosen folder")
+        self.keys("Return")
+        self.until(lambda st: "Work/Untitled.md" in st.get("rows", []), "the folder opened to show it")
+
+    def test_folders_open_and_close_by_keyboard(self):
+        self.put("Home/Inside.md", "x")
+        self.until(lambda st: "Home" in st.get("items", []), "the folder listed")
+        self.assertNotIn("Home/Inside.md", self.st()["rows"], "a closed folder showed what's inside it")
+        self.notes_call("select", "Home")
+        self.keys("ctrl+f", "Escape", "Escape")          # (the search, then down into the list)
+        self.until(lambda st: st.get("focus") == "tree", "the list with the keyboard")
+        self.keys("Right")
+        self.until(lambda st: "Home/Inside.md" in st.get("rows", []), "Right opened the folder")
+        self.keys("Right")
+        self.until(lambda st: st.get("selected") == "Home/Inside.md", "Right again went into it")
+        self.keys("Left", "Left")
+        self.until(lambda st: "Home/Inside.md" not in st.get("rows", []), "Left went up and closed it")
+        self.assertEqual(self.st()["selected"], "Home")
+
+    def test_a_change_made_elsewhere_while_writing_asks_which_to_keep(self):
+        self.put("Shared.md", "theirs, first\n")
+        self.until(lambda st: "Shared.md" in st.get("items", []), "the note listed")
+        self.notes_call("open", "Shared.md")
+        self.until(lambda st: st.get("draft") == "theirs, first\n", "the note open")
+        # (written to, and changed in another app before Notes' save a moment later)
+        self.notes_call("type", "mine\n")
+        self.put("Shared.md", "theirs, changed\n")
+        self.until(lambda st: st.get("conflict"), "Notes asking which to keep")
+        self.assertEqual(self.cat("Shared.md"), "theirs, changed\n", "Notes wrote over the other app's change")
+        self.notes_call("type", "mine, still\n")
+        self.s.settle(1.5)
+        self.assertEqual(self.cat("Shared.md"), "theirs, changed\n", "Notes saved while it was asking")
+
+    def test_moving_to_the_waste_basket_asks_first(self):
+        if not self.s.run(["sh", "-c", "command -v gio"])[0] == 0:
+            self.skipTest("gio isn't installed")
+        self.put("Old.md", "x")
+        self.until(lambda st: "Old.md" in st.get("items", []), "the note listed")
+        self.notes_call("select", "Old.md")
+        self.keys("ctrl+f", "Escape", "Escape")
+        self.until(lambda st: st.get("focus") == "tree", "the list with the keyboard")
+        self.keys("Delete")
+        self.until(lambda st: "Waste Basket" in st.get("asking", ""), "Notes asking first")
+        self.assertIn("attention", self.st()["sounds"])
+        self.assertEqual(self.cat("Old.md"), "x", "removed before it was asked")
+        self.keys("Return")
+        self.until(lambda st: "Old.md" not in st.get("items", []) and self.cat("Old.md") is None, "the note in the Waste Basket")
+
+    def test_search_finds_words_in_notes(self):
+        self.put("Shopping.md", "- [ ] Oat milk\n")
+        self.put("Other.md", "nothing\n")
+        self.until(lambda st: len(st.get("items", [])) == 2, "both notes listed")
+        self.notes_call("search", "oat")
+        self.until(lambda st: st.get("found") == ["Shopping.md"], "the note with the word found")
+
+    def test_another_folder_shows_its_own_notes(self):
+        self.put("In the first.md", "x")
+        self.until(lambda st: "In the first.md" in st.get("items", []), "the first folder's note")
+        other = self.root + " (other)"
+        self.addCleanup(self.s.run, ["rm", "-rf", other])
+        self.s.run(["sh", "-c", 'mkdir -p "$0" && printf x > "$0/Elsewhere.md"', other])
+        self.notes_call("useFolder", other)
+        self.until(lambda st: st.get("items") == ["Elsewhere.md"], "the other folder's notes")
+        self.assertEqual(self.mode(""), "700")
+        code, out = self.s.run(["stat", "-c", "%a", other])
+        self.assertEqual(out.strip(), "755", "Notes changed the permissions of a folder it didn't make")

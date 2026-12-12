@@ -467,8 +467,16 @@ notes/                  Notes, Slate's notes and todo lists: an app of its own (
   notes/NotesWindow.qml the window: sidebar and content pane, in Settings' layout
   notes/Theme.qml       singleton: Slate's look for Notes, read from ~/.cache/slate/app-theme.json
                         (Config.appTheme) and watched, with Config's names (corner, ms, hover…)
-  notes/HoverFill.qml, notes/FocusRing.qml, notes/ClickTap.qml, notes/IconButton.qml
+  notes/Store.qml       the Notes folder (~/.config/slate/notes.json, ~/Notes unless chosen), its
+                        tree, the open note saved a moment after typing stops, changes made in
+                        other apps (watched) and a clash between the two; all through scripts/notes.py
+  notes/Menu.qml        the right-click menu, DesktopMenu's look and items, inside Notes' window
+  notes/HoverFill.qml, notes/FocusRing.qml, notes/ClickTap.qml, notes/IconButton.qml,
+  notes/Button.qml, notes/SearchField.qml
                         Slate's own of the same names, drawing with Theme rather than Config
+scripts/notes.py        Notes' files: tree, read, write (atomic, refusing a change made
+                        elsewhere), new, rename, move, trash (gio), search, watch (inotify).
+                        Refuses any path that leaves the Notes folder; what it makes is 0700/0600
 greeter/                the login screen (see LOCK-AND-LOGIN.md); greeter/files lists
                         everything it's installed with, greeter/emergency/ is its fallback
 ```

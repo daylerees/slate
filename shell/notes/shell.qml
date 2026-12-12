@@ -11,8 +11,8 @@ import Quickshell.Io
 
 ShellRoot {
     NotesWindow { id: notesWindow; visible: true }
-    // (closing the window ends Notes)
-    Connections { target: notesWindow; function onVisibleChanged() { if (!notesWindow.visible) Qt.quit(); } }
+    // (closing the window, from Hyprland too, ends Notes once what you've written is saved)
+    Connections { target: notesWindow; function onVisibleChanged() { if (!notesWindow.visible) notesWindow.closeWindow(); } }
 
     IpcHandler {
         target: "notes"
@@ -20,12 +20,26 @@ ShellRoot {
         function raise(): void {
             Quickshell.execDetached(["hyprctl", "dispatch", `function() hl.dispatch(hl.dsp.focus({ window = "class:^(slate-notes)$" })) end`]);
         }
-        function close(): void { Qt.quit(); }
+        // (what you've written is saved first)
+        function close(): void { notesWindow.closeWindow(); }
         // (the tests: what's showing, as JSON)
         function state(): string {
+            const st = notesWindow.store;
             return JSON.stringify({ shown: notesWindow.visible, width: notesWindow.width, height: notesWindow.height,
                                     accent: "" + Theme.accent, window: "" + Theme.window, rounded: Theme.corner(10) > 0,
-                                    sounds: Theme.testSounds });
+                                    sounds: Theme.testSounds,
+                                    root: st.root, ready: st.ready, items: st.items.map(i => i.path), rows: st.rows.map(i => i.path),
+                                    current: st.current, selected: st.selected, draft: st.draft, dirty: st.dirty, saving: st.saving,
+                                    conflict: st.conflict, message: st.message, found: st.found.map(i => i.path),
+                                    renaming: notesWindow.renaming, asking: notesWindow.asking ? notesWindow.asking.title : "",
+                                    choosingFolder: notesWindow.choosingFolder, menu: notesWindow.menuShown,
+                                    focus: notesWindow.focusName(), active: notesWindow.hasKeyboard });
         }
+        // (the tests: what a person would do, without the pointer)
+        function open(path: string): void { notesWindow.store.open(path); }
+        function select(path: string): void { notesWindow.store.selected = path; }
+        function type(text: string): void { notesWindow.store.edit(text); }
+        function search(text: string): void { notesWindow.searchFor(text); }
+        function useFolder(path: string): void { notesWindow.store.chooseFolder(path); }
     }
 }

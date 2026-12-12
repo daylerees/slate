@@ -1,0 +1,229 @@
+"""scripts/notes.py: Notes' files. Every note is a Markdown file and every folder a real folder in
+the Notes folder; nothing outside it is ever read, written or removed (links that point out are
+refused), and what Notes makes is private (folders 0700, notes 0600) whatever the umask."""
+import json
+import os
+import stat
+import subprocess
+import sys
+import time
+
+import slate
+from slate import Case, run
+
+SCRIPT = slate.path("shell", "scripts", "notes.py")
+
+
+class Notes(Case):
+    scratch = True
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.h("Notes")
+        self.addCleanup(os.umask, os.umask(0o022))       # (an everyday umask: what Notes makes must be private anyway)
+
+    def notes(self, *args, input=None, ok=True):
+        code, out = run([sys.executable, SCRIPT, *args], env=self.h.env, input=input)
+        if ok:
+            self.assertEqual(code, 0, out)
+        return code, out
+
+    def js(self, *args, **kw):
+        return json.loads(self.notes(*args, **kw)[1])
+
+    def mode(self, *parts):
+        return stat.S_IMODE(os.stat(os.path.join(self.root, *parts)).st_mode)
+
+    def test_the_folder_is_made_private(self):
+        self.js("ensure", self.root)
+        self.assertTrue(os.path.isdir(self.root))
+        self.assertEqual(self.mode(), 0o700)
+
+    def test_a_folder_you_already_have_is_left_as_it_is(self):
+        os.makedirs(self.root)
+        os.chmod(self.root, 0o755)
+        self.js("ensure", self.root)
+        self.assertEqual(self.mode(), 0o755, "Notes changed the permissions of a folder it didn't make")
+
+    def test_new_notes_and_folders_are_private_files_and_folders(self):
+        self.js("ensure", self.root)
+        f = self.js("new", self.root, "", "folder", "Work")["path"]
+        self.assertEqual(f, "Work")
+        self.assertEqual(self.mode("Work"), 0o700)
+        n = self.js("new", self.root, "Work", "note", "Plan")["path"]
+        self.assertEqual(n, "Work/Plan.md")
+        self.assertEqual(self.mode("Work", "Plan.md"), 0o600)
+        # (deeper: as deep as you like)
+        self.js("new", self.root, "Work", "folder", "2027")
+        self.assertEqual(self.js("new", self.root, "Work/2027", "note", "Q1")["path"], "Work/2027/Q1.md")
+
+    def test_a_taken_name_gets_a_number(self):
+        self.js("ensure", self.root)
+        self.assertEqual(self.js("new", self.root, "", "note", "Ideas")["path"], "Ideas.md")
+        self.assertEqual(self.js("new", self.root, "", "note", "Ideas")["path"], "Ideas 2.md")
+        self.assertEqual(self.js("new", self.root, "", "note", "Ideas")["path"], "Ideas 3.md")
+
+    def test_titles_are_made_safe_as_file_names(self):
+        self.js("ensure", self.root)
+        for title, want in [("a/b", "a-b.md"), ("../up", "-up.md"), (".hidden", "hidden.md"), ("", "Untitled.md"),
+                            ("  lots   of space ", "lots of space.md"), ("Shopping.md", "Shopping.md"),
+                            ("tab\there", "tab-here.md"), ("x" * 300, "x" * 100 + ".md")]:
+            with self.subTest(title):
+                path = self.js("new", self.root, "", "note", title)["path"]
+                self.assertEqual(path, want)
+                self.assertTrue(os.path.isfile(os.path.join(self.root, want)))
+
+    def test_the_tree_has_folders_first_then_notes_and_nothing_hidden(self):
+        self.js("ensure", self.root)
+        for kind, folder, title in [("note", "", "b note"), ("note", "", "A note"), ("folder", "", "Zed"),
+                                    ("folder", "", "alpha"), ("note", "alpha", "inside")]:
+            self.js("new", self.root, folder, kind, title)
+        with open(os.path.join(self.root, ".hidden.md"), "w") as f:
+            f.write("x")
+        with open(os.path.join(self.root, "picture.png"), "w") as f:
+            f.write("x")
+        t = self.js("tree", self.root)
+        self.assertEqual([(i["path"], i["kind"], i["depth"]) for i in t], [
+            ("alpha", "folder", 0), ("alpha/inside.md", "note", 1), ("Zed", "folder", 0),
+            ("A note.md", "note", 0), ("b note.md", "note", 0)])
+        self.assertEqual(t[1]["name"], "inside")
+
+    def test_write_then_read_back(self):
+        self.js("ensure", self.root)
+        self.js("new", self.root, "", "note", "Hello")
+        text = "# Hello\n\nSome *words*, \"quotes\" and ünïcödé.\n"
+        out = self.js("write", self.root, "Hello.md", input=text)
+        # (as text: a nanosecond time is too big for QML's numbers, and rounded it never matched)
+        self.assertIsInstance(out["mtime"], str)
+        self.assertEqual(out["mtime"], str(os.stat(os.path.join(self.root, "Hello.md")).st_mtime_ns))
+        self.assertEqual([i["mtime"] for i in self.js("tree", self.root)], [out["mtime"]])
+        self.assertEqual(self.notes("read", self.root, "Hello.md")[1], text)
+        self.assertEqual(self.mode("Hello.md"), 0o600)
+        self.assertEqual([n for n in os.listdir(self.root) if n.startswith(".")], [], "a temporary file was left")
+
+    def test_a_save_doesnt_overwrite_a_change_made_elsewhere(self):
+        self.js("ensure", self.root)
+        self.js("new", self.root, "", "note", "Shared")
+        first = self.js("write", self.root, "Shared.md", input="mine\n")["mtime"]
+        time.sleep(0.02)
+        with open(os.path.join(self.root, "Shared.md"), "w") as f:
+            f.write("changed in another app\n")
+        code, out = self.notes("write", self.root, "Shared.md", first, input="mine again\n", ok=False)
+        self.assertEqual(code, 3, out)
+        self.assertTrue(json.loads(out)["conflict"])
+        self.assertEqual(self.notes("read", self.root, "Shared.md")[1], "changed in another app\n")
+        # ...and as it was read, it saves
+        now = os.stat(os.path.join(self.root, "Shared.md")).st_mtime_ns
+        self.js("write", self.root, "Shared.md", str(now), input="mine, after all\n")
+        self.assertEqual(self.notes("read", self.root, "Shared.md")[1], "mine, after all\n")
+
+    def test_rename_and_move(self):
+        self.js("ensure", self.root)
+        self.js("new", self.root, "", "folder", "Work")
+        self.js("new", self.root, "", "folder", "Home")
+        self.js("new", self.root, "", "note", "Plan")
+        self.assertEqual(self.js("rename", self.root, "Plan.md", "Big plan")["path"], "Big plan.md")
+        self.assertEqual(self.js("move", self.root, "Big plan.md", "Work")["path"], "Work/Big plan.md")
+        self.assertEqual(self.js("move", self.root, "Work", "Home")["path"], "Home/Work")
+        self.assertTrue(os.path.isfile(os.path.join(self.root, "Home", "Work", "Big plan.md")))
+        self.assertEqual(self.js("move", self.root, "Home/Work/Big plan.md", "")["path"], "Big plan.md")
+        self.assertEqual(self.js("rename", self.root, "Home", "House")["path"], "House")
+
+    def test_a_folder_cant_go_inside_itself(self):
+        self.js("ensure", self.root)
+        self.js("new", self.root, "", "folder", "A")
+        self.js("new", self.root, "A", "folder", "B")
+        for dest in ("A", "A/B"):
+            with self.subTest(dest):
+                code, out = self.notes("move", self.root, "A", dest, ok=False)
+                self.assertEqual(code, 1)
+                self.assertIn("can't go inside itself", out)
+        self.assertTrue(os.path.isdir(os.path.join(self.root, "A", "B")))
+
+    def test_trash_goes_to_the_waste_basket(self):
+        self.js("ensure", self.root)
+        self.js("new", self.root, "", "note", "Old")
+        code, out = self.notes("trash", self.root, "Old.md", ok=False)
+        if code != 0 and "gio isn't installed" in out:
+            self.skipTest("gio isn't installed")
+        self.assertEqual(code, 0, out)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "Old.md")))
+        trashed = os.path.join(self.h.data, "Trash", "files")
+        self.assertIn("Old.md", os.listdir(trashed) if os.path.isdir(trashed) else [], "not in the Waste Basket")
+
+    def test_nothing_outside_the_folder_is_touched(self):
+        self.js("ensure", self.root)
+        outside = self.h("outside")
+        os.makedirs(outside)
+        secret = os.path.join(outside, "secret.md")
+        with open(secret, "w") as f:
+            f.write("not yours to read\n")
+        os.symlink(outside, os.path.join(self.root, "Linked"))
+        os.symlink(secret, os.path.join(self.root, "Linked note.md"))
+        attempts = [
+            ("read", self.root, "../outside/secret.md"),
+            ("read", self.root, secret),
+            ("read", self.root, "Linked/secret.md"),
+            ("read", self.root, "Linked note.md"),
+            ("write", self.root, "Linked/secret.md"),
+            ("write", self.root, "../outside/new.md"),
+            ("new", self.root, "Linked", "note", "planted"),
+            ("new", self.root, "..", "folder", "planted"),
+            ("rename", self.root, "Linked note.md", "renamed"),
+            ("move", self.root, "Linked", ""),
+            ("move", self.root, "../outside", ""),
+            ("trash", self.root, "Linked/secret.md"),
+            ("trash", self.root, "Linked note.md"),
+            ("trash", self.root, ""),
+            ("rename", self.root, "", "Elsewhere"),
+        ]
+        for a in attempts:
+            with self.subTest(a):
+                code, out = self.notes(*a, input="planted\n", ok=False)
+                self.assertNotEqual(code, 0, f"{a} was allowed: {out}")
+                self.assertNotIn("not yours to read", out)
+        with open(secret) as f:
+            self.assertEqual(f.read(), "not yours to read\n")
+        self.assertEqual(sorted(os.listdir(outside)), ["secret.md"])
+        # (and the tree leaves the links out)
+        self.assertEqual(self.js("tree", self.root), [])
+
+    def test_search_finds_titles_and_text(self):
+        self.js("ensure", self.root)
+        self.js("new", self.root, "", "folder", "Home")
+        self.js("new", self.root, "Home", "note", "Shopping")
+        self.js("write", self.root, "Home/Shopping.md", input="- [ ] Milk\n- [ ] Bread\n")
+        self.js("new", self.root, "", "note", "Milk ideas")
+        self.js("new", self.root, "", "note", "Other")
+        found = self.js("search", self.root, "milk")
+        self.assertEqual(sorted(f["path"] for f in found), ["Home/Shopping.md", "Milk ideas.md"])
+        shop = [f for f in found if f["path"] == "Home/Shopping.md"][0]
+        self.assertEqual(shop["snippet"], "- [ ] Milk")
+        self.assertEqual([f["path"] for f in self.js("search", self.root, "MILK bread")], ["Home/Shopping.md"])
+        self.assertEqual(self.js("search", self.root, "   "), [])
+
+    def test_watch_says_when_something_changes(self):
+        self.js("ensure", self.root)
+        self.js("new", self.root, "", "folder", "Work")
+        p = self.spawn([sys.executable, SCRIPT, "watch", self.root], env=self.h.env, stdout=subprocess.PIPE, text=True)
+        self.assertEqual(p.stdout.readline().strip(), "ready")
+
+        def changed():
+            self.assertEqual(p.stdout.readline().strip(), "changed")
+
+        with open(os.path.join(self.root, "Work", "made elsewhere.md"), "w") as f:
+            f.write("x")
+        changed()
+        # (a folder made after it started is watched too)
+        os.makedirs(os.path.join(self.root, "New"))
+        changed()
+        with open(os.path.join(self.root, "New", "deeper.md"), "w") as f:
+            f.write("x")
+        changed()
+
+    def test_a_missing_folder_says_so(self):
+        code, out = self.notes("tree", self.root, ok=False)
+        self.assertEqual(code, 1)
+        self.assertIn("Notes folder isn't there", out)
+        code, out = self.notes("tree", "relative/path", ok=False)
+        self.assertEqual(code, 1)
