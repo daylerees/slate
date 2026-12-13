@@ -212,6 +212,8 @@ PanelWindow {
         // Start an app by its desktop entry's id (as the launcher would: counted, and on the
         // secret workspace when that's showing). Only an app: no command, file or address
         function launch(id: string): string {
+            // (Notes, Slate's app of its own: as its entry in the list starts it)
+            if (id === root.slateNotesApp.id) { Quickshell.execDetached([Config.slateCommand, "notes"]); return "ok"; }
             const app = DesktopEntries.applications.values.find(a => a.id === id && !a.noDisplay);
             if (!app) return "unknown";
             root.launch(app);

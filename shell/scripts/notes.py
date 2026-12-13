@@ -14,6 +14,12 @@ on disk, so nothing outside that folder is ever read, written or removed.
     notes.py trash <root> <path>            to the Waste Basket (gio trash)
     notes.py search <root> <words>          notes whose title or text has them, as JSON
     notes.py watch <root>                   a line ("changed") whenever anything in it changes
+    notes.py where                          where your Notes folder is: the one chosen in Notes
+                                            (~/.config/slate/notes.json), else Notes in your Documents
+    notes.py add-item <root> <list> <words> an item added to the todo list with that name (any case;
+                                            "shopping" finds "Shopping list"), or to a new list by that
+                                            name when there's none; says only whether it made one
+    notes.py add-note <root> <title> < text a new note with that title and text
     notes.py todo < text                    the text as a todo list, as JSON: {"list": bool, "eol",
                                             "lines": [{"item": true, "indent", "marker", "done", "text",
                                             "raw"} | {"item": false, "raw"}]} (Notes writes it back
@@ -273,6 +279,89 @@ def search(root, words):
     return out
 
 
+# ---- Where the folder is, and adding (for assistants: scripts/slate-mcp.py's notes tool) ------
+def where():
+    """The Notes folder: the one chosen in Notes, else Notes in your Documents folder (as your
+    system names it, else ~/Documents). Notes itself asks this too, so the two never differ."""
+    home = os.path.expanduser("~")
+    conf = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config"), "slate", "notes.json")
+    try:
+        with open(conf, encoding="utf-8") as f:
+            folder = json.load(f).get("folder")
+        if isinstance(folder, str) and os.path.isabs(folder):
+            return folder.rstrip("/") or "/"
+    except (OSError, ValueError, AttributeError):
+        pass
+    docs = ""
+    try:
+        docs = subprocess.run(["xdg-user-dir", "DOCUMENTS"], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    if not docs.startswith("/") or docs.rstrip("/") == home:
+        docs = os.path.join(home, "Documents")
+    return os.path.join(docs.rstrip("/"), "Notes")
+
+
+MAX_WORDS = 500
+
+
+def one_line(words):
+    """Words for an item: one line, no invisible characters, not too long."""
+    t = re.sub(r"[\x00-\x1f\x7f]+", " ", str(words or ""))
+    return re.sub(r"\s+", " ", t).strip()[:MAX_WORDS]
+
+
+def list_key(name):
+    """A list's name as said: any case, and "shopping list" is "Shopping"."""
+    k = re.sub(r"\s+", " ", str(name or "")).strip().lower()
+    k = re.sub(r"^(my|the) ", "", k)
+    k = re.sub(r" ?(todo|to-do|to do)? ?list$", "", k).strip()
+    return k
+
+
+def add_item(root, name, words):
+    """The words as a new item at the end of the list with that name, or of a new list by that
+    name. Only whether it made one comes back: never what's in the list, or any other title."""
+    words = one_line(words)
+    if not words:
+        raise Refused("There was nothing to add.")
+    if not clean_title(name) or not list_key(name):
+        raise Refused("Say which list to add it to.")
+    ensure(root)
+    want = list_key(name)
+    found = [i for i in tree(root) if i["kind"] == "note" and i.get("list") and list_key(i["name"]) == want]
+    if len(found) > 1:
+        raise Refused("There's more than one list with that name, so Notes didn't guess. "
+                      "The person can add it in Notes.")
+    if found:
+        rel = found[0]["path"]
+        text = read(root, rel)
+        t = todo(text)
+        eol = t["eol"]
+        lines = [l["raw"] for l in t["lines"]]
+        # (an empty last item, as a new list has, is filled rather than left above it)
+        if lines and t["lines"][-1]["item"] and not t["lines"][-1]["text"].strip() and not t["lines"][-1]["done"]:
+            lines[-1] = t["lines"][-1]["indent"] + t["lines"][-1]["marker"] + " [ ] " + words
+        else:
+            lines.append("- [ ] " + words)
+        write(root, rel, eol.join(lines) + eol)
+        return {"made": False}
+    # (named as said, less "my" or "the", with a capital: "my shopping list" is "Shopping list")
+    title = re.sub(r"^(my|the)\s+", "", re.sub(r"\s+", " ", str(name)).strip(), flags=re.I)
+    rel = new(root, "", "list", title[:1].upper() + title[1:])["path"]
+    write(root, rel, "- [ ] " + words + "\n")
+    return {"made": True}
+
+
+def add_note(root, title, text):
+    """A new note with that title (a number after it if it's taken) and text."""
+    ensure(root)
+    rel = new(root, "", "note", title)["path"]
+    body = str(text or "")
+    write(root, rel, body if body.endswith("\n") or body == "" else body + "\n")
+    return {"made": True}
+
+
 # ---- Todo lists --------------------------------------------------------------------------------
 ITEM = re.compile(r"^([ \t]*)([-*+]|\d{1,9}[.)])[ \t]+\[([ xX])\](?:[ \t](.*))?$")
 LIST_HEADING = re.compile(r"^[ \t]{0,3}#{1,6}([ \t]|$)")
@@ -372,10 +461,13 @@ def stdin_text():
 
 # ---- Running it -------------------------------------------------------------------------------
 def main(argv):
-    if len(argv) < 2 and argv[:1] != ["todo"]:
+    if len(argv) < 2 and argv[:1] not in (["todo"], ["where"]):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     cmd, args = argv[0], argv[1:]
+    if cmd == "where":
+        print(where())
+        return 0
     if cmd == "todo":
         print(json.dumps(todo(stdin_text()), ensure_ascii=False))
         return 0
@@ -390,6 +482,10 @@ def main(argv):
     root = root_of(args[0])
     if cmd == "ensure":
         out = ensure(root)
+    elif cmd == "add-item" and len(args) == 3:
+        out = add_item(root, args[1], args[2])
+    elif cmd == "add-note" and len(args) == 2:
+        out = add_note(root, args[1], stdin_text())
     elif not os.path.isdir(root):
         raise Refused("Your Notes folder isn't there. Notes makes it again when it opens.")
     elif cmd == "tree":
@@ -412,6 +508,10 @@ def main(argv):
         out = trash(root, args[1])
     elif cmd == "search" and len(args) == 2:
         out = search(root, args[1])
+    elif cmd == "add-item" and len(args) == 3:
+        out = add_item(root, args[1], args[2])
+    elif cmd == "add-note" and len(args) == 2:
+        out = add_note(root, args[1], stdin_text())
     elif cmd == "watch":
         watch(root)
         return 0

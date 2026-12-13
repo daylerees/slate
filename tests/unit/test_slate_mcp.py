@@ -110,7 +110,7 @@ ENTRIES = {
 
 LOOKS = ["status", "settings_search", "settings_get", "windows_list", "workspaces_list", "spaces_list",
          "apps_list", "wallpapers_list", "media_info"]
-CHANGES = ["settings_set", "settings_show", "look_apply", "panel_open", "timer", "bar_arrange", "app_open", "window_focus", "window_move",
+CHANGES = ["settings_set", "settings_show", "look_apply", "panel_open", "timer", "bar_arrange", "app_open", "notes", "window_focus", "window_move",
            "window_state", "workspace_go", "workspace_mode", "workspace_rename", "space_restore", "space_save",
            "wallpaper_set", "wallpaper_next", "volume_set", "brightness_set", "media_control", "do_not_disturb",
            "wifi", "bluetooth", "dock_pin", "screenshot", "lock_screen", "screensaver_start"]
@@ -135,6 +135,7 @@ ARGS = {
     "wifi": {"action": "connect", "network": "Home"}, "bluetooth": {"action": "connect", "device": "Headphones"},
     "dock_pin": {"id": "com.example.Editor", "pinned": True},
     "software": {"action": "install", "id": "org.example.Paint"},
+    "notes": {"action": "add_item", "list": "Shopping", "item": "milk"},
 }
 # Slate Software's engine, as a stand-in (scripts/software.py's answers): two apps on Flathub,
 # one installed, and updates waiting for it and the system
@@ -1702,3 +1703,86 @@ class Log(Base):
         self.assertGreaterEqual(len(lines), 10)
         self.assertEqual(lines[-1]["tool"], "tool199")
 
+
+
+class NotesTool(Base):
+    """The notes tool: Notes opened, an item added to a list by the name the person says, a new
+    note. Notes are private, so nothing it returns is from them: no titles but the one it was
+    given, no words but its own (scripts/notes.py add-item finds the list on this computer)."""
+
+    def notes_dir(self):
+        return self.h("Documents", "Notes")
+
+    def put(self, name, text):
+        os.makedirs(self.notes_dir(), exist_ok=True)
+        with open(os.path.join(self.notes_dir(), name), "w") as f:
+            f.write(text)
+
+    def read(self, name):
+        with open(os.path.join(self.notes_dir(), name)) as f:
+            return f.read()
+
+    def test_an_item_on_a_list_found_by_its_name(self):
+        self.put("Shopping list.md", "# Shop\n\n- [ ] eggs\n- [x] secret thing\n")
+        out, err = self.tool("notes", {"action": "add_item", "list": "my shopping", "item": "oat milk"})
+        self.assertFalse(err, out)
+        self.assertEqual(out, {"added": "oat milk", "list": "my shopping", "new_list": False})
+        self.assertEqual(self.read("Shopping list.md"), "# Shop\n\n- [ ] eggs\n- [x] secret thing\n- [ ] oat milk\n")
+
+    def test_a_new_list_when_theres_none_by_that_name(self):
+        self.put("Other.md", "- [ ] x\n")
+        out, err = self.tool("notes", {"action": "add_item", "list": "the garden list", "item": "seeds\nand more"})
+        self.assertFalse(err, out)
+        self.assertTrue(out["new_list"])
+        self.assertEqual(self.read("Garden list.md"), "- [ ] seeds and more\n")
+
+    def test_two_lists_by_that_name_arent_guessed(self):
+        os.makedirs(os.path.join(self.notes_dir(), "Home"))
+        self.put("Shopping.md", "- [ ] a\n")
+        self.put("Home/Shopping.md", "- [ ] b\n")
+        out, err = self.tool("notes", {"action": "add_item", "list": "shopping", "item": "milk"})
+        self.assertTrue(err)
+        self.assertIn("more than one list", out)
+        self.assertNotIn("Home", out, "a folder's name came back")
+        self.assertEqual((self.read("Shopping.md"), self.read("Home/Shopping.md")), ("- [ ] a\n", "- [ ] b\n"))
+
+    def test_nothing_of_the_notes_comes_back(self):
+        """Whatever it's asked, the answer holds only the tool's own words and what it was given."""
+        self.put("Diary.md", "my private thoughts\n")
+        self.put("Bank.md", "- [ ] pin 1234\n")
+        for args in ({"action": "add_item", "list": "Bank", "item": "x"}, {"action": "add_item", "list": "Diary", "item": "y"},
+                     {"action": "add_note", "title": "Diary", "body": "z"}, {"action": "add_item", "list": "", "item": "q"}):
+            with self.subTest(args):
+                out, err = self.tool("notes", args)
+                said = json.dumps(out)
+                for secret in ("private thoughts", "pin 1234", "Diary.md", "Bank.md"):
+                    self.assertNotIn(secret, said)
+        # ("Diary" isn't a list: a new list beside it, not words added to the diary)
+        self.assertEqual(self.read("Diary.md"), "my private thoughts\n")
+
+    def test_a_new_note(self):
+        out, err = self.tool("notes", {"action": "add_note", "title": "Call the dentist", "body": "Tuesday, after 2"})
+        self.assertFalse(err, out)
+        self.assertEqual(self.read("Call the dentist.md"), "Tuesday, after 2\n")
+        self.assertEqual(stat.S_IMODE(os.stat(os.path.join(self.notes_dir(), "Call the dentist.md")).st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(os.stat(self.notes_dir()).st_mode), 0o700, "the Notes folder it made isn't private")
+
+    def test_the_folder_chosen_in_notes(self):
+        other = self.h("Elsewhere")
+        os.makedirs(self.h(".config", "slate"), exist_ok=True)
+        with open(self.h(".config", "slate", "notes.json"), "w") as f:
+            json.dump({"folder": other}, f)
+        self.tool("notes", {"action": "add_note", "title": "Here", "body": "x"})
+        self.assertTrue(os.path.isfile(os.path.join(other, "Here.md")))
+        self.assertFalse(os.path.exists(self.notes_dir()))
+
+    def test_open(self):
+        out, err = self.tool("notes", {"action": "open"})
+        self.assertFalse(err, out)
+        self.assertEqual(self.qs_calls("launcher", "launch"), [["launcher", "launch", "slate-notes"]])
+
+    def test_nothing_outside_the_folder(self):
+        for title in ("../escape", "/etc/x", "a/../../b"):
+            with self.subTest(title):
+                self.tool("notes", {"action": "add_note", "title": title, "body": "x"})
+        self.assertEqual(sorted(os.listdir(self.notes_dir())), ["-escape.md", "-etc-x.md", "a-..-..-b.md"])

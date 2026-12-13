@@ -218,6 +218,7 @@ to ask about every change.
 | `timer` | The timers (Settings → Timers): a drink had (the next wait starts), or the focus timer's start, pause, skip or reset |
 | `bar_arrange` | Shows how the menu bar is arranged, or arranges it: what's on it and in which containers, flexible and fixed spaces, how each collapses, the order things leave when it's short of room, what always stays, or Slate's own arrangement again. Nova's button keeps its place and its switch |
 | `app_open` | Starts an installed app. Only an app: no file, address or command |
+| `notes` | Opens Notes; adds an item to a todo list, found by the name you'd say ("shopping" finds your Shopping list; a new list if there's none by that name); or makes a new note. Nothing it says comes from your notes: no titles but the one it was given, never what's in them. Two lists with that name aren't guessed between |
 | `window_focus`, `window_move`, `window_state` | Goes to a window, moves it to a workspace, floats, tiles, maximizes or full-screens it |
 | `workspace_go`, `workspace_mode`, `workspace_rename` | Switches workspace, changes how one lays out its windows, names it |
 | `space_restore`, `space_save` | Opens a saved Space, or saves workspaces as one (saving over a Space asks first) |

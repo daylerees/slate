@@ -54,6 +54,7 @@ SLATE_DIR = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from slate_common import prompt_blocks  # noqa: E402
 import spaces  # noqa: E402  (hyprctl's replies, desktop entries, saved Spaces: the same code Spaces uses)
+import notes as notes_files  # noqa: E402  (Notes' own file work: the notes tool adds through it)
 
 SLATE = os.environ.get("SLATE_COMMAND") or os.path.join(SLATE_DIR, "bin", "slate")
 IPC_TIMEOUT = 5
@@ -1447,6 +1448,56 @@ def app_open(id):
     if ipc("launcher", "launch", id) != "ok":
         raise Sorry("Slate couldn't start that app.")
     return {"opened": clean(v["Name"], 80)}
+
+
+# ---- Notes ---------------------------------------------------------------------------------
+# Notes are the person's own writing: this adds to them and opens Notes, and never reads them.
+# A list is found by the name the assistant gives, on this computer (notes.py add-item), and
+# nothing comes back but whether it worked: no titles, no words but the assistant's own.
+
+@tool("notes", "Notes",
+      "Open Notes, or add to it: an item on a todo list (by the list's name, as the person says it: "
+      "\"shopping\" finds their Shopping list; a new list is made if there's none by that name), or a new "
+      "note. Notes are private: nothing here reads them, so you can't see what's in a list or which "
+      "lists there are.",
+      {"action": {"type": "string", "enum": ["open", "add_item", "add_note"]},
+       "list": {"type": "string", "description": "For add_item: the list's name, e.g. Shopping"},
+       "item": {"type": "string", "description": "For add_item: the item, one line"},
+       "title": {"type": "string", "description": "For add_note: the note's title"},
+       "body": {"type": "string", "description": "For add_note: what the note says"}},
+      ["action"], tier="change")
+def notes(action, list="", item="", title="", body=""):
+    if action == "open":
+        doing("Open Notes")
+        changing("Open Notes?", "%s is asking to open Notes." % asker(), "Open")
+        # (as the launcher starts it)
+        if ipc("launcher", "launch", "slate-notes") != "ok":
+            raise Sorry("Slate couldn't open Notes.")
+        return {"opened": "Notes"}
+    root = notes_files.where()
+    try:
+        if action == "add_item":
+            item, name = notes_files.one_line(item), clean(list, 60)
+            if not item or not name:
+                raise Sorry("Say which list and what to add to it.")
+            doing("Add \u201c%s\u201d to %s" % (clean(item, 40), name))
+            changing("Add to %s?" % name, "%s is asking to add \u201c%s\u201d to your %s list in Notes."
+                     % (asker(), clean(item, 80), name), "Add")
+            made = notes_files.add_item(root, list, item)["made"]
+            return {"added": item, "list": name, "new_list": made}
+        if action == "add_note":
+            name = clean(title, 60)
+            if not name:
+                raise Sorry("A new note needs a title.")
+            doing("Make a note: %s" % name)
+            changing("Make a note?", "%s is asking to make a note called \u201c%s\u201d in Notes." % (asker(), name), "Make")
+            notes_files.add_note(root, name, str(body or "")[:20000])
+            return {"made": name}
+    except notes_files.Refused as e:
+        raise Sorry(str(e)) from None
+    except OSError:
+        raise Sorry("Slate couldn't add to Notes just now.") from None
+    raise Sorry("That isn't something the notes tool does.")
 
 
 # ---- Windows and workspaces -------------------------------------------------------------

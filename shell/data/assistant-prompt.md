@@ -27,8 +27,8 @@ person's files.
 [server]
 These tools act on the Slate desktop of the person you're working with. They can find and
 change Slate's settings, open panels and apps, list and arrange windows and workspaces,
-save and open Spaces, change the wallpaper, install and update apps, and control volume,
-brightness, media, Do Not Disturb, Wi-Fi, Bluetooth and the dock.
+save and open Spaces, change the wallpaper, install and update apps, add to Notes, and
+control volume, brightness, media, Do Not Disturb, Wi-Fi, Bluetooth and the dock.
 
 [shared]
 Words people use: Glass: translucent, blurred surfaces. A look: a preset of appearance
