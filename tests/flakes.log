@@ -8,3 +8,5 @@
 2026-12-08	pinned	live/lock › wrong_password_stays_locked_and_the_right_one_unlocks: "That password didn't match" != "That password didn't match · 2 tries left"
 2026-12-08	pinned	live/panel_opening › opening_waits_on_frames_not_timers: panels that waited for a fallback timer (with each step's ms)
 2026-12-08	pinned	live/network_login › a_password_typed_hidden: timed out waiting for Enter to connect
+2026-12-30	latest	live/network_login › a_password_typed_hidden: timed out waiting for Enter to connect
+2026-12-30	latest	visual/visual › scenes › portal-access-light-themed: 0.48% of pixels changed (most around 752,384)  [tests/out/visual/portal-access-light-themed.diff.png]
