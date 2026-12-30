@@ -50,6 +50,26 @@
 </section>
 
 <!-- New releases go here, newest first. -->
+<section id="v0.41.2" class="fp-section cl-release">
+  <h2><i class="ti">&#xEB34;</i> v0.41.2 <time datetime="2026-12-30">30 December 2026</time></h2>
+  <div class="cl-grid">
+    <article>
+      <h3>Fixes</h3>
+      <ul>
+        <li>A menu bar panel keeps the keyboard once it's open. Opening one let go of the keyboard for a moment, and on a slow computer it could end up with the window underneath for good, so the panel's controls and the bar's arrow keys stopped responding.</li>
+      </ul>
+    </article>
+    <article>
+      <h3>Other</h3>
+      <ul>
+        <li>Tested against newer versions of what Slate runs on: Hyprland 0.57.2, Qt 6.12.1, Mesa 26.3.3, PipeWire 1.6.12 and WirePlumber 0.5.21. Nothing changes for you.</li>
+        <li>Steadier releases: when a test fails once and then passes on its own, the log now keeps the reason it failed the first time.</li>
+        <li>Tested in a full run of the test suite, with no failures and no flakes.</li>
+        <li>Also tested against today's Arch packages: two tests failed once (typing a hidden Wi-Fi password, and a screenshot of an app's access request) and passed when run again on their own. Both are tests that fail now and then, not an update breaking Slate, and they're being looked into. Nothing changes for you.</li>
+      </ul>
+    </article>
+  </div>
+</section>
 <section id="v0.41.1" class="fp-section cl-release">
   <h2><i class="ti">&#xEB34;</i> v0.41.1 <time datetime="2026-12-08">8 December 2026</time></h2>
   <div class="cl-grid">
